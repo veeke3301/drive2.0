@@ -20,7 +20,7 @@ export class Weather{
    const film=this.film=flat(0xffffff,{transparent:true,map:this.map,depthWrite:false,side:T.DoubleSide})
    this.pane=surface(parent,film,[[-.806,.81,-1.024],[.806,.81,-1.024],[.664,1.392,-.449],[-.664,1.392,-.449]])
    this.pane.renderOrder=2
-   const frame=group(parent,0,.802,-1.045);frame.rotation.x=.787
+   const frame=group(parent,0,.819,-1.048);frame.rotation.x=.787
    this.arms=[-.105,.59].map(x=>{
      const g=group(frame,x,.018,.002)
      rod(g,rubber,V(),V(-.328,.043,.015),.007)

@@ -78,6 +78,9 @@ export class Forest{
       }
       return wood(random(432+i*899),i,i?bark:birch,m)
     })
+    this.sprig=new T.PlaneGeometry(.76,.94)
+    this.sprig.translate(0,.35,0)
+    this.bush=new T.MeshLambertMaterial({map:tex.aspen,alphaTest:.43,side:T.DoubleSide})
     this.mats=['dirt','asphalt','mud','earth'].map((key,i)=>mat(i===3?0x989880:0xc2bcb6,i===3?.96:.44,.035,{
       map:tex[key],normalMap:tex[key+'N'],normalScale:new T.Vector2(.56,.56),vertexColors:true
     }))
@@ -110,7 +113,7 @@ export class Forest{
     for(const [a,b,n,k] of [[-36,-4.05,46,3],[-4.05,4.05,52,roadType(start+24)],[4.05,36,46,3]]){
       const o=terrainTile(idx,a,b,n,this.mats[k]);o.receiveShadow=true;g.add(o)
     }
-    const trees=[[],[],[]],grass=[],leaves=[],rocks=[],puddles=[],posts=[],tops=[],fence=[],signs=[]
+    const trees=[[],[],[]],shrubs=[],grass=[],leaves=[],rocks=[],puddles=[],posts=[],tops=[],fence=[],signs=[]
     for(let i=0;i<Math.floor(43*quality);i++){
       const x=(6.35+Math.pow(r(),1.8)*19)*(i%2?1:-1),s=start+r()*span
       const species=Math.floor(r()*3)
@@ -136,6 +139,15 @@ export class Forest{
         rocks.push([at(s,x,.005,r()*6,scale,scale*.54,scale*.74),new T.Color(0x656355)])
       }
     }
+    for(let i=0;i<95*quality;i++){
+      const x=(4.72+r()**1.3*12)*(i%2?1:-1),s=start+r()*span
+      const scale=.62+r()*1.28
+      for(let j=0;j<12;j++){
+        const d=scale*(.48+r()*.62)
+        shrubs.push([at(s+r()*.56,x+r()*.42,-.07,r()*6,d,d,d,r()*1.13),new T.Color().setHSL(.073+r()*.174,.45,.32+r()*.32)])
+      }
+    }
+    setInstances(g,this.sprig,this.bush,shrubs,false)
     for(let i=0;i<1200*quality;i++){
       const x=(.2+4.4*Math.sqrt(r()))*(r()<.5?-1:1),s=start+r()*span
       leaves.push([at(s,x,.022,r()*6,.026+r()*.05,1,.071,.15*r()),new T.Color().setHSL(.028+r()*.1,.6,.18+r()*.39)])

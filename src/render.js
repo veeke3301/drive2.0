@@ -6,6 +6,7 @@ import {outer} from './body.js'
 import {cockpit} from './cockpit.js'
 import {Driver} from './driver.js'
 import {clamp,ground,heading,center,mix} from './route.js'
+import {Lens,Tracks} from './effects.js'
 import {assets} from './assets.js'
 
 export class View{
@@ -24,15 +25,21 @@ export class View{
   this.hemi=put(scene,new T.HemisphereLight(0xfff6e5,0xb7b4bd,.91))
   this.camera=new T.PerspectiveCamera(63,1,.022,420)
   const car=this.car=group(scene)
-  this.body=outer(car);this.cp=cockpit(car);this.arms=new Driver(car,this.cp)
-  this.weather=new Weather(scene,car);this.world=new Forest(scene,tex)
+  this.lens=new Lens();this.tracks=new Tracks(scene);this.body=outer(car);this.cp=cockpit(car);this.arms=new Driver(car,this.cp)
+  this.weather=new Weather(scene,car);this.body.paint.bumpMap=this.weather.map;this.body.paint.bumpScale=.00023;this.world=new Forest(scene,tex)
   this.traffic=outer(scene,true,0x823c2a);this.traffic.root.visible=false;this.next=152
   this.rear=new T.PerspectiveCamera(31,3.8,.15,110)
   this.mirrorTarget=new T.WebGLRenderTarget(640,170)
   this.mirrorTarget.texture.repeat.x=-1;this.mirrorTarget.texture.offset.x=1
   const rearMat=flat(0xadbdc7,{map:this.mirrorTarget.texture})
   this.cp.mirror.material=rearMat
-  for(const mirror of this.body.mirrors)mirror.material=rearMat
+  this.sideTargets=this.body.mirrors.map(mirror=>{
+    const target=new T.WebGLRenderTarget(280,124)
+    target.texture.repeat.x=-1;target.texture.offset.x=1
+    mirror.material=flat(0xadbdc7,{map:target.texture})
+    return target
+  })
+  this.sideCam=new T.PerspectiveCamera(35,2.25,.12,100);this.sideIndex=0
   this.look=[0,0];this.angle=0;this.lastMirror=-10
   this.configure(p)
  }
@@ -96,12 +103,15 @@ export class View{
   const time=p.day===4?(w.time/165)%4:p.day
   const phase=Math.floor(time),blend=time-phase
   const colors=[0xc9bcb4,0xc0cbd2,0xa0a5ae,0x243348,0xc9bcb4]
-  const strength=[.86,1.24,.71,.064,.86],brightness=mix(strength[phase],strength[phase+1],blend)
+  const strength=[.86,1.24,.71,.14,.86],brightness=mix(strength[phase],strength[phase+1],blend)
   scene.background.set(colors[phase]).lerp(new T.Color(colors[phase+1]),blend)
   scene.fog.color.copy(scene.background)
   scene.fog.density=(p.fog/100*.025+.005+.004*w.wet)*Math.min(1.6,160/p.view)
   this.sun.position.copy(car.position).add(V(-18,24,7))
   this.sun.target.position.copy(car.position).add(V(0,0,-6))
+  for(const lamp of b.lamps){
+    lamp.intensity*=1+clamp(1-brightness*1.45)*2.65
+  }
   this.sun.intensity=brightness*1.74;this.hemi.intensity=brightness*.8
   scene.environmentIntensity=brightness*.53
   r.toneMappingExposure=p.exposure/100*1.08
@@ -110,13 +120,27 @@ export class View{
     const jitter=p.shake?clamp(Math.abs(c.heave)*.003,0,.008)*Math.sin(w.time*57):0
     const seat=V(-.372-clamp(c.ay*.004,-.034,.034),1.126+p.height*.001+jitter,.218+p.seat*.001+clamp(c.ax*.004,-.033,.036))
     camera.position.copy(car.localToWorld(seat))
-    camera.quaternion.copy(car.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.159+this.look[1],this.look[0]-.065-c.slip*.19,-c.ay*.003,'YXZ')))
+    camera.quaternion.copy(car.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.198+this.look[1],this.look[0]-.065-c.slip*.19,-c.ay*.003,'YXZ')))
     camera.fov=Math.min(105,p.fov+Math.max(0,1.5-camera.aspect)*37)
-    if(w.time-this.lastMirror>.065||w.time<this.lastMirror){
+    if(w.time-this.lastMirror>.096||w.time<this.lastMirror){
       this.lastMirror=w.time
       this.rear.position.copy(car.localToWorld(V(0,1.11,.03)))
       this.rear.quaternion.copy(car.quaternion).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),pi))
-      car.visible=false;r.setRenderTarget(this.mirrorTarget);r.render(scene,this.rear);r.setRenderTarget(null);car.visible=true
+      car.visible=false
+      const shadowAuto=r.shadowMap.autoUpdate
+      r.shadowMap.autoUpdate=false
+      r.setRenderTarget(this.mirrorTarget);r.render(scene,this.rear)
+      // Alternate the small side views while keeping the main mirror full-rate.
+      for(let j=0;j<2;j++){
+        if(this.sideIndex>0&&this.sideIndex%2!==j)continue
+        const d=2*j-1
+        this.sideCam.position.copy(car.localToWorld(V(d*.96,.91,-.76)))
+        this.sideCam.quaternion.copy(car.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.065,pi+d*.32,0,'YXZ')))
+        r.setRenderTarget(this.sideTargets[j]);r.render(scene,this.sideCam)
+      }
+      this.sideIndex++
+      r.shadowMap.autoUpdate=shadowAuto
+      r.setRenderTarget(null);car.visible=true
     }
   }else{
     const a=photo?photo.angle:.76+Math.sin(this.angle)*.38
@@ -126,6 +150,7 @@ export class View{
     camera.fov=photo?photo.fov:32+Math.max(0,1.58-camera.aspect)*29
   }
   camera.updateProjectionMatrix()
-  r.render(scene,camera)
+  this.tracks.update(dt,c,origin,w.wet,!menu)
+  this.lens.draw(r,scene,camera,p,c,photo,inside)
  }
 }

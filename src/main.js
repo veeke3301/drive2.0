@@ -34,7 +34,7 @@ function start(sprint,restart=false){
  const resume=!sprint&&!restart&&p.resume>30
  car=new Car(resume?p.resume:0)
  if(resume){car.fuel=p.litres||80;car.meters=p.distance||0}
- view.traffic.root.visible=false;view.next=car.s+158;view.lastMirror=-10
+ view.traffic.root.visible=false;view.next=car.s+158;view.lastMirror=-10;view.sideIndex=0
  view.arms.action='';view.arms.lastShift=0;controls=defaults()
  show('drive')
  if(restart)persist()
@@ -44,7 +44,7 @@ function fire(k){
  const mode=state.mode
  if(mode==='load')return
  if(k==='blur'){if(mode==='drive')fire('pause');return}
- if(k==='save'){save(p);return}
+ if(k==='save'){save(p);sound.volume=p.ui/100;return}
  if(k==='rebound'){ui.settings('Клавиши');return}
  sound.start().catch(console.warn)
  if(k==='full'){
@@ -62,7 +62,7 @@ function fire(k){
  if(k==='back'){view.configure(p);show(previous);return}
  if(k==='home'){persist();car=new Car();controls=defaults();state.sprint=false;show('home');return}
  if(k==='free'||k==='sprint'||k==='retry'){start(k==='retry'?state.sprint:k==='sprint',k==='retry');return}
- if(k==='recover'){car.reset();show('drive');return}
+ if(k==='recover'){car.reset();if(!car.fuel){car.fuel=80;car.running=true}show('drive');return}
  if(k==='resume'){show('drive');return}
  if(k==='photo'&&['pause','drive','photo'].includes(mode)){
    if(mode==='photo'){show('drive');return}
@@ -80,7 +80,7 @@ function fire(k){
  }
  else if(k==='center')view.look=[0,0]
  else if(k==='up'||k==='down'){if(p.manual)car.shift(car.gear+(k==='up'?1:-1));else ui.message('Включён автомат · МКПП в настройках')}
- else if(k==='reset'){car.reset();if(!car.fuel){car.fuel=80;car.running=true}ui.message('Автомобиль возвращён на трассу')}
+ else if(k==='reset'){car.reset();view.look=[0,0];if(!car.fuel){car.fuel=80;car.running=true}ui.message('Автомобиль возвращён на трассу')}
  else if(k==='hud'){p.hud=!p.hud;save(p)}
  else if(k==='park'){car.park=!car.park;ui.message(car.park?'Парковка':'Ручник отпущен')}
  else if(k==='ignition'){car.running=!!car.fuel&&!car.running;view.arms.act('ignition');sound.hit(94,.45);ui.message(car.running?'Двигатель запущен':'Двигатель заглушён')}
@@ -117,7 +117,7 @@ window.addEventListener('pagehide',persist)
 window.addEventListener('wheel',e=>{if(state.photo){state.photo.dist=clamp(state.photo.dist+e.deltaY*.005,3.8,11);dirty=true}})
 async function run(){
  await view.init(p);controls=defaults();show('home')
- if(location.hash==='#qa')window.qa={view,get car(){return car},state,p,input,fire,step(t){last=0;frame(t)}}
+ if(location.hash==='#qa')window.qa={view,get car(){return car},get controls(){return controls},state,p,input,fire}
  requestAnimationFrame(frame)
 }
 run().catch(e=>{console.error(e);ui.root.querySelector('small').textContent='Не удалось загрузить 3D. Проверь поддержку WebGL 2 и аппаратное ускорение. '+e.message})

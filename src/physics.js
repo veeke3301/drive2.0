@@ -109,7 +109,7 @@ export class Car{
     this.u+=(Fx/mass+this.w*this.v)*dt
     this.v+=(Fy/mass-this.w*u)*dt
     this.w+=(moment/inertia-this.w*(.14+assist*.7))*dt
-    if(speed<.35&&(brake>.1||i.hand||this.park)&&!throttle){
+    if(speed<.35&&(brake>.1||i.hand||this.park||speed<.025)&&(!throttle||i.clutch||!ratio)){
       this.u=this.v=this.w=0;this.omega.fill(0)
     }
     this.yaw+=this.w*dt

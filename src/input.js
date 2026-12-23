@@ -6,7 +6,7 @@ export const keys={
  hud:['Tab','Приборы'],pause:['Escape','Пауза'],radio:['KeyM','Радио'],photo:['KeyP','Фоторежим'],hazard:['KeyB','Аварийка'],
  fogLights:['KeyG','Противотуманные фары'],heater:['KeyJ','Обогрев стекла'],cabin:['KeyL','Свет в салоне'],park:['KeyK','Парковка'],center:['KeyX','Взгляд вперёд']
 }
-export const defaults={fov:67,seat:32,height:0,texture:8,view:144,forest:87,fog:60,shadow:1024,reflection:87,scale:100,
+export const defaults={fov:67,seat:32,height:0,texture:8,view:144,forest:87,fog:60,shadow:1024,reflection:87,scale:100,aa:4,blur:0,dof:0,
  resolution:0,fps:120,exposure:106,vsync:false,day:0,hud:true,assist:46,sensitivity:60,manual:false,score:true,
  traffic:false,fuel:false,smoke:true,shake:true,engine:78,rain:69,music:61,ui:50,ambient:72,steerAxis:0,throttleAxis:-1,brakeAxis:-1,dead:7,
  bindings:Object.fromEntries(Object.entries(keys).map(([k,v])=>[k,v[0]]))}

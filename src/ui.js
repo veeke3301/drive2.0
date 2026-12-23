@@ -15,7 +15,7 @@ const settings={
  'Камера':[['fov','Поле зрения, °',48,90],['height','Высота посадки, мм',-48,60],['seat','Сдвиг сиденья, мм',-50,95],['shake','Вибрации камеры'],['hud','Интерфейс в заезде']],
  'Графика':[['resolution','Высота рендера',{0:'По экрану',720:'720p',1080:'1080p',1440:'1440p',2160:'2160p'}],['scale','Масштаб рендера, %',50,150],['fps','Лимит FPS',{0:'Без лимита',30:30,60:60,90:90,120:120,144:144,240:240}],
  ...(window.driveDesktop?[['vsync','Вертикальная синхронизация после перезапуска']]:[]),
- ['shadow','Тени',{0:'Выкл.',512:'Низкие',1024:'Средние',2048:'Высокие',4096:'Ультра'}],['view','Дальность обзора, м',96,336],['texture','Фильтрация текстур',{1:'1×',4:'4×',8:'8×',16:'16×'}],['forest','Густота леса, %',45,150],['reflection','Отражения в лужах',0,100],['exposure','Экспозиция',70,145],['fog','Плотность тумана',0,100]],
+ ['aa','Сглаживание MSAA',{0:'Выкл.',2:'2×',4:'4×'}],['blur','Размытие в движении',0,100],['dof','Глубина резкости в меню и фото',0,100],['shadow','Тени',{0:'Выкл.',512:'Низкие',1024:'Средние',2048:'Высокие',4096:'Ультра'}],['view','Дальность обзора, м',96,336],['texture','Фильтрация текстур',{1:'1×',4:'4×',8:'8×',16:'16×'}],['forest','Густота леса, %',45,150],['reflection','Отражения в лужах',0,100],['exposure','Экспозиция',70,145],['fog','Плотность тумана',0,100]],
  'Звук':[['engine','Двигатель',0,100],['ambient','Окружение',0,100],['rain','Дождь',0,100],['music','Музыка',0,100],['ui','Интерфейс',0,100]],
  'Руль':[['steerAxis','Ось руля',0,15],['throttleAxis','Ось газа, −1 для триггера',-1,15],['brakeAxis','Ось тормоза, −1 для триггера',-1,15],['dead','Мёртвая зона, %',0,40]],
  'Клавиши':[]
@@ -53,9 +53,9 @@ export class UI{
      this.root.innerHTML='<div class="hud"><div><span class="speed"></span><span class="gear"></span><div class="rev"><i></i></div><small class="status"></small></div><div class="trip"></div></div><div class="toast"></div>'
      if(touch){
        const pad=(id,txt,cls='')=>btn(id,txt,'pad '+cls)
-       this.root.innerHTML+=btn('pause',icon('pause'),'icon pauseIcon')+'<div class="pads"><div>'+pad('left','◀','tall')+pad('right','▶','tall')+'</div><div>'+pad('down','−')+pad('up','+')+pad('hand','Ручник')+pad('brake','Тормоз','tall')+pad('gas','Газ','tall')+'</div></div>'
+       this.root.innerHTML+=btn('pause',icon('pause'),'icon pauseIcon')+'<div class="pads"><div>'+pad('left',icon('right'),'tall left')+pad('right',icon('right'),'tall')+'</div><div>'+pad('down','−')+pad('up','+')+pad('hand','Ручник')+pad('brake','Тормоз','tall')+pad('gas','Газ','tall')+'</div></div>'
        for(const el of this.root.querySelectorAll('.pad')){
-         el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);this.input.press(el.dataset.act);el.classList.add('down')}
+         el.setAttribute('aria-label',keys[el.dataset.act][1]);el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);this.input.press(el.dataset.act);el.classList.add('down')}
          el.onlostpointercapture=()=>{el.classList.remove('down');this.input.held[el.dataset.act]=false}
        }
      }

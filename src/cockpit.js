@@ -122,7 +122,7 @@ export function cockpit(parent){
    rod(body,dark,V(cx,.688,-.465),V(cx+.222*i,.702,-.45),.009)
    box(body,dark,cx+.224*i,.709,-.452,.059,.03,.044,.014)
  }
- const column=group(p,cx,.646,-.36);column.rotation.x=-.385
+ const column=group(p,cx,.731,-.354);column.rotation.x=-.385
  disk(column,rubber,0,0,-.095,.071,.19)
  const wheel=group(column)
  ring(wheel,dark,0,0,0,.183,.017)

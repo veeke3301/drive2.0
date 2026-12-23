@@ -71,7 +71,7 @@ select{max-width:49%;background:#272c2e}
 .pads{position:fixed;bottom:5vh;left:3vw;right:3vw;display:flex;justify-content:space-between;pointer-events:none!important}
 .pads div{display:flex;gap:10px;align-items:flex-end}
 .pad{pointer-events:auto;touch-action:none;padding:14px;min-width:56px;border-radius:20px;font-size:14px;font-weight:800;background:#12171c70}
-.pad.down{background:#ffb465bd}
+.pad svg{width:24px;height:24px}.pad.left svg{transform:rotate(180deg)}.pad.down{background:#ffb465bd}
 .pad.tall{height:82px}
 .mobile .hud{bottom:auto;top:3vh;align-items:flex-start;right:13vw}
 .mobile .speed{font-size:40px}

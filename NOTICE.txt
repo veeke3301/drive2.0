@@ -1,4 +1,4 @@
-DRIVE 2.0 • 0.1.0
+DRIVE 2.0 • 0.1.1
 
 Original authored geometry, controls and route generator.
 Unofficial fan project. Vehicle shape is an artistic interpretation.
