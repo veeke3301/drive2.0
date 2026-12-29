@@ -92,8 +92,9 @@ func spawn(car: Driver, player):
 			return
 
 func update(dt: float, player, world):
-	if two_lane != world.has_method("transform_at"):
-		two_lane = world.has_method("transform_at")
+	var narrow: bool = world.has_method("transform_at") or ("classic" in world and world.classic)
+	if two_lane != narrow:
+		two_lane = narrow
 		reset()
 	if initial:
 		rng.seed = 870
@@ -152,7 +153,7 @@ func update(dt: float, player, world):
 		var ground := float(world.height(car.d))
 		var slope := float(world.height(car.d + 1)) - ground
 		var road := Transform3D(Basis.IDENTITY, Vector3(car.x, ground, -car.d))
-		if two_lane:
+		if world.has_method("transform_at"):
 			road = world.transform_at(car.x, car.d)
 		var heading := atan2(-vx, maxf(0.01, car.v) * car.dir)
 		car.body.transform = road * Transform3D(Basis.from_euler(Vector3(atan(slope * car.dir), heading, 0)), Vector3.ZERO)

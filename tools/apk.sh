@@ -7,9 +7,10 @@ export XDG_DATA_HOME="$sdk/data" XDG_CONFIG_HOME="$sdk/config"
 bt="$sdk/android/build-tools/36.1.0"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-"$sdk/godot" --headless --import
-"$sdk/godot" --headless --script res://tests/motion_test.gd
-"$sdk/godot" --headless --script res://tests/smoke.gd
+"$sdk/godot" --headless --import 2> >(tee "$tmp/import.log" >&2)
+if grep -qE "SCRIPT ERROR|Parse Error" "$tmp/import.log"; then exit 1; fi
+timeout 90 "$sdk/godot" --headless --script res://tests/motion_test.gd
+timeout 90 "$sdk/godot" --headless --script res://tests/smoke.gd
 "$sdk/godot" --headless --export-release Android "$tmp/game.apk"
 "$bt/zipalign" -P 16 -f 4 "$tmp/game.apk" "$tmp/aligned.apk"
 keytool -genkeypair -keystore "$tmp/test.p12" -storepass android -alias drive -keyalg RSA -validity 3650 -dname "CN=Drive Test"
