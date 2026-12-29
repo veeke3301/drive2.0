@@ -17,6 +17,9 @@ var steering := 0.0
 var gas := 0.0
 var brake := 0.0
 var tilt := 0.0
+var chase := Vector3.ZERO
+var look := Vector2.ZERO
+var rush := 0.0
 
 func _ready():
 	Engine.max_fps = 60
@@ -24,6 +27,7 @@ func _ready():
 	for node in [world,garage,motion,car,mirrors,sound,panel]:
 		add_child(node)
 	car.add_child(instruments)
+	motion.traffic.interior = instruments.shell_mesh
 	car.add_child(camera)
 	camera.near = 0.035
 	camera.far = 1850
@@ -59,6 +63,9 @@ func change_mode():
 	steering = 0
 	tilt = 0
 	glance = Vector2.ZERO
+	look = Vector2.ZERO
+	chase = Vector3.ZERO
+	rush = 0.
 	motion.reset()
 	configure()
 	if panel.menu:
@@ -69,6 +76,7 @@ func change_mode():
 		place_car()
 
 func switch_camera():
+	look = Vector2.ZERO
 	mode = (mode+1)%3
 	glance = Vector2.ZERO
 
@@ -123,7 +131,19 @@ func _process(dt):
 		camera.fov = 50+10*panel.prefs[5]
 		var view := 1 if inside else mode
 		camera.position = [Vector3(0,2.65,7.3),Vector3(-.39,1.22+.055*(panel.prefs[6]-1),.03),Vector3(0,1.135,-1.185)][view]
-		camera.rotation = Vector3(glance.y-[.19,.08,.07][view],glance.x,0)
+		look = look.lerp(glance,1.-exp(-dt*17.))
+		camera.rotation = Vector3(look.y-[.19,.08,.07][view],look.x,0)
+		if not panel.menu:
+			# Damp the rig relative to the chassis so no world-position lag
+			# accumulates at 300 km/h. Driver and hood stay rigidly mounted.
+			var attitude := Vector3(motion.pitch*.67,motion.yaw,motion.roll*.21)
+			chase = chase.lerp(attitude,1.-exp(-dt*9.))
+			rush = lerpf(rush,smoothstep(12.,78.,motion.speed),1.-exp(-dt*3.))
+			if view == 0:
+				var follow: Basis = car.basis.inverse()*Basis.from_euler(chase)
+				camera.position = follow*Vector3(0,2.65-.22*rush,7.3-.42*rush)
+				camera.basis = follow*camera.basis
+				camera.fov += 6.*rush
 		if not panel.menu:
 			sound.update_sound(motion.rpm,gas,motion.speed,inside)
 	if inside:

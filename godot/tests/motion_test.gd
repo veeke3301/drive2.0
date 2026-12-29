@@ -32,7 +32,7 @@ func run():
 	car.density = 0.5
 	for i in 600:
 		car.step(1.0/60, 0, 0, 0, self)
-	check(car.traffic.pool.size() == 15 and car.traffic.pool[0].body.visible, "pool")
+	check(car.traffic.pool.size() == 18 and car.traffic.pool[0].body.visible, "pool")
 	var first = car.traffic.pool[0]
 	var second = car.traffic.pool[1]
 	check(first.body.get_script() == preload("res://fleet.gd").CARS[0], "registry")
@@ -49,11 +49,11 @@ func run():
 	check(first.detail == 4 and first.body.visible and not first.body.night, "return to highway")
 	car.density = 1.0
 	car.step(1.0/60, 0, 0, 0, self)
-	check(car.traffic.pool.size() == 30 and first == car.traffic.pool[0], "full density and reuse")
+	check(car.traffic.pool.size() == 36 and first == car.traffic.pool[0], "full density and reuse")
 	for vehicle in car.traffic.pool:
 		if vehicle.body.visible:
 			check(absf(vehicle.lane) <= 9.01, "highway lane bounds")
-	car.density = 1.0/30.
+	car.density = 1.0/36.
 	first.lane = car.x
 	first.x = car.x
 	first.d = car.distance + 7.

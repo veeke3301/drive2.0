@@ -1,6 +1,7 @@
 extends Node3D
 ## Original interior study. All coordinates in the adapted M5's metre space.
 ## Batch fixed surfaces by finish, separately for the wheel and the cabin.
+var shell_mesh: ArrayMesh
 var steering := Node3D.new()
 var readout: Label3D
 var revs: Label3D
@@ -43,6 +44,8 @@ func flush(parent: Node3D):
 		tool.generate_normals()
 		tool.commit(mesh)
 	var shell := MeshInstance3D.new()
+	if not shell_mesh and parent == self:
+		shell_mesh = mesh
 	shell.mesh = mesh
 	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(shell)
@@ -208,6 +211,11 @@ func dash():
 	pad(Vector3(0,.854,-.557),Vector3(1.503,.127,.063),leather)
 	pipe([Vector3(-.75,.932,-.527),Vector3(-.256,.932,-.524),Vector3(.12,.919,-.524),Vector3(.733,.935,-.531)],.006,alloy)
 	pipe([Vector3(-.747,.919,-.526),Vector3(-.256,.919,-.523),Vector3(.12,.906,-.523),Vector3(.733,.922,-.53)],.003,strip)
+	# Twin-needle seam follows the top edge of the stitched fascia.
+	for row in [0.,.004]:
+		for j in 72:
+			var x := -.61+.017*j
+			pipe([Vector3(x,.895+row,-.525),Vector3(x+.011,.895+row,-.525)],.00085,piping,4)
 	for x in [-.655,-.078,.078,.655]:
 		pad(Vector3(x,.865,-.516),Vector3(.141,.069,.025),alloy)
 		pad(Vector3(x,.865,-.508),Vector3(.136,.062,.025),glass)
@@ -218,6 +226,12 @@ func dash():
 	for x in [-.099,.099]:
 		arc(Vector3(x,.773,-.433),.026,0,TAU,.004,alloy)
 		label(self,Vector3(x,.773,-.429),.016,"21°")
+	# Recessed climate controls and the hazard switch between the vents.
+	for j in 5:
+		var x := (j-2)*.024
+		pad(Vector3(x,.767,-.425),Vector3(.022,.021,.01),rubber)
+		pipe([Vector3(x-.005,.768,-.419),Vector3(x+.005,.768,-.419)],.001,ice)
+	pipe([Vector3(-.009,.852,-.487),Vector3(0,.869,-.487),Vector3(.009,.852,-.487),Vector3(-.009,.852,-.487)],.0016,red)
 	pad(Vector3(-.39,.99,-.672),Vector3(.409,.199,.208),rubber,Vector3.ZERO,.45)
 	pad(Vector3(-.39,1.002,-.582),Vector3(.359,.142,.03),glass)
 	pad(Vector3(0,1.018,-.654),Vector3(.306,.14,.037),dark)

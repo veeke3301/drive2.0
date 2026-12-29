@@ -1,7 +1,8 @@
 extends Node3D
 
-const PAINT := ["465967", "ab4032", "d5d4cb", "202330", "84898d"]
-const COUNT := 30
+const PAINT := ["465967", "ab4032", "d5d4cb", "202330", "84898d", "25483f", "692b41", "b6a48c", "284a78", "303337", "c6cacf", "80462e", "496e78"]
+const COUNT := 36
+var interior: Mesh
 const FLEET := preload("res://fleet.gd")
 const DETAIL := [0.1, 0.22, 0.4, 0.7, 1.0]
 const SHADOW_RANGE := [0.0, 40.0, 68.0, 100.0, 165.0]
@@ -30,6 +31,8 @@ class Driver:
 	var d := 0.0
 	var v := 0.0
 	var cruise := 0.0
+	var near_detail := false
+	var acceleration := 2.0
 	var cooldown := 0.0
 	var contact := false
 	var headway := 1.4
@@ -61,6 +64,11 @@ func create_car(index: int) -> Driver:
 func update_detail(car: Driver, distance: float):
 	# The GLB importer generates mesh LODs shared by all instances.
 	var casts: bool = distance < SHADOW_RANGE[quality]
+	var radius := 22. + quality*9.
+	var close := distance < radius + (6. if car.near_detail else 0.)
+	if car.near_detail != close:
+		car.near_detail = close
+		car.body.near_detail(close,interior)
 	if car.detail == quality and car.casts == casts:
 		return
 	car.detail = quality
@@ -81,15 +89,18 @@ func clear_lane(car: Driver, lane: float, player, space: float) -> bool:
 
 func spawn(car: Driver, player):
 	for attempt in 12:
-		car.dir = 1.0 if rng.randf() > 0.4 else -1.0
+		car.dir = 1.0 if rng.randf() > 0.36 else -1.0
 		car.lane = car.dir * (1.8 + 3.6 * rng.randi_range(0, 2))
 		car.x = car.lane
-		car.d = player.distance + rng.randf_range(70 if initial else 520, 800)
-		if car.dir > 0 and rng.randf() < 0.22:
+		car.d = player.distance + rng.randf_range(48 if initial else 480, 610 if initial else 770)
+		if car.dir > 0 and rng.randf() < 0.13:
 			car.d = player.distance - rng.randf_range(180, 350)
-		if car.d > 5 and car.d < 99995 and clear_lane(car, car.lane, player, 55):
-			car.cruise = rng.randf_range(18, 38)
-			car.headway = rng.randf_range(1.05, 1.9)
+		if car.d > 5 and car.d < 99995 and clear_lane(car, car.lane, player, 42):
+			var pace := rng.randf()
+			car.cruise = 19. + pace*14. + (9.-absf(car.lane))*.91
+			car.headway = lerpf(1.95,1.08,pace)
+			car.acceleration = lerpf(1.55,3.25,pace)
+			car.body.set_paint(Color(PAINT[rng.randi_range(0,PAINT.size()-1)]))
 			car.contact = false
 			car.v = car.cruise
 			car.cooldown = 0
@@ -141,8 +152,10 @@ func update(dt: float, player, world):
 						car.cooldown = 7
 						break
 		var braking := target < car.v - 0.5
-		car.v = move_toward(car.v, target, dt * (2 if target > car.v else 8))
-		var vx := clampf((car.lane - car.x) * 1.6, -1.8, 1.8) * minf(1.,car.v / 6.)
+		car.v = move_toward(car.v, target, dt * (car.acceleration if target > car.v else 8.))
+		var offset := car.lane - car.x
+		var vx := signf(offset)*minf(1.95,absf(offset)*1.8)*minf(1.,car.v / 6.)
+		vx *= 1. - .82*smoothstep(2.7,3.6,absf(offset))
 		car.x += vx * dt
 		car.d += car.v * dt * car.dir
 		resolve_contact(car, player)
@@ -156,6 +169,8 @@ func update(dt: float, player, world):
 		# Keep position and AI at the physics rate. Throttle distant wheel animation.
 		car.elapsed += dt
 		if separation < 35.0 + quality * 15.0 or car.elapsed >= 0.12:
+			var blink := absf(offset)>.08 and fposmod(car.cooldown,.78)>.39
+			car.body.indicate(signf(offset)*car.dir if blink else 0.)
 			car.body.drive(car.v, clampf(vx * car.dir * 0.15, -1.0, 1.0), braking, car.elapsed)
 			car.elapsed = 0.0
 	initial = false

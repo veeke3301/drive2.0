@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 uniform bool tail = false;
+uniform float indicator = 0.;
 uniform float power = 0.0;
 varying vec3 local_point;
 
@@ -38,12 +39,17 @@ void fragment() {
 		float iris = 1.0-smoothstep(0.023-aa,0.026+aa,r);
 		float chrome = line(r-0.032,0.003,aa);
 		float reflected = 1.0-smoothstep(0.002,0.014+aa,length(p-vec2(-0.006,0.010)));
-		float prism = 0.055+0.025*cos(x*640.0);
+		float prism = .055+.025*cos(x*640.)*(1.-smoothstep(.002,.006,aa));
+		float ring = line(r-.021,.0015,aa)*(.6+.4*sin(r*900.));
 		float guide = line(max(abs(p.x)-0.054,-h-0.036),0.005,aa)
 			*(1.0-smoothstep(0.003,0.009+aa,h));
 		float stripe = line(h-0.047,0.0025,aa);
 		ALBEDO = vec3(0.014,0.021,0.029) + vec3(0.65,0.78,1.0)*(
-			0.19*bowl-0.17*iris+0.40*chrome+0.24*reflected+prism*smoothstep(0.81,0.84,x));
+			.16*ring+0.19*bowl-0.17*iris+0.40*chrome+0.24*reflected+prism*smoothstep(0.81,0.84,x));
 		EMISSION = vec3(0.70,0.85,1.0)*(guide*1.95+stripe*0.25+reflected*0.46+power*iris);
+	}
+	if (local_point.x*indicator > 0.) {
+		float led = smoothstep(.55,.65,x)*line(y-(tail ? .882 : .727)-.13*(x-.65),.012,aa);
+		EMISSION = mix(EMISSION,vec3(3.2,.71,.025),led);
 	}
 }
