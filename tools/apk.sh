@@ -10,6 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 "$sdk/godot" --headless --import 2> >(tee "$tmp/import.log" >&2)
 if grep -qE "SCRIPT ERROR|Parse Error" "$tmp/import.log"; then exit 1; fi
 timeout 90 "$sdk/godot" --headless --script res://tests/motion_test.gd
+timeout 90 "$sdk/godot" --headless --script res://tests/stream_test.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/smoke.gd
 "$sdk/godot" --headless --export-release Android "$tmp/game.apk"
 "$bt/zipalign" -P 16 -f 4 "$tmp/game.apk" "$tmp/aligned.apk"

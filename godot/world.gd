@@ -13,6 +13,35 @@ var ground := ShaderMaterial.new()
 var road := ShaderMaterial.new()
 var props := {}
 var tile := -999
+var terrain
+var worker := Thread.new()
+var pending := -999
+var cache := {}
+
+func _exit_tree():
+	if worker.is_started():
+		worker.wait_to_finish()
+
+func _process(_dt):
+	# Prepare one section at a time in the garage, then stay ahead of the car.
+	if worker.is_started():
+		if worker.is_alive():
+			return
+		var arrays = worker.wait_to_finish()
+		if not tiles.has(pending):
+			cache[pending] = arrays
+	var center := 2 if tile == -999 else tile
+	for index in cache.keys():
+		if abs(index-center)>9:
+			cache.erase(index)
+	for offset in range(0,10):
+		for index in [center+offset,center-offset]:
+			if not tiles.has(index) and not cache.has(index):
+				pending = index
+				if worker.start(terrain.section.bind(index*LENGTH)) != OK:
+					set_process(false)
+				return
+	set_process(false)
 
 func _ready() -> void:
 	for x in range(96,801,8):
@@ -29,6 +58,7 @@ func _ready() -> void:
 	relief.frequency = .004
 	relief.fractal_octaves = 5
 	relief.seed = 83721
+	terrain = preload("terrain.gd").new(relief,offsets,shoulder)
 	sky_mat.sky_curve = .64
 	sky_mat.sky_energy_multiplier = .45
 	sky_mat.sun_angle_max = 8.
@@ -121,13 +151,14 @@ func set_hour(hour: float) -> void:
 	env.fog_light_color = haze
 
 func height(distance: float) -> float:
-	return 5.*sin(distance/295.) + 1.7*sin(distance/113.) + 11.*sin(distance/913.)
+	return terrain.height(distance)
 
 func update_world(distance: float) -> void:
 	var next := floori(distance / LENGTH)
 	if next == tile:
 		return
 	tile = next
+	set_process(true)
 	for i in tiles.keys():
 		if absi(i-tile) > 7:
 			tiles[i].queue_free()
@@ -137,47 +168,13 @@ func update_world(distance: float) -> void:
 			tiles[i] = build(i)
 
 func terrain_y(x: float, s: float) -> float:
-	var a := absf(x)-shoulder
-	var terrain := height(s) + smoothstep(0.,18.,a)*(.9*relief.get_noise_2d(x*6,s*6)-.4)
-	if a<=18.:
-		return terrain
-	var ridge := absf(relief.get_noise_2d(x,s))
-	var rock := absf(relief.get_noise_2d(x*3.6,s*3.1))
-	var rubble := relief.get_noise_2d(x*9.,s*7.)
-	var relief_scale := minf(a,580.)*smoothstep(18.,380.,a)
-	return terrain + relief_scale*(.048+.34*ridge+.108*rock+.028*rubble)
+	return terrain.terrain_y(x,s)
 
-
-func strip(parent: Node3D, s: int, side: int) -> void:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var width := offsets.size() if side else 2
-	var corners := PackedInt32Array([-width-1,-1,0,-width-1,0,-width])
-	if side < 0:
-		corners.reverse()
-	# UV.x is world X, UV.y follows -Z. Reuse this basis for rock grain.
-	surface.set_tangent(Plane(1,0,0,1))
-	for row in range(21):
-		var d := s+row*8
-		var base := height(d)
-		for col in range(width):
-			var x: float = side*(offsets[col]-14.+shoulder) if side else (2.*col-1.)*shoulder
-			var y := base
-			if side:
-				y = terrain_y(x,d)
-				var tint := smoothstep(7.,58.,y-base)
-				var c := Color("bd9f7b").lerp(Color("594e4a"),tint)
-				surface.set_color(c.darkened(.24*absf(relief.get_noise_2d(x*2.,d*2.))))
-				surface.set_uv2(Vector2(tint,y))
-			surface.set_uv(Vector2(x,d))
-			surface.add_vertex(Vector3(x,y,-d))
-			if col and row:
-				var k := row*width+col
-				for idx in corners:
-					surface.add_index(k+idx)
-	surface.generate_normals()
+func strip(parent: Node3D, arrays: Array, side: int) -> void:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var node := MeshInstance3D.new()
-	node.mesh = surface.commit()
+	node.mesh = mesh
 	node.material_override = ground if side else road
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
@@ -186,8 +183,16 @@ func build(index: int) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
 	var s := index*LENGTH
-	for side in [0,-1,1]:
-		strip(root,s,side)
+	var surfaces: Array
+	if cache.has(index):
+		surfaces = cache[index]
+		cache.erase(index)
+	elif pending==index and worker.is_started():
+		surfaces = worker.wait_to_finish()
+	else:
+		surfaces = terrain.section(s)
+	for i in 3:
+		strip(root,surfaces[i],[0,-1,1][i])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = index+31273
 	var batches := {}
