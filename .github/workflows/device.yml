@@ -1,0 +1,42 @@
+name: Android road check
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+        description: Signed staging tag
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: signed-${{ inputs.tag }}
+          path: candidate
+          persist-credentials: false
+      - name: Verify signature and enable KVM
+        run: |
+          set -euo pipefail
+          bt=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$bt" verify --print-certs-pem candidate/VEKTRA-*-arm64.apk > "$RUNNER_TEMP/cert"
+          openssl x509 -in "$RUNNER_TEMP/cert" -outform DER | sha256sum | grep -F "$(cat tools/vektra-cert.sha256)"
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          cores: 2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          disable-animations: true
+          script: bash tools/device-test.sh
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: Android-road-check
+          path: device-results/
