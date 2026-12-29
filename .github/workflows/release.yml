@@ -8,6 +8,9 @@ on:
       tag:
         description: New prerelease tag
         required: true
+      checksum:
+        description: SHA-256 of the signed APK on signed-<tag>
+        required: true
 permissions:
   actions: read
   contents: write
@@ -19,9 +22,14 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN_ID: ${{ inputs.build }}
+      CHECKSUM: ${{ inputs.checksum }}
       TAG: ${{ inputs.tag }}
     steps:
-      - name: Verify source and publish the exact CI artifact
+      - uses: actions/checkout@v5
+        with:
+          ref: signed-${{ inputs.tag }}
+          persist-credentials: false
+      - name: Check tested source, signing identity and exact release file
         shell: bash
         run: |
           set -euo pipefail
@@ -29,12 +37,21 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-test\.[0-9]+$ ]]
           sha=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq 'select(.conclusion=="success" and .path==".github/workflows/android.yml" and .head_branch=="main" and .event=="push") | .head_sha')
           [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
-          gh run download "$RUN_ID" -n Drive2-Android
-          shopt -s nullglob
-          files=(Drive2-*-arm64.apk)
-          [[ ${#files[@]} == 1 ]]
-          apk=${files[0]}
+          [[ "$CHECKSUM" =~ ^[a-f0-9]{64}$ ]]
+          version="${TAG%%-test.*}"
+          apk="VEKTRA-${version#v}-arm64.apk"
+          [[ -f "$apk" && ! -L "$apk" ]]
+          echo "$CHECKSUM  $apk" | sha256sum -c -
+          pin=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/tools/vektra-cert.sha256?ref=$sha")
+          bt=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$bt" verify --print-certs "$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $pin"
+          "$(dirname "$bt")/aapt2" dump badging "$apk" > "$RUNNER_TEMP/package"
+          grep "^package: name='com.veeke3301.drive2' " "$RUNNER_TEMP/package" | grep -F "versionName='${version#v}'"
           sha256sum "$apk" > "$apk.sha256"
           gh release create "$TAG" "$apk" "$apk.sha256" --target "$sha" --prerelease \
-            --title "DRIVE 2.0 $TAG · Desert Valley · Android ARM64" \
-            --notes "Тестовая сборка для Android ARM64. Только шестиполосная Desert Valley. Модель BMW M5 Competition 2020 от mdobby26 (CC BY 4.0), адаптированы масштаб, материалы и анимация. [Источники](https://github.com/$GH_REPO/blob/$sha/ASSETS_LICENSES.md). Салон экспериментальный. На RedMagic Astra не проверено. Тестовые сборки подписываются разными ключами. [Автоматические проверки](https://github.com/$GH_REPO/actions/runs/$RUN_ID)."
+            --title "VEKTRA · Android ARM64" \
+            --notes "BEYOND THE LIMIT
+
+          Обновлены логотип, заставка, меню, иконка и оформление в салоне. Сохранён идентификатор com.veeke3301.drive2. Подпись тестового APK 0.8.0 была одноразовой. Установка поверх него невозможна. Удаление прежнего приложения сотрёт локальные данные.
+
+          [Авторы и лицензии](https://github.com/$GH_REPO/blob/$sha/ASSETS_LICENSES.md) · [Проверки исходного кода](https://github.com/$GH_REPO/actions/runs/$RUN_ID)"
