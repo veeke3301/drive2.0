@@ -77,6 +77,12 @@ func drivetrain(dt: float, gas: float) -> float:
 	return torque * gas * ratio * 0.88 * cut / RADIUS
 
 func step(delta: float, gas: float, brake: float, steer: float, world) -> void:
+	# Keep relative displacement below one car length on a delayed frame.
+	var slices := maxi(1, ceili(delta * 30.0))
+	for i in slices:
+		advance(delta / slices, gas, brake, steer, world)
+
+func advance(delta: float, gas: float, brake: float, steer: float, world) -> void:
 	var slope := (float(world.height(distance + 1.5)) - float(world.height(distance - 1.5))) / 3.0
 	var steps := maxi(1, ceili(delta * 120.0))
 	for i in steps:

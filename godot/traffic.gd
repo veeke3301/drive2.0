@@ -14,7 +14,9 @@ var night := false:
 			night = value
 			for driver in pool:
 				driver.body.set_night(night)
-var two_lane := false
+# F90 shell dimensions in metres (excluding side mirrors).
+const LENGTH := 4.976
+const WIDTH := 1.91
 
 class Driver:
 	var body
@@ -29,6 +31,8 @@ class Driver:
 	var v := 0.0
 	var cruise := 0.0
 	var cooldown := 0.0
+	var contact := false
+	var headway := 1.4
 	var dir := 1.0
 
 var pool: Array[Driver] = []
@@ -78,13 +82,15 @@ func clear_lane(car: Driver, lane: float, player, space: float) -> bool:
 func spawn(car: Driver, player):
 	for attempt in 12:
 		car.dir = 1.0 if rng.randf() > 0.4 else -1.0
-		car.lane = car.dir * (1.8 if two_lane else 1.8 + 3.6 * rng.randi_range(0, 2))
+		car.lane = car.dir * (1.8 + 3.6 * rng.randi_range(0, 2))
 		car.x = car.lane
 		car.d = player.distance + rng.randf_range(70 if initial else 520, 800)
 		if car.dir > 0 and rng.randf() < 0.22:
 			car.d = player.distance - rng.randf_range(180, 350)
 		if car.d > 5 and car.d < 99995 and clear_lane(car, car.lane, player, 55):
-			car.cruise = rng.randf_range(11, 20) if two_lane else rng.randf_range(18, 38)
+			car.cruise = rng.randf_range(18, 38)
+			car.headway = rng.randf_range(1.05, 1.9)
+			car.contact = false
 			car.v = car.cruise
 			car.cooldown = 0
 			car.elapsed = 0.0
@@ -92,13 +98,9 @@ func spawn(car: Driver, player):
 			return
 
 func update(dt: float, player, world):
-	var narrow: bool = world.has_method("transform_at") or ("classic" in world and world.classic)
-	if two_lane != narrow:
-		two_lane = narrow
-		reset()
 	if initial:
 		rng.seed = 870
-	var count := roundi((10 if two_lane else COUNT) * clampf(player.density, 0.0, 1.0))
+	var count := roundi(COUNT * clampf(player.density, 0.0, 1.0))
 	while pool.size() < count:
 		pool.append(create_car(pool.size()))
 	for i in pool.size():
@@ -114,11 +116,11 @@ func update(dt: float, player, world):
 				continue
 		var gap := INF
 		var ahead := 0.0
-		if absf(car.lane - player.x) < 2.1 and (player.distance - car.d) * car.dir > 0:
+		if minf(absf(car.lane - player.x), absf(car.x - player.x)) < 2.1 and (player.distance - car.d) * car.dir > 0:
 			gap = absf(player.distance - car.d)
 			ahead = player.speed * car.dir
 		for other in pool:
-			if other == car or not other.body.visible or absf(other.x - car.lane) > 2.1:
+			if other == car or not other.body.visible or minf(absf(other.x - car.lane), absf(other.x - car.x)) > 2.1:
 				continue
 			var diff := (other.d - car.d) * car.dir
 			if diff > 0 and diff < gap:
@@ -126,9 +128,12 @@ func update(dt: float, player, world):
 				ahead = other.v
 		car.cooldown -= dt
 		var target := car.cruise
-		if gap < car.v * 2 + 9:
-			target = clampf(ahead + (gap - car.v * 1.4 - 7) * 0.55, 0, target)
-			if not two_lane and car.cooldown <= 0 and target < car.cruise - 2:
+		# Begin braking before a stopped queue enters the following distance.
+		var stopping := maxf(0, (car.v * car.v - ahead * ahead) / 12.)
+		if gap < maxf(car.v * 2, stopping) + 9:
+			target = clampf(ahead + (gap - car.v * car.headway - 7) * 0.55, 0, target)
+			target = minf(target, sqrt(maxf(0, ahead * ahead + 12. * (gap - 7.))))
+			if car.cooldown <= 0 and target < car.cruise - 2:
 				for offset in [-3.6, 3.6]:
 					var lane: float = car.lane + offset * car.dir
 					if lane * car.dir > 0 and absf(lane) < 9.1 and clear_lane(car, lane, player, 50):
@@ -137,24 +142,13 @@ func update(dt: float, player, world):
 						break
 		var braking := target < car.v - 0.5
 		car.v = move_toward(car.v, target, dt * (2 if target > car.v else 8))
-		var vx := clampf((car.lane - car.x) * 1.6, -1.8, 1.8)
+		var vx := clampf((car.lane - car.x) * 1.6, -1.8, 1.8) * minf(1.,car.v / 6.)
 		car.x += vx * dt
 		car.d += car.v * dt * car.dir
-		if absf(car.d - player.distance) < 4.65 and absf(car.x - player.x) < 1.86:
-			var relative: float = player.speed - car.v * car.dir
-			player.impact.emit(absf(relative), signf(car.x - player.x))
-			if car.dir > 0:
-				player.speed = maxf(0, minf(player.speed, car.v - 1))
-				car.v = maxf(car.v, player.speed + 1)
-			else:
-				player.speed = 0
-			car.x = player.x + (1.95 if player.x < car.x else -1.95)
-			car.cooldown = 2
+		resolve_contact(car, player)
 		var ground := float(world.height(car.d))
 		var slope := float(world.height(car.d + 1)) - ground
 		var road := Transform3D(Basis.IDENTITY, Vector3(car.x, ground, -car.d))
-		if world.has_method("transform_at"):
-			road = world.transform_at(car.x, car.d)
 		var heading := atan2(-vx, maxf(0.01, car.v) * car.dir)
 		car.body.transform = road * Transform3D(Basis.from_euler(Vector3(atan(slope * car.dir), heading, 0)), Vector3.ZERO)
 		var separation := absf(car.d - player.distance)
@@ -165,3 +159,43 @@ func update(dt: float, player, world):
 			car.body.drive(car.v, clampf(vx * car.dir * 0.15, -1.0, 1.0), braking, car.elapsed)
 			car.elapsed = 0.0
 	initial = false
+
+# Separate along the shallower penetration axis. Use each vehicle's signed
+# longitudinal velocity so a rear hit cannot brake the car in front.
+func resolve_contact(car: Driver, player):
+	var dx: float = car.x - player.x
+	var dz: float = car.d - player.distance
+	if absf(dz) > 6. or absf(dx) > 4.:
+		car.contact = false
+		return
+	var c := absf(cos(player.yaw))
+	var s := absf(sin(player.yaw))
+	var overlap_x := (WIDTH * (1.+c) + LENGTH * s) * .5 - absf(dx)
+	var overlap_d := (LENGTH * (1.+c) + WIDTH * s) * .5 - absf(dz)
+	if overlap_x <= 0. or overlap_d <= 0.:
+		if minf(overlap_x, overlap_d) < -.15:
+			car.contact = false
+		return
+	var relative: float = player.speed - car.v * car.dir
+	if not car.contact:
+		player.impact.emit(absf(relative), signf(dx))
+		car.contact = true
+	if overlap_x < overlap_d:
+		var side := 1. if dx >= 0 else -1.
+		player.x = clampf(player.x - side * (overlap_x + .01), -13, 13)
+		player.lateral = -side * minf(1., absf(relative)*.08)
+		player.turn_rate = 0.
+		player.yaw *= .7
+		return
+	var ahead := 1. if dz >= 0 else -1.
+	car.d += ahead * (overlap_d + .01)
+	if relative * ahead <= 0:
+		return
+	var shared: float = (player.speed + car.v * car.dir) * .5
+	if car.dir < 0:
+		player.speed = 0.
+		car.v = 0.
+	else:
+		player.speed = maxf(0., shared - relative * .06)
+		car.v = maxf(0., shared + relative * .06)
+	car.cooldown = 2.
