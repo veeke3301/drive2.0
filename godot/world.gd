@@ -7,26 +7,35 @@ var sun := DirectionalLight3D.new()
 var env := Environment.new()
 var sky_mat := ProceduralSkyMaterial.new()
 var relief := FastNoiseLite.new()
-var ground := StandardMaterial3D.new()
+var classic: bool = false
+var shoulder := 14.
+var ground := ShaderMaterial.new()
 var road := ShaderMaterial.new()
 var props := {}
 var tile := -999
 
 func _ready() -> void:
 	road.shader = preload("res://highway.gdshader")
-	ground.vertex_color_use_as_albedo = true
-	ground.cull_mode = BaseMaterial3D.CULL_DISABLED
+	shoulder = 6.8 if classic else 14.
+	road.set_shader_parameter("classic",classic)
+	road.set_shader_parameter("aggregate",preload("res://surfaces/asphalt_02-Diffuse.webp"))
+	road.set_shader_parameter("grain_normal",preload("res://surfaces/asphalt_02-nor_gl.webp"))
+	ground.shader = road.shader
+	ground.set_shader_parameter("desert",true)
+	ground.set_shader_parameter("aggregate",preload("res://surfaces/stony_dirt_path-Diffuse.webp"))
+	ground.set_shader_parameter("grain_normal",preload("res://surfaces/stony_dirt_path-nor_gl.webp"))
 	relief.frequency = .004
 	relief.fractal_octaves = 5
 	relief.seed = 83721
-	sky_mat.sky_curve = .25
+	sky_mat.sky_curve = .64
+	sky_mat.sky_energy_multiplier = .45
 	sky_mat.sun_angle_max = 8.
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = sky_mat
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.fog_enabled = true
-	env.fog_density = .00135
+	env.fog_density = .00038
 	env.fog_sun_scatter = .24
 	env.glow_enabled = true
 	env.glow_intensity = .22
@@ -49,8 +58,51 @@ func _ready() -> void:
 			shape = BoxMesh.new()
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
+		mat.vertex_color_is_srgb = true
 		shape.material = mat
 		props[key] = shape
+	props.brush = scrub()
+	var stone := SurfaceTool.new()
+	stone.create_from(props.stone,0)
+	stone.deindex()
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	mesh.set_material(props.stone.material)
+	mesh.set_smooth_group(-1)
+	for point in stone.commit_to_arrays()[Mesh.ARRAY_VERTEX]:
+		mesh.add_vertex(point*(1.+.18*sin(point.z*13.+point.y*21.+point.x*5.)))
+	mesh.generate_normals()
+	props.stone = mesh.commit()
+
+# Multiple tapered offshoots give clumps an open silhouette without alpha cards.
+func scrub() -> ArrayMesh:
+	var twigs := SurfaceTool.new()
+	twigs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	twigs.set_material(mat)
+	twigs.set_smooth_group(-1)
+	for i in 28:
+		var az := i*2.39996
+		var axis := Vector3(cos(az),0,sin(az))
+		var across := axis.cross(Vector3.UP)
+		var crown := axis*(.09+.017*(i%9))+Vector3.UP*(.20+.12*sin(az*1.12))
+		var stem := crown*.65
+		for point in [across*.015,stem,-across*.015]:
+			twigs.set_color(Color("605238"))
+			twigs.add_vertex(point)
+		for j in [-1,0,1]:
+			var tip: Vector3 = crown+across*.054*j+Vector3.UP*.045*(1-absf(j))
+			twigs.set_color(Color("938257"))
+			twigs.add_vertex(stem-across*.021)
+			twigs.set_color(Color("f3dfa0"))
+			twigs.add_vertex(tip)
+			twigs.set_color(Color("b59f62"))
+			twigs.add_vertex(stem+across*.021)
+	twigs.generate_normals()
+	return twigs.commit()
 
 func set_hour(hour: float) -> void:
 	var angle := (hour - 6.) * PI / 12.
@@ -58,9 +110,9 @@ func set_hour(hour: float) -> void:
 	var warm := smoothstep(.02,.58,sin(angle))
 	sun.rotation = Vector3(-angle,.79,0.)
 	sun.light_color = Color("ff8943").lerp(Color("ffe7c6"),warm)
-	sun.light_energy = light * 1.65
-	sky_mat.sky_top_color = Color("091327").lerp(Color("3879ae"),light)
-	var haze := Color("162037").lerp(Color("ff9554").lerp(Color("ebdeca"),warm),light)
+	sun.light_energy = light * 1.12
+	sky_mat.sky_top_color = Color("091327").lerp(Color("28629a"),light)
+	var haze := Color("162037").lerp(Color("de9461").lerp(Color("7d9fbd"),warm),light)
 	sky_mat.sky_horizon_color = haze
 	sky_mat.ground_horizon_color = haze
 	sky_mat.ground_bottom_color = Color("0d0e17").lerp(Color("90765e"),light)
@@ -83,9 +135,9 @@ func update_world(distance: float) -> void:
 			tiles[i] = build(i)
 
 func terrain_y(x: float, s: float) -> float:
-	var a := absf(x)-14.
-	var ridge := absf(relief.get_noise_2d(x,s))
-	return height(s) + smoothstep(0.,18.,a)*(.9*relief.get_noise_2d(x*6,s*6)-.4) + minf(a,580.)*smoothstep(18.,380.,a)*(.15+.65*ridge)
+	var a := absf(x)-shoulder
+	var ridge := absf(relief.get_noise_2d(x,s)) + .29*absf(relief.get_noise_2d(x*4.,s*3.))
+	return height(s) + smoothstep(0.,18.,a)*(.9*relief.get_noise_2d(x*6,s*6)-.4) + minf(a,580.)*smoothstep(18.,380.,a)*(.045+.39*ridge)
 
 func strip(parent: Node3D, s: int, side: int) -> void:
 	var surface := SurfaceTool.new()
@@ -94,12 +146,12 @@ func strip(parent: Node3D, s: int, side: int) -> void:
 	for row in range(21):
 		var d := s+row*8
 		for col in range(width):
-			var x: float = side*OFFSETS[col] if side else -14.+28.*col
+			var x: float = side*(OFFSETS[col]-14.+shoulder) if side else (2.*col-1.)*shoulder
 			var y := height(d)
 			if side:
 				y = terrain_y(x,d)
-				var tint := smoothstep(3.,85.,y-height(d))
-				var c := Color("dcc197").lerp(Color("655956"),tint)
+				var tint := smoothstep(4.,62.,y-height(d))
+				var c := Color("bd9f7b").lerp(Color("655956"),tint)
 				surface.set_color(c.darkened(.24*absf(relief.get_noise_2d(x*2.,d*2.))))
 			surface.set_uv(Vector2(x,d))
 			surface.add_vertex(Vector3(x,y,-d))
@@ -111,6 +163,7 @@ func strip(parent: Node3D, s: int, side: int) -> void:
 				for idx in corners:
 					surface.add_index(idx)
 	surface.generate_normals()
+	surface.generate_tangents()
 	var node := MeshInstance3D.new()
 	node.mesh = surface.commit()
 	node.material_override = ground if side else road
@@ -128,43 +181,43 @@ func build(index: int) -> Node3D:
 	var batches := {}
 	for key in props:
 		batches[key] = []
-	for i in range(135):
-		var x := rng.randf_range(14.5,62.) * (-1 if i%2 else 1)
+	for i in range(295):
+		var x := (shoulder+.6+pow(rng.randf(),1.7)*44.) * (-1 if i%2 else 1)
 		var d := s+rng.randf()*LENGTH
 		var point := Vector3(x,terrain_y(x,d),-d)
-		var size := rng.randf_range(.15,1.45)
+		var size := rng.randf_range(.25,2.1)*smoothstep(0.,6.,absf(x)-shoulder)
 		if i%3:
 			batches.stone.append([point, Vector3(size,size*.64,size*.88),Color("947965").darkened(rng.randf()*.36)])
 		else:
-			for j in range(5):
-				var offset := Vector3(cos(j*2.4),rng.randf(),sin(j*2.4))*size*.25
-				batches.brush.append([point+offset,Vector3(.51,.68,.49)*size,Color("998353").darkened(rng.randf()*.42)])
+			batches.brush.append([point,Vector3(2.,2.,1.95)*size,Color("d6cf9d").darkened(rng.randf()*.3)])
+	var pole_x := shoulder+4.
 	for step in range(0,LENGTH,40):
 		var d := s+step
-		var pole := Vector3(18.,terrain_y(18.,d),-d)
+		var pole := Vector3(pole_x,terrain_y(pole_x,d),-d)
 		batches.timber.append([pole+Vector3.UP*5.,Vector3(.26,10,.26),Color("594436")])
 		batches.timber.append([pole+Vector3.UP*9.5,Vector3(4.,.19,.18),Color("594436")])
 		for delta in [-1.8,1.8]:
-			var anchor := pole+Vector3(delta,9.6,0)
-			var end := Vector3(anchor.x,terrain_y(18.,d+40)+9.6,-d-40)
-			for j in range(4):
-				var t := (j+1)*.25
-				var b := (pole+Vector3(delta,9.6,0)).lerp(end,t)-Vector3.UP*sin(PI*t)*.95
+			batches.timber.append([pole+Vector3(delta,9.77,0),Vector3(.17,.43,.17),Color("524839")])
+			var anchor := pole+Vector3(delta,9.98,0)
+			var end := Vector3(anchor.x,terrain_y(pole_x,d+40)+9.98,-d-40)
+			for j in range(8):
+				var t := (j+1)*.125
+				var b := (pole+Vector3(delta,9.98,0)).lerp(end,t)-Vector3.UP*sin(PI*t)*1.25
 				batches.wire.append([(anchor+b)*.5,Vector3(.04,.04,b.distance_to(anchor)),Color("302f2c"),(anchor-b).normalized()])
 				anchor = b
 		for side in [-1,1]:
-			var marker := Vector3(side*13.55,height(d)+.48,-d)
+			var marker := Vector3(side*(shoulder-.45),height(d)+.48,-d)
 			batches.marker.append([marker,Vector3(.11,.96,.08),Color("ede6d9")])
 			batches.marker.append([marker+Vector3.UP*.32,Vector3(.12,.15,.09),Color("e48122")])
 	for step in range(0,LENGTH,8):
 		var d := s+step
-		var post := Vector3(-19.,terrain_y(-19.,d),-d)
-		var other := Vector3(-19.,terrain_y(-19.,d+8),-d-8)
+		var post := Vector3(-shoulder-5.,terrain_y(-shoulder-5.,d),-d)
+		var other := Vector3(-shoulder-5.,terrain_y(-shoulder-5.,d+8),-d-8)
 		batches.timber.append([post+Vector3.UP*.64,Vector3(.14,1.56,.14),Color("7c634d")])
 		for h in [.56,1.14]:
-			batches.wire.append([(post+other)*.5+Vector3.UP*h,Vector3(.027,.027,post.distance_to(other)),Color("62544b"),(post-other).normalized()])
+			batches.wire.append([(post+other)*.5+Vector3.UP*h,Vector3(.045,.045,post.distance_to(other)),Color("62544b"),(post-other).normalized()])
 	if index%3 == 0:
-		var sign := Vector3(15.,height(s),-s)
+		var sign := Vector3(shoulder+1.,height(s),-s)
 		batches.sign.append([sign+Vector3.UP,Vector3(.09,2.,.09),Color("87827c")])
 		batches.sign.append([sign+Vector3.UP*2.,Vector3(.87,.87,.08),Color("faaf30")])
 	for key in batches:
