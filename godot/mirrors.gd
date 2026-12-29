@@ -18,7 +18,7 @@ func setup(car: Node3D):
 	vehicle = car
 	for side in [-1, 0, 1]:
 		var center: bool = side == 0
-		var point := Vector3(0, 1.29, -0.55) if center else Vector3(1.035 * side, 1.03, -0.65)
+		var point := Vector3(0, 1.29, -0.55) if center else Vector3(0.949 * side, 1.046, -0.522)
 		var view := SubViewport.new()
 		view.world_3d = car.get_world_3d()
 		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -36,10 +36,11 @@ func setup(car: Node3D):
 		cameras.append(cam)
 		var panel := MeshInstance3D.new()
 		panel.layers = MIRROR_LAYER
-		panel.position = point + Vector3(0, 0, 0.023)
+		panel.position = point
+		panel.rotation.y = -side * 0.292
 		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var quad := QuadMesh.new()
-		quad.size = Vector2(0.245, 0.075) if center else Vector2(0.19, 0.10)
+		quad.size = Vector2(0.245, 0.075) if center else Vector2(0.168, 0.091)
 		panel.mesh = quad
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -80,6 +81,9 @@ func refresh(active: bool, quality: int):
 		# Aim outwards on the flanks, leaving the rear quarter at the inner edge.
 		# Eye movement changes the angle around the nominal driver's viewpoint.
 		var p := panel.position
+		if side != 0:
+			p.x = 1.038 * side
+			p.z = -0.48
 		var d := maxf((p - DRIVER).length() - shift.z, 0.35)
 		var yaw := PI + side * 0.244 - atan2(shift.x, d)
 		var pitch := -0.065 - atan2(shift.y, d)

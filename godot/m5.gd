@@ -12,8 +12,8 @@ var headlights: Array[SpotLight3D] = []
 var wheels: Array[MeshInstance3D] = []
 var calipers: Array[MeshInstance3D] = []
 var paint := ShaderMaterial.new()
-var front := StandardMaterial3D.new()
-var rear := StandardMaterial3D.new()
+var front := ShaderMaterial.new()
+var rear := ShaderMaterial.new()
 var night := false
 var braking := false
 var angle := 0.0
@@ -47,12 +47,9 @@ func _ready():
 		calipers.append(exterior.find_child("Caliper"+suffix,true,false))
 		wheels.back().material_override = wheel_finish
 		calipers.back().material_override = caliper_finish
-	for lens in [front,rear]:
-		lens.albedo_color = Color("b9cadc") if lens == front else Color("820315")
-		lens.cull_mode = BaseMaterial3D.CULL_DISABLED
-		lens.roughness = 0.14
-		lens.emission_enabled = true
-		lens.emission = Color("cfe9ff") if lens == front else Color("ff0e1e")
+	front.shader = preload("res://m5_optics.gdshader")
+	rear.shader = front.shader
+	rear.set_shader_parameter("tail",true)
 	exterior.find_child("FrontLens",true,false).material_override = front
 	exterior.find_child("RearLens",true,false).material_override = rear
 	if traffic:
@@ -87,8 +84,8 @@ func set_night(on: bool):
 func _update_lamps():
 	for lamp in headlights:
 		lamp.visible = night
-	front.emission_energy_multiplier = 2.4 if night else 0.22
-	rear.emission_energy_multiplier = 2.2 if braking else (0.65 if night else 0.095)
+	front.set_shader_parameter("power",3.4 if night else 0.0)
+	rear.set_shader_parameter("power",3.3 if braking else (0.94 if night else 0.14))
 
 func drive(speed_mps: float, steer_normalized: float, brake: bool, delta: float):
 	if braking != brake:
