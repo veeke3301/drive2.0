@@ -67,13 +67,13 @@ func _ready():
 		for x in [-7,-6.5,6.5,7]:
 			panel(Vector3(x,3,s*9.74),Vector3(.22,5,.06),"ffdfbd",2.)
 		panel(Vector3(0,.29,s*9.78),Vector3(19,.036,.08),"fff4d8",2.)
-		var sign := Label3D.new()
-		sign.text = "D R I V E    /    2 . 0"
-		sign.font_size = 128
-		sign.pixel_size = .006
+		var sign := Sprite3D.new()
+		sign.texture = preload("brand/vektra.svg")
+		sign.pixel_size = .0028
+		sign.shaded = false
+		sign.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		sign.position = Vector3(0,2.5,s*9.69)
 		sign.rotation.y = PI if s>0 else 0
-		sign.outline_size = 0
 		add_child(sign)
 		var light := OmniLight3D.new()
 		light.position = Vector3(s*3.,4.2,s*2.6)

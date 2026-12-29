@@ -14,14 +14,25 @@ timeout 90 "$sdk/godot" --headless --script res://tests/stream_test.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/smoke.gd
 "$sdk/godot" --headless --export-release Android "$tmp/game.apk"
 "$bt/zipalign" -P 16 -f 4 "$tmp/game.apk" "$tmp/aligned.apk"
-keytool -genkeypair -keystore "$tmp/test.p12" -storepass android -alias drive -keyalg RSA -validity 3650 -dname "CN=Drive Test"
-apk=Drive2-0.8.0-arm64.apk
-"$bt/apksigner" sign --ks "$tmp/test.p12" --ks-pass pass:android --out "$apk" "$tmp/aligned.apk"
+version=$(sed -n 's/^version\/name="\(.*\)"$/\1/p' export_presets.cfg)
+apk="VEKTRA-$version-arm64.apk"
+keydir="$sdk/vektra-signing"
+if [[ -f "$keydir/key.p12" ]]; then
+  "$bt/apksigner" sign --ks "$keydir/key.p12" --ks-pass "file:$keydir/password" --out "$apk" "$tmp/aligned.apk"
+  "$bt/apksigner" verify --print-certs "$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $(cat ../tools/vektra-cert.sha256)"
+else
+  # The CI runner has no access to the private signing key. Never publish this APK.
+  apk="VEKTRA-$version-arm64-ci.apk"
+  keytool -genkeypair -keystore "$tmp/test.p12" -storepass android -alias test -keyalg RSA -validity 3650 -dname "CN=VEKTRA CI"
+  "$bt/apksigner" sign --ks "$tmp/test.p12" --ks-pass pass:android --out "$apk" "$tmp/aligned.apk"
+fi
 "$bt/apksigner" verify --verbose "$apk"
 "$bt/zipalign" -c -P 16 4 "$apk"
 "$bt/aapt2" dump badging "$apk" > "$tmp/info"
 grep -E '^(package:|native-code:|sdkVersion:|targetSdkVersion:)' "$tmp/info"
 grep -qx "native-code: 'arm64-v8a'" "$tmp/info"
+grep -q "^package: name='com.veeke3301.drive2' " "$tmp/info"
+grep -q "^application-label:'VEKTRA'" "$tmp/info"
 unzip -Z1 "$apk" > "$tmp/files"
 grep -Eq '^assets/\.godot/imported/m5_2020\.glb-.*\.scn$' "$tmp/files"
 for map in asphalt_02 stony_dirt_path; do

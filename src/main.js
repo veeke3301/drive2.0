@@ -69,7 +69,7 @@ function fire(k){
    state.photo={angle:.78,dist:6.5,fov:36,y:1.28,target:.65};show('photo');return
  }
  if(k==='snap'){
-   const a=document.createElement('a');a.href=view.renderer.domElement.toDataURL('image/png');a.download='Drive2-'+Date.now()+'.png';a.click();return
+   const a=document.createElement('a');a.href=view.renderer.domElement.toDataURL('image/png');a.download='VEKTRA-'+Date.now()+'.png';a.click();return
  }
  if(mode!=='drive')return
  const toggle={window:'Окно',hazard:'Аварийка',radio:'Радио',fogLights:'Противотуманные фары',heater:'Обогрев стекла',cabin:'Свет в салоне'}

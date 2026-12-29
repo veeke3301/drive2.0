@@ -21,7 +21,7 @@ const settings={
  'Клавиши':[]
 }
 const btn=(k,title,cls='pill')=>'<button class="'+cls+'" data-act="'+k+'">'+title+'</button>'
-const logo='<div class="logo"><i class="stripe"></i>DRIVE<em>2.0</em></div>'
+const logo='<div class="logo">VEKTRA</div>'
 export class UI{
  constructor(p,fire,input){
    this.p=p;this.input=input
@@ -61,7 +61,7 @@ export class UI{
      }
    }else if(mode==='pause'||mode==='finish'){
      const end=mode==='finish'
-     this.root.innerHTML='<div class="modal"><div class="panel"><div class="overline">DRIVE 2.0　 /　'+(state.sprint?'Спринт':'Свободный заезд')+'</div><h1>'+(end?'Финиш　'+formatTime(state.elapsed):'Пауза')+'</h1>'+
+     this.root.innerHTML='<div class="modal"><div class="panel"><div class="overline">VEKTRA　 /　'+(state.sprint?'Спринт':'Свободный заезд')+'</div><h1>'+(end?'Финиш　'+formatTime(state.elapsed):'Пауза')+'</h1>'+
        (end?'<p>Лучшее время　'+formatTime(p.best)+'</p>':'<small>Тяни мышью для обзора. Клавиши можно поменять в настройках.</small>')+
        '<div class="stack">'+(end?'':btn('resume','Продолжить','pill primary'))+btn('retry','Начать заново')+
        (end?'':btn('photo','Фоторежим')+btn('recover','Вернуть машину на дорогу'))+btn('settings','Настройки')+btn('home','В главное меню')+'</div></div></div>'

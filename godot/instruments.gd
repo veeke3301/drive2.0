@@ -180,7 +180,7 @@ func wheel():
 	pad(Vector3.ZERO,Vector3(.146,.136,.049),rubber,Vector3.ZERO,.81)
 	arc(Vector3(0,0,.026),.025,0,TAU,.002,alloy)
 	pad(Vector3(0,0,.026),Vector3(.048,.048,.005),glass,Vector3.ZERO,.93)
-	label(steering,Vector3(0,0,.03),.023,"D")
+	emblem(steering,Vector3(0,0,.03),.024,preload("brand/mark.svg"))
 	flush(steering)
 
 func dial(x: float, tach: bool):
@@ -222,7 +222,7 @@ func dash():
 	pad(Vector3(-.39,1.002,-.582),Vector3(.359,.142,.03),glass)
 	pad(Vector3(0,1.018,-.654),Vector3(.306,.14,.037),dark)
 	pad(Vector3(0,1.018,-.636),Vector3(.289,.126,.024),glass)
-	label(self,Vector3(-.045,1.046,-.621),.026,"DRIVE   /   2.0")
+	emblem(self,Vector3(-.039,1.046,-.621),.162,preload("brand/vektra.svg"))
 	label(self,Vector3(-.047,.992,-.621),.018,"SPORT     •     AWD",Color("88baff"))
 	pipe([Vector3(-.126,1.02,-.621),Vector3(.126,1.02,-.621)],.001,strip)
 	for j in 7:
@@ -248,3 +248,12 @@ func update_dash(motion, steer: float):
 	gear.text = "D%d" % motion.gear
 	needles[0].rotation.z = 3.81 - 4.48*clampf(motion.speed*3.6/320,0,1)
 	needles[1].rotation.z = 3.81 - 4.48*clampf(motion.rpm/8000,0,1)
+
+func emblem(parent: Node3D, at: Vector3, width: float, texture: Texture2D):
+	var badge := Sprite3D.new()
+	badge.texture = texture
+	badge.pixel_size = width/texture.get_width()
+	badge.position = at
+	badge.shaded = false
+	badge.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	parent.add_child(badge)

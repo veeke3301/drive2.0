@@ -1,8 +1,8 @@
 extends Control
 
-const GOLD := Color("ffbe67")
-const INK := Color("10151def")
-const PALE := Color("b8c5ce")
+const SILVER := Color("e1e6ed")
+const INK := Color("101115f2")
+const PALE := Color("b7bdc8")
 const OPTIONS := {
 	"Графика":["Low","Medium","High","Ultra","Extreme"],
 	"Трафик":["Выкл","25%","50%","75%","100%"],
@@ -19,6 +19,8 @@ const OPTIONS := {
 	"Цвет":["Графит","Альпийский","Сапфир","Бордо","Охра"]
 }
 var prefs := [4,2,0,3,0,1,1,1,1,2,1,2,0]
+const WORDMARK := preload("brand/vektra.svg")
+var intro := preload("brand/intro.gd").new()
 var game
 var menu := true
 var settings := false
@@ -36,6 +38,7 @@ var wheel := 0.0
 var font := ThemeDB.fallback_font
 
 func _ready():
+	add_child(intro)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var file := ConfigFile.new()
 	if file.load("user://drive.cfg") == OK:
@@ -62,7 +65,7 @@ func button(id: String, rect: Rect2, value: String, hot := false):
 		var c := rect.get_center()
 		var down: float = press.get(id,0.)
 		var opacity: float = [.4,.65,.85,1.][prefs[11]]
-		var ink := Color(1.,1.,1.,opacity).lerp(GOLD,down)
+		var ink := Color(1.,1.,1.,opacity).lerp(SILVER,down)
 		var radius := minf(rect.size.x,rect.size.y)*(.38-.03*down)
 		var bg := Color(.045,.07,.095,.34*opacity+.21*down)
 		if pedal:
@@ -80,7 +83,7 @@ func button(id: String, rect: Rect2, value: String, hot := false):
 			box(rect,bg)
 			label(c+Vector2(-font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x/2,6),value,18)
 		return
-	box(rect,GOLD if hot else Color("273345ca"))
+	box(rect,SILVER if hot else Color("32353cdd"))
 	var filled := hot
 	var px := 21 if pedal else 23
 	var w := font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
@@ -94,9 +97,11 @@ func _draw():
 		draw_set_transform(Vector2(0,18*transition*transition))
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.03,.055,.085,transition*.45))
 	if settings:
-		draw_rect(Rect2(Vector2.ZERO,size),Color("0d1219ed"))
+		draw_rect(Rect2(Vector2.ZERO,size),Color("0e1014ed"))
 		var left := w/2-498
 		label(Vector2(left,73),"НАСТРОЙКИ",36)
+		draw_texture_rect(WORDMARK,Rect2(left+724,48,154,24.7),false)
+		label(Vector2(left+901,71),"v"+str(ProjectSettings.get_setting("application/config/version")),22,PALE)
 		for i in 12:
 			var p := Vector2(left+i%3*340,128+floori(i/3.)*110)
 			var key = OPTIONS.keys()[i]
@@ -105,15 +110,15 @@ func _draw():
 		button("settings",Rect2(left,568,316,72),"Готово",true)
 		button("credits",Rect2(left+340,568,316,72),"Лицензии")
 	elif menu:
-		draw_rect(Rect2(0,0,w,98),Color("0d1219dc"))
-		label(Vector2(50,66),"DRIVE  2.0",43)
-		label(Vector2(327,62),"DESERT VALLEY    /    6 ПОЛОС",19,GOLD)
-		label(Vector2(w-204,60),"v0.8.0",21,PALE)
+		draw_rect(Rect2(0,0,w,98),Color("0e1014dc"))
+		draw_texture_rect(WORDMARK,Rect2(44,30,242,38.82),false)
+		label(Vector2(327,62),"DESERT VALLEY    /    6 ПОЛОС",19,SILVER)
+		label(Vector2(w-275,58),"B E Y O N D   T H E   L I M I T",15,PALE)
 		match section:
 			"home":
-				draw_rect(Rect2(0,h-128,w,128),Color("0d1219dc"))
+				draw_rect(Rect2(0,h-128,w,128),Color("0e1014dc"))
 				draw_line(Vector2(44,h-128),Vector2(w-44,h-128),Color("ffffff38"),1.)
-				draw_line(Vector2(44,h-128),Vector2(299,h-128),GOLD,2.)
+				draw_line(Vector2(44,h-128),Vector2(299,h-128),SILVER,2.)
 				button("start",Rect2(44,h-103,255,75),"На трассу   →",true)
 				button("garage",Rect2(313,h-103,166,75),"Гараж")
 				button("settings",Rect2(493,h-103,190,75),"Настройки")
@@ -126,18 +131,18 @@ func _draw():
 				button("closer",Rect2(w-212,h-110,72,72),"+")
 				button("farther",Rect2(w-126,h-110,72,72),"−")
 				box(Rect2(42,120,414,63),INK)
-				label(Vector2(65,160),"V8   •   460 кВт   •   750 Н·м   •   AWD",20,GOLD)
+				label(Vector2(65,160),"V8   •   460 кВт   •   750 Н·м   •   AWD",20,SILVER)
 			"credits":
 				draw_rect(Rect2(0,98,w,h-98),Color("0c1219f5"))
 				var lines = [
 					"2020 BMW M5 Competition   /   mdobby26",
 					"sketchfab.com/3d-models/2020-bmw-m5-competition-6ef16e31bb474d53a4cbac6ec6c10a2f",
 					"CC BY 4.0   •   https://creativecommons.org/licenses/by/4.0/",
-					"DEV.ONE — нормали и текстуры. DRIVE — материалы, масштаб и анимация.",
+					"DEV.ONE — нормали и текстуры. VEKTRA — материалы, масштаб и анимация.",
 					"Салон экспериментальный. Модель не одобрена производителем.",
 					"Godot Engine   •   godotengine.org/license"]
 				for i in lines.size():
-					label(Vector2(65,190+i*54),lines[i],28 if i==0 else 20,GOLD if i==0 else PALE)
+					label(Vector2(65,190+i*54),lines[i],28 if i==0 else 20,SILVER if i==0 else PALE)
 				button("back",Rect2(65,h-120,190,74),"Назад")
 	else:
 		button("home",Rect2(42,26,100,47),"Гараж")
@@ -149,9 +154,9 @@ func _draw():
 			var c := Vector2(w-166,h-247)
 			draw_circle(c,74,Color("10182362"))
 			draw_arc(c,72,2.52,6.91,80,Color("ffffff55"),4,true)
-			draw_arc(c,72,2.52,2.52+4.39*needle,80,GOLD if needle<.89 else Color.RED,5,true)
+			draw_arc(c,72,2.52,2.52+4.39*needle,80,SILVER if needle<.89 else Color.RED,5,true)
 			label(c+Vector2(-41,9),"%03d" % roundi(m.speed*3.6),42)
-			label(c+Vector2(-44,36),"км/ч   D%d" % m.gear,18,GOLD)
+			label(c+Vector2(-44,36),"км/ч   D%d" % m.gear,18,SILVER)
 		if prefs[2] == 0:
 			button("left",Rect2(42,h-144,116,116),"←")
 			button("right",Rect2(166,h-144,116,116),"→")
@@ -161,7 +166,7 @@ func _draw():
 			draw_circle(c,110,Color("10182368"))
 			draw_arc(c,99,0,TAU,64,PALE,9,true)
 			var axis := Vector2.RIGHT.rotated(wheel*1.35)*96
-			draw_line(c-axis,c+axis,GOLD,14,true)
+			draw_line(c-axis,c+axis,SILVER,14,true)
 		button("brake",Rect2(w-281,h-144,116,116),"ТОРМОЗ")
 		button("gas",Rect2(w-158,h-160,124,145),"ГАЗ",true)
 
@@ -211,6 +216,11 @@ func touch(index: int, p: Vector2, down: bool):
 	fingers[index] = "look"
 
 func _input(e):
+	if intro.visible:
+		if (e is InputEventScreenTouch or e is InputEventKey) and e.pressed:
+			intro.hide()
+			intro.set_process(false)
+		return
 	if e is InputEventScreenTouch:
 		touch(e.index,e.position,e.pressed)
 	elif e is InputEventScreenDrag:

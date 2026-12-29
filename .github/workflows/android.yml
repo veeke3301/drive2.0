@@ -21,6 +21,6 @@ jobs:
       - run: bash tools/apk.sh
       - uses: actions/upload-artifact@v6
         with:
-          name: Drive2-Android
-          path: godot/*.apk
+          name: VEKTRA-Android-CI
+          path: godot/VEKTRA-*-ci.apk
           if-no-files-found: error

@@ -13,7 +13,19 @@ func frame(id: String):
 func run():
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
+	await create_timer(2.85).timeout
+	if game.panel.intro.visible:
+		push_error("Intro failed to finish")
+		quit(1)
+		return
 	await frame("garage")
+	game.panel.settings = true
+	game.panel.queue_redraw()
+	await frame("settings")
+	game.panel.settings = false
+	game.panel.queue_redraw()
+	await process_frame
+	await process_frame
 	game.panel.touch(0,Vector2(100,root.get_visible_rect().size.y-65),true)
 	if game.panel.menu:
 		push_error("Start button failed")
