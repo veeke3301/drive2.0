@@ -34,6 +34,18 @@ func run():
 		if road.get_surface_count()!=1 or road.get_aabb().size.x!=28:
 			quit(1)
 			return
+		# The car center is constrained to ±13 m. Include its half diagonal
+		# for a sideways slide. Rails run almost parallel to the highway.
+		var groups: Dictionary = world.roadside(expected)
+		for key in groups:
+			for item in groups[key]:
+				var margin: float = absf(item[0].x)-item[1].x*.5
+				if item.size()>3:
+					margin -= absf(item[3].x)*item[1].z*.5
+				if margin<15.7:
+					push_error("Roadside intrusion %s at %s" % [key,item[0]])
+					quit(1)
+					return
 		if i==21:
 			print("Last segment activation CPU time (ms): ",elapsed/1000.)
 		await process_frame

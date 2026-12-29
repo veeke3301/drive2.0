@@ -14,6 +14,7 @@ printf '%s\n' '[drive]' '"Трафик"=4' > "$tmp/save/godot/app_userdata/DRIVE
 XDG_DATA_HOME="$tmp/save" timeout 90 "$sdk/godot" --headless --script res://tests/brand_test.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/motion_test.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/stream_test.gd
+timeout 90 "$sdk/godot" --headless --script res://tests/terrain_benchmark.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/smoke.gd
 "$sdk/godot" --headless --export-release Android "$tmp/game.apk"
 "$bt/zipalign" -P 16 -f 4 "$tmp/game.apk" "$tmp/aligned.apk"

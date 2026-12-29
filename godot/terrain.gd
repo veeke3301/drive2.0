@@ -17,15 +17,22 @@ func height(distance: float) -> float:
 
 func terrain_y(x: float, s: float) -> float:
 	var a := absf(x)-shoulder
-	var terrain := height(s) + smoothstep(0.,18.,a)*(.9*relief.get_noise_2d(x*6,s*6)-.4)
-	if a<=18.:
-		return terrain
-	var ridge := absf(relief.get_noise_2d(x,s))
-	var rock := absf(relief.get_noise_2d(x*3.6,s*3.1))
-	var rubble := relief.get_noise_2d(x*9.,s*7.)
-	var relief_scale := minf(a,580.)*smoothstep(18.,380.,a)
-	return terrain + relief_scale*(.048+.34*ridge+.108*rock+.028*rubble)
-
+	# Wind-shaped foothills lead into broad, intermittent ridges. Keep the
+	# shoulder level, and attenuate high frequencies on distant slopes.
+	var base := height(s)
+	var bank := smoothstep(0.,12.,a)
+	var sand := relief.get_noise_2d(x*4.2,s*3.1)
+	var dunes := relief.get_noise_2d(x*1.35,s*.91)
+	var near := bank*(.64*sand-.23)+smoothstep(8.,145.,a)*(4.+7.*dunes)
+	if a<85.:
+		return base+near
+	var basin := relief.get_noise_2d(x*.37+350.,s*.29)
+	var ridge := relief.get_noise_2d(x*.61,s*.54+120.)
+	var shoulder_height := smoothstep(85.,680.,a)
+	var folds := 1.-absf(dunes)
+	var rock := sin(folds*6.+ridge*7.)*.9+2.6*sand
+	var massif := 19.+86.*smoothstep(-.40,.64,basin+.72*ridge)+9.*dunes+rock
+	return base+near+massif*shoulder_height
 
 func strip(s: int, side: int) -> Array:
 	var surface := SurfaceTool.new()
@@ -44,9 +51,9 @@ func strip(s: int, side: int) -> Array:
 			var y := base
 			if side:
 				y = terrain_y(x,d)
-				var tint := smoothstep(7.,58.,y-base)
-				var c := Color("bd9f7b").lerp(Color("594e4a"),tint)
-				surface.set_color(c.darkened(.24*absf(relief.get_noise_2d(x*2.,d*2.))))
+				var tint := smoothstep(9.,68.,y-base)
+				var c := Color("dcc6a2").lerp(Color("776e6b"),tint)
+				surface.set_color(c.darkened(.085*absf(relief.get_noise_2d(x*1.3,d*1.1))))
 				surface.set_uv2(Vector2(tint,y))
 			surface.set_uv(Vector2(x,d))
 			surface.add_vertex(Vector3(x,y,-d))
