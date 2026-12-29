@@ -21,3 +21,12 @@ apk=Drive2-0.8.0-arm64.apk
 "$bt/aapt2" dump badging "$apk" > "$tmp/info"
 grep -E '^(package:|native-code:|sdkVersion:|targetSdkVersion:)' "$tmp/info"
 grep -qx "native-code: 'arm64-v8a'" "$tmp/info"
+unzip -Z1 "$apk" > "$tmp/files"
+grep -Eq '^assets/\.godot/imported/m5_2020\.glb-.*\.scn$' "$tmp/files"
+for map in asphalt_02 stony_dirt_path; do
+  for channel in Diffuse nor_gl; do
+    grep -Eq "^assets/.godot/imported/${map}-${channel}.webp-.*.ctex$" "$tmp/files"
+  done
+done
+if grep -q '^application-debuggable' "$tmp/info"; then exit 1; fi
+sha256sum "$apk"

@@ -24,7 +24,7 @@ func run():
 	game.panel.touch(1,root.get_visible_rect().size-Vector2(95,90),true)
 	for i in 12:
 		await physics_frame
-	await frame("classic_play")
+	await frame("highway_play")
 	game.switch_camera()
 	await frame("cabin")
 	if game.motion.speed <= 0 or not game.mirrors.enabled:
@@ -35,27 +35,24 @@ func run():
 	await frame("hood")
 	game.panel.touch(1,Vector2.ZERO,false)
 	game.mode = 0
-	game.panel.classic = false
-	game.change_mode()
-	await frame("highway_play")
-	if game.world.classic or game.motion.traffic.two_lane:
+	game.panel.touch(2,Vector2(166,root.get_visible_rect().size.y-92),true)
+	game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	if not game.panel.fingers.is_empty() or game.gas != 0:
 		quit(1)
 		return
-	for route in [1,2]:
-		game.panel.selected = route
-		game.change_mode()
-		for i in 3:
-			await physics_frame
-		if game.world.route!=route or not game.motion.traffic.two_lane:
+	game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	for station in [3200.,50000.,99980.,400.]:
+		game.motion.distance = station
+		game.world.update_world(station)
+		await physics_frame
+		if game.world.tiles.size()!=15 or not game.car.global_position.is_finite():
 			quit(1)
 			return
-		game.motion.distance = 2499.99
-		game.motion.speed = 20.
-		for i in 3:
-			await physics_frame
-		if route==1 and not game.finished:
-			quit(1)
-			return
+	game.panel.menu = true
+	game.change_mode()
+	if not game.garage.visible or game.motion.speed!=0:
+		quit(1)
+		return
 	game.queue_free()
 	await create_timer(.35).timeout
 	print("Garage, throttle, road and camera checks passed")

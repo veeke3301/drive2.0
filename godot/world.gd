@@ -1,13 +1,13 @@
 extends Node3D
 ## Road station increases towards -Z. Adjacent tiles share boundary samples.
 const LENGTH := 160
-const OFFSETS := [14., 18., 23., 30., 40., 53., 70., 95., 126., 164., 212., 273., 340., 430., 540., 700., 910., 1200., 1600.]
+# Keep near-ground spacing tight, relaxing it beyond the outer ridgeline.
+var offsets := PackedFloat32Array([14.,18.,23.,30.,40.,53.,70.,85.])
 var tiles := {}
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
 var sky_mat := ProceduralSkyMaterial.new()
 var relief := FastNoiseLite.new()
-var classic: bool = false
 var shoulder := 14.
 var ground := ShaderMaterial.new()
 var road := ShaderMaterial.new()
@@ -15,9 +15,11 @@ var props := {}
 var tile := -999
 
 func _ready() -> void:
+	for x in range(96,801,8):
+		offsets.append(x)
+	for x in range(816,1601,16):
+		offsets.append(x)
 	road.shader = preload("res://highway.gdshader")
-	shoulder = 6.8 if classic else 14.
-	road.set_shader_parameter("classic",classic)
 	road.set_shader_parameter("aggregate",preload("res://surfaces/asphalt_02-Diffuse.webp"))
 	road.set_shader_parameter("grain_normal",preload("res://surfaces/asphalt_02-nor_gl.webp"))
 	ground.shader = road.shader
@@ -136,34 +138,44 @@ func update_world(distance: float) -> void:
 
 func terrain_y(x: float, s: float) -> float:
 	var a := absf(x)-shoulder
-	var ridge := absf(relief.get_noise_2d(x,s)) + .29*absf(relief.get_noise_2d(x*4.,s*3.))
-	return height(s) + smoothstep(0.,18.,a)*(.9*relief.get_noise_2d(x*6,s*6)-.4) + minf(a,580.)*smoothstep(18.,380.,a)*(.045+.39*ridge)
+	var terrain := height(s) + smoothstep(0.,18.,a)*(.9*relief.get_noise_2d(x*6,s*6)-.4)
+	if a<=18.:
+		return terrain
+	var ridge := absf(relief.get_noise_2d(x,s))
+	var rock := absf(relief.get_noise_2d(x*3.6,s*3.1))
+	var rubble := relief.get_noise_2d(x*9.,s*7.)
+	var relief_scale := minf(a,580.)*smoothstep(18.,380.,a)
+	return terrain + relief_scale*(.048+.34*ridge+.108*rock+.028*rubble)
+
 
 func strip(parent: Node3D, s: int, side: int) -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var width := OFFSETS.size() if side else 2
+	var width := offsets.size() if side else 2
+	var corners := PackedInt32Array([-width-1,-1,0,-width-1,0,-width])
+	if side < 0:
+		corners.reverse()
+	# UV.x is world X, UV.y follows -Z. Reuse this basis for rock grain.
+	surface.set_tangent(Plane(1,0,0,1))
 	for row in range(21):
 		var d := s+row*8
+		var base := height(d)
 		for col in range(width):
-			var x: float = side*(OFFSETS[col]-14.+shoulder) if side else (2.*col-1.)*shoulder
-			var y := height(d)
+			var x: float = side*(offsets[col]-14.+shoulder) if side else (2.*col-1.)*shoulder
+			var y := base
 			if side:
 				y = terrain_y(x,d)
-				var tint := smoothstep(4.,62.,y-height(d))
-				var c := Color("bd9f7b").lerp(Color("655956"),tint)
+				var tint := smoothstep(7.,58.,y-base)
+				var c := Color("bd9f7b").lerp(Color("594e4a"),tint)
 				surface.set_color(c.darkened(.24*absf(relief.get_noise_2d(x*2.,d*2.))))
+				surface.set_uv2(Vector2(tint,y))
 			surface.set_uv(Vector2(x,d))
 			surface.add_vertex(Vector3(x,y,-d))
 			if col and row:
 				var k := row*width+col
-				var corners := [k-width-1,k-1,k,k-width-1,k,k-width]
-				if side < 0:
-					corners.reverse()
 				for idx in corners:
-					surface.add_index(idx)
+					surface.add_index(k+idx)
 	surface.generate_normals()
-	surface.generate_tangents()
 	var node := MeshInstance3D.new()
 	node.mesh = surface.commit()
 	node.material_override = ground if side else road

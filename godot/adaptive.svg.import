@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cte2ao31q1ggd"
-path="res://.godot/imported/map0.jpg-50b60e111fe54831a90ac1dd0a2e821b.ctex"
+uid="uid://dcbbnpymo1rxi"
+path="res://.godot/imported/adaptive.svg-10d6c924bee573ae168de38b6db8d2d9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://previews/map0.jpg"
-dest_files=["res://.godot/imported/map0.jpg-50b60e111fe54831a90ac1dd0a2e821b.ctex"]
+source_file="res://adaptive.svg"
+dest_files=["res://.godot/imported/adaptive.svg-10d6c924bee573ae168de38b6db8d2d9.ctex"]
 
 [params]
 
@@ -41,3 +41,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

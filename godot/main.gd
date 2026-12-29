@@ -8,10 +8,6 @@ var mirrors = preload("mirrors.gd").new()
 var sound = preload("engine.gd").new()
 var panel = preload("panel.gd").new()
 var camera := Camera3D.new()
-var selected := 0
-var classic := false
-var finished := false
-var timer := 0.
 var zoom := 6.3
 var mode := 0
 var orbit := 2.45
@@ -23,6 +19,7 @@ var brake := 0.0
 var tilt := 0.0
 
 func _ready():
+	Engine.max_fps = 60
 	panel.game = self
 	for node in [world,garage,motion,car,mirrors,sound,panel]:
 		add_child(node)
@@ -52,21 +49,7 @@ func configure():
 	world.set_hour(14 if panel.menu else hour)
 
 func change_mode():
-	if not panel.menu and (selected != panel.selected or classic != panel.classic):
-		selected = panel.selected
-		classic = panel.classic
-		remove_child(world)
-		world.queue_free()
-		if selected:
-			world = preload("routes.gd").new()
-			world.route = selected
-		else:
-			world = preload("world.gd").new()
-			if "classic" in world:
-				world.classic = classic
-		add_child(world)
-	timer = 0.
-	finished = false
+	panel.release_inputs()
 	camera.environment = garage.studio if panel.menu else null
 	garage.visible = panel.menu
 	instruments.visible = true
@@ -82,10 +65,6 @@ func change_mode():
 		car.transform = Transform3D.IDENTITY
 		car.drive(0,0,false,0)
 	else:
-		if selected or classic:
-			motion.x = 1.8
-		if selected:
-			motion.distance = 0.
 		world.update_world(motion.distance)
 		place_car()
 
@@ -105,12 +84,10 @@ func held(action: String, key: Key) -> float:
 
 func place_car():
 	var base := Transform3D(Basis.IDENTITY,Vector3(motion.x,world.height(motion.distance),-motion.distance))
-	if selected:
-		base = world.transform_at(motion.x,motion.distance)
 	car.transform = base * Transform3D(Basis.from_euler(Vector3(motion.pitch,motion.yaw,motion.roll)),Vector3.UP*.012)
 
 func _physics_process(dt):
-	if panel.menu or finished:
+	if panel.menu:
 		return
 	gas = held("gas",KEY_W)
 	brake = held("brake",KEY_S)
@@ -122,30 +99,21 @@ func _physics_process(dt):
 		tilt = lerpf(tilt,Input.get_gravity().x/9.81,dt*4.)
 		target += tilt*2.7
 	steering = move_toward(steering,clampf(target,-1,1),dt*3.5)
-	if selected==1 and (timer>0 or gas>0 or motion.distance>.25):
-		timer += dt
 	motion.step(dt,gas,brake,steering,world)
-	if (selected or classic) and absf(motion.x)>3.9:
-		motion.x = clampf(motion.x,-3.9,3.9)
-		motion.yaw = 0
-		motion.lateral = 0
-		motion.speed *= exp(-dt*1.2)
-	if selected==1 and motion.distance>=2500:
-		finished = true
-		motion.speed = 0
 	world.update_world(motion.distance)
 	place_car()
 	car.drive(motion.speed,steering,brake>0,dt)
 
 func _process(dt):
-	panel.queue_redraw()
-	var night: bool = not panel.menu and (hour > 17.45 or hour < 6.5 or selected==2)
+	if not panel.menu:
+		panel.queue_redraw()
+	var night: bool = not panel.menu and (hour > 17.45 or hour < 6.5)
 	car.set_night(night)
 	motion.traffic.night = night
 	var inside: bool = panel.inside if panel.menu else mode==1
 	if panel.menu and not inside:
-		orbit += dt*.085
-		camera.fov = 40
+		orbit += minf(dt,.05)*.085
+		camera.fov = 38
 		camera.position = Vector3(sin(orbit)*zoom,1.43+.2*sin(orbit*2),cos(orbit)*zoom)
 		camera.look_at(Vector3(0,.63,0))
 	else:
@@ -158,5 +126,16 @@ func _process(dt):
 		camera.rotation = Vector3(glance.y-[.19,.08,.07][view],glance.x,0)
 		if not panel.menu:
 			sound.update_sound(motion.rpm,gas,motion.speed,inside)
-	instruments.update_dash(motion,steering)
+	if inside:
+		instruments.update_dash(motion,steering)
 	mirrors.refresh(inside,panel.prefs[0])
+
+
+func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		panel.release_inputs()
+		gas = 0.
+		steering = 0.
+		sound.stream_paused = true
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
+		sound.stream_paused = panel.menu

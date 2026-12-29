@@ -23,17 +23,12 @@ var game
 var menu := true
 var settings := false
 var section := "home"
-var selected := 0
-var classic := true
 var press := {}
 var hud := true
 var inside := false
 var transition := 0.0
-var slide := 0.0
+var zoom_target := 6.3
 var needle := 0.0
-var previews := []
-const NAMES := ["Desert Valley","Спринт","Атмосфера"]
-const DETAILS := ["100 КМ    /    ПУСТЫННОЕ ШОССЕ","2,5 КМ    /    ГОНКА НА ВРЕМЯ","СВОБОДНЫЙ ЗАЕЗД    /    СУМЕРКИ"]
 const COLORS := ["505764","eeeeea","214990","85152c","df951e"]
 var areas := {}
 var fingers := {}
@@ -42,8 +37,6 @@ var font := ThemeDB.fallback_font
 
 func _ready():
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	for i in 3:
-		previews.append(load("res://previews/map%d.jpg"%i))
 	var file := ConfigFile.new()
 	if file.load("user://drive.cfg") == OK:
 		for i in prefs.size():
@@ -97,8 +90,9 @@ func _draw():
 	areas.clear()
 	var h := size.y
 	var w := size.x
-	if transition > 0:
-		draw_rect(Rect2(Vector2.ZERO,size),Color(.03,.055,.085,transition*.65))
+	if transition > 0 and menu:
+		draw_set_transform(Vector2(0,18*transition*transition))
+		draw_rect(Rect2(Vector2.ZERO,size),Color(.03,.055,.085,transition*.45))
 	if settings:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("0d1219ed"))
 		var left := w/2-498
@@ -113,38 +107,18 @@ func _draw():
 	elif menu:
 		draw_rect(Rect2(0,0,w,98),Color("0d1219dc"))
 		label(Vector2(50,66),"DRIVE  2.0",43)
-		label(Vector2(327,62),"08   /   "+NAMES[selected].to_upper(),19,GOLD)
-		label(Vector2(w-204,60),"0.8.0   TEST",21,PALE)
+		label(Vector2(327,62),"DESERT VALLEY    /    6 ПОЛОС",19,GOLD)
+		label(Vector2(w-204,60),"v0.8.0",21,PALE)
 		match section:
 			"home":
 				draw_rect(Rect2(0,h-128,w,128),Color("0d1219dc"))
-				button("start",Rect2(44,h-103,220,75),"Играть   →",true)
-				button("maps",Rect2(278,h-103,162,75),"Карта")
-				button("garage",Rect2(454,h-103,166,75),"Гараж")
-				button("settings",Rect2(634,h-103,190,75),"Настройки")
+				draw_line(Vector2(44,h-128),Vector2(w-44,h-128),Color("ffffff38"),1.)
+				draw_line(Vector2(44,h-128),Vector2(299,h-128),GOLD,2.)
+				button("start",Rect2(44,h-103,255,75),"На трассу   →",true)
+				button("garage",Rect2(313,h-103,166,75),"Гараж")
+				button("settings",Rect2(493,h-103,190,75),"Настройки")
 				label(Vector2(w-373,h-70),"BMW M5 Competition",27)
 				label(Vector2(w-373,h-39),"2020    /    F90    /    8 AT",18,PALE)
-				button("online",Rect2(w-269,110,225,54),"Мультиплеер")
-			"maps":
-				draw_rect(Rect2(0,98,w,h-98),Color("0c1219f5"))
-				var x := w*.5-384+slide
-				for j in [-1,0,1]:
-					var k := posmod(selected+j,3)
-					var r := Rect2(x+j*795,120,768,390)
-					draw_texture_rect(previews[k],r,false,Color.WHITE if not j else Color("646977"))
-					if j:
-						areas["prev" if j<0 else "next"] = r
-				box(Rect2(x,409,768,101),INK)
-				label(Vector2(x+29,454),NAMES[selected],36)
-				label(Vector2(x+30,488),DETAILS[selected],19,GOLD)
-				if selected==0:
-					button("layout",Rect2(x+485,432,256,57),"Classic   /   2 полосы" if classic else "Highway   /   6 полос",true)
-				button("prev",Rect2(34,282,78,78),"←")
-				button("next",Rect2(w-112,282,78,78),"→")
-				button("back",Rect2(w/2-565,550,160,76),"Назад")
-				button("4",Rect2(w/2-386,550,210,76),OPTIONS["Время"][prefs[4]])
-				button("1",Rect2(w/2-156,550,274,76),"Трафик   "+OPTIONS["Трафик"][prefs[1]])
-				button("start",Rect2(w/2+142,550,242,76),"Выехать   →",true)
 			"garage":
 				button("back",Rect2(42,h-110,145,72),"Назад")
 				button("12",Rect2(201,h-110,274,72),OPTIONS["Цвет"][prefs[12]])
@@ -153,9 +127,9 @@ func _draw():
 				button("farther",Rect2(w-126,h-110,72,72),"−")
 				box(Rect2(42,120,414,63),INK)
 				label(Vector2(65,160),"V8   •   460 кВт   •   750 Н·м   •   AWD",20,GOLD)
-			"credits","online":
+			"credits":
 				draw_rect(Rect2(0,98,w,h-98),Color("0c1219f5"))
-				var lines = ["Сетевая игра в разработке","Сейчас доступна одиночная поездка."] if section=="online" else [
+				var lines = [
 					"2020 BMW M5 Competition   /   mdobby26",
 					"sketchfab.com/3d-models/2020-bmw-m5-competition-6ef16e31bb474d53a4cbac6ec6c10a2f",
 					"CC BY 4.0   •   https://creativecommons.org/licenses/by/4.0/",
@@ -170,9 +144,6 @@ func _draw():
 		button("cam",Rect2(w-150,26,108,47),"Камера")
 		button("reset",Rect2(154,26,98,47),"Сброс")
 		button("hud",Rect2(w-244,26,82,47),"HUD")
-		if game.selected == 1:
-			box(Rect2(w/2-165,30,330,64),INK)
-			label(Vector2(w/2-137,72),("Финиш   " if game.finished else "Спринт   ")+"%.2f с"%game.timer,27,GOLD)
 		var m = game.motion
 		if hud and game.mode!=1:
 			var c := Vector2(w-166,h-247)
@@ -203,15 +174,14 @@ func touch(index: int, p: Vector2, down: bool):
 	for id in areas:
 		if not areas[id].has_point(p):
 			continue
-		transition = .65
+		queue_redraw()
+		transition = .85
 		match id:
-			"maps","garage","online","credits":
+			"garage","credits":
 				settings = false
 				section = id
-			"next","prev": cycle(1 if id=="next" else -1)
 			"inside": inside = not inside
-			"closer","farther": game.zoom = clampf(game.zoom+(.45 if id=="farther" else -.45),4.,7.)
-			"layout": classic = not classic
+			"closer","farther": zoom_target = clampf(zoom_target+(.45 if id=="farther" else -.45),4.,7.)
 			"hud": hud = not hud
 			"back":
 				inside = false
@@ -247,31 +217,32 @@ func _input(e):
 		if fingers.get(e.index) == "wheel":
 			wheel = clampf((e.position.x-166)/105.,-1,1)
 		elif fingers.get(e.index) == "look" and not settings:
-			if section=="maps":
-				slide += e.relative.x
-				if absf(slide)>100:
-					cycle(-signi(int(slide)))
-					fingers.erase(e.index)
-			else:
-				game.pan(e.relative)
+			game.pan(e.relative)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_ENTER, KEY_ESCAPE:
 				settings = false
 				menu = not menu
+				inside = false
+				queue_redraw()
 				section = "home"
 				game.change_mode()
 			KEY_C: game.switch_camera()
 			KEY_R: game.change_mode()
 
-func cycle(direction: int):
-	selected = posmod(selected+direction,3)
-	slide = direction*290.
+func release_inputs():
+	fingers.clear()
+	wheel = 0.
+
+func _notification(what):
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
 
 func _process(dt):
 	for id in ["gas","brake","left","right"]:
 		press[id] = move_toward(press.get(id,0.),float(id in fingers.values()),dt*8.)
-	transition = move_toward(transition,0,dt*4.)
-	if "look" not in fingers.values():
-		slide = lerpf(slide,0,1.-exp(-dt*13.))
+	if transition>0:
+		transition = move_toward(transition,0,dt*3.)
+		queue_redraw()
+	game.zoom = lerpf(game.zoom,zoom_target,1.-exp(-dt*10.))
 	needle = lerpf(needle,game.motion.rpm/7200.,1.-exp(-dt*14.))
