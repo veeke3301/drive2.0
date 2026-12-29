@@ -3,6 +3,7 @@ extends Node3D
 ## Geometry is shared and the paint and lamp state belong to each vehicle.
 const MODEL := preload("res://models/m5_2020.glb")
 const PAINT := preload("res://m5_paint.gdshader")
+const WHEEL_FINISH := preload("res://m5_wheel.gdshader")
 const RADIUS := 0.335436
 var exterior: Node3D = MODEL.instantiate()
 var tint := Color("244f93")
@@ -34,9 +35,18 @@ func _ready():
 	var windows: MeshInstance3D = exterior.find_child("Windows",true,false)
 	windows.material_override = glass
 	windows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var wheel_finish := ShaderMaterial.new()
+	wheel_finish.shader = WHEEL_FINISH
+	wheel_finish.set_shader_parameter("atlas",paint.get_shader_parameter("atlas"))
+	var caliper_finish := StandardMaterial3D.new()
+	caliper_finish.albedo_color = Color("cb9229")
+	caliper_finish.roughness = 0.36
+	caliper_finish.metallic = 0.56
 	for suffix in ["FL","FR","RL","RR"]:
 		wheels.append(exterior.find_child("Wheel"+suffix,true,false))
 		calipers.append(exterior.find_child("Caliper"+suffix,true,false))
+		wheels.back().material_override = wheel_finish
+		calipers.back().material_override = caliper_finish
 	for lens in [front,rear]:
 		lens.albedo_color = Color("b9cadc") if lens == front else Color("820315")
 		lens.cull_mode = BaseMaterial3D.CULL_DISABLED
