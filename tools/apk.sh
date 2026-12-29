@@ -9,6 +9,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 "$sdk/godot" --headless --import 2> >(tee "$tmp/import.log" >&2)
 if grep -qE "SCRIPT ERROR|Parse Error" "$tmp/import.log"; then exit 1; fi
+mkdir -p "$tmp/save/godot/app_userdata/DRIVE 2.0"
+printf '%s\n' '[drive]' '"Трафик"=4' > "$tmp/save/godot/app_userdata/DRIVE 2.0/drive.cfg"
+XDG_DATA_HOME="$tmp/save" timeout 90 "$sdk/godot" --headless --script res://tests/brand_test.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/motion_test.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/stream_test.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/smoke.gd
