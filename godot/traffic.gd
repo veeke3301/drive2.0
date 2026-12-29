@@ -2,9 +2,27 @@ extends Node3D
 
 const PAINT := ["465967", "ab4032", "d5d4cb", "202330", "84898d"]
 const COUNT := 30
+const FLEET := preload("res://fleet.gd")
+const DETAIL := [0.1, 0.22, 0.4, 0.7, 1.0]
+const SHADOW_RANGE := [0.0, 40.0, 68.0, 100.0, 165.0]
+var quality := 2:
+	set(value):
+		quality = clampi(value, 0, 4)
+var night := false:
+	set(value):
+		if night != value:
+			night = value
+			for driver in pool:
+				driver.body.set_night(night)
+var two_lane := false
 
 class Driver:
-	var body := MeshInstance3D.new()
+	var body
+	var meshes: Array[Node] = []
+	var casters: Array[Node] = []
+	var detail := -1
+	var casts := false
+	var elapsed := 0.0
 	var x := 0.0
 	var lane := 0.0
 	var d := 0.0
@@ -24,59 +42,29 @@ func reset():
 
 func create_car(index: int) -> Driver:
 	var car := Driver.new()
-	var paint := Color(PAINT[index % PAINT.size()])
-	var mesh := SurfaceTool.new()
-	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var roof := 1.35 + (index % 3) * 0.16
-	var tail := 0.7 + (index % 3) * 0.45
-	var rings := [[0.15, 0.81, -2.15, 2.15], [0.53, 0.94, -2.3, 2.32],
-		[0.87, 0.89, -2.18, 2.18], [0.95, 0.87, -1.27, 1.98],
-		[roof - 0.05, 0.74, -0.51, tail], [roof, 0.67, -0.39, tail - 0.09]]
-	var prev := PackedVector3Array()
-	for i in rings.size():
-		var r: Array = rings[i]
-		var w: float = r[1]
-		var h: float = r[0]
-		var ring := PackedVector3Array([Vector3(-w,h,r[2]), Vector3(w,h,r[2]), Vector3(w,h,r[3]), Vector3(-w,h,r[3])])
-		if i > 0:
-			mesh.set_color(Color("202d35") if i == 4 else paint)
-			for j in 4:
-				var k := (j + 1) % 4
-				quad(mesh, prev[j], prev[k], ring[k], ring[j])
-		prev = ring
-	quad(mesh, prev[0], prev[1], prev[2], prev[3])
-	for side in [-1.0, 1.0]:
-		for end in [-1.0, 1.0]:
-			mesh.set_color(Color("ce221d") if end > 0 else Color("fff7d9"))
-			var center := Vector3(side * 0.59, 0.65, end * 2.30)
-			var dx := Vector3.RIGHT * 0.24
-			var dy := Vector3.UP * 0.08
-			quad(mesh, center-dx-dy, center+dx-dy, center+dx+dy, center-dx+dy)
-			var tire := CylinderMesh.new()
-			tire.top_radius = 0.34
-			tire.bottom_radius = 0.34
-			tire.height = 0.24
-			tire.radial_segments = 12
-			tire.rings = 0
-			var t := Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(side * 0.84, 0.34, end * 1.46))
-			mesh.set_color(Color("151617"))
-			for vertex in tire.get_faces():
-				mesh.add_vertex(t * vertex)
-	mesh.generate_normals()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.metallic = 0.38
-	mat.roughness = 0.32
-	mesh.set_material(mat)
-	car.body.mesh = mesh.commit()
+	car.body = FLEET.CARS[index % FLEET.CARS.size()].new()
+	car.body.traffic = true
+	car.body.tint = Color(PAINT[index % PAINT.size()])
 	add_child(car.body)
+	car.body.set_night(night)
+	car.meshes = car.body.find_children("*", "MeshInstance3D", true, false)
+	for mesh in car.meshes:
+		if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			car.casters.append(mesh)
 	car.body.hide()
 	return car
 
-func quad(mesh: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3):
-	for p in [a,b,c,a,c,d]:
-		mesh.add_vertex(p)
+func update_detail(car: Driver, distance: float):
+	# The GLB importer generates mesh LODs shared by all instances.
+	var casts: bool = distance < SHADOW_RANGE[quality]
+	if car.detail == quality and car.casts == casts:
+		return
+	car.detail = quality
+	car.casts = casts
+	for mesh in car.meshes:
+		mesh.lod_bias = DETAIL[quality]
+	for mesh in car.casters:
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func clear_lane(car: Driver, lane: float, player, space: float) -> bool:
 	if absf(player.x - lane) < 2.4 and absf(player.distance - car.d) < space:
@@ -90,22 +78,26 @@ func clear_lane(car: Driver, lane: float, player, space: float) -> bool:
 func spawn(car: Driver, player):
 	for attempt in 12:
 		car.dir = 1.0 if rng.randf() > 0.4 else -1.0
-		car.lane = car.dir * (1.8 + 3.6 * rng.randi_range(0, 2))
+		car.lane = car.dir * (1.8 if two_lane else 1.8 + 3.6 * rng.randi_range(0, 2))
 		car.x = car.lane
 		car.d = player.distance + rng.randf_range(70 if initial else 520, 800)
 		if car.dir > 0 and rng.randf() < 0.22:
 			car.d = player.distance - rng.randf_range(180, 350)
 		if car.d > 5 and car.d < 99995 and clear_lane(car, car.lane, player, 55):
-			car.cruise = rng.randf_range(18, 38)
+			car.cruise = rng.randf_range(11, 20) if two_lane else rng.randf_range(18, 38)
 			car.v = car.cruise
 			car.cooldown = 0
+			car.elapsed = 0.0
 			car.body.show()
 			return
 
 func update(dt: float, player, world):
+	if two_lane != world.has_method("transform_at"):
+		two_lane = world.has_method("transform_at")
+		reset()
 	if initial:
 		rng.seed = 870
-	var count := roundi(COUNT * player.density)
+	var count := roundi((10 if two_lane else COUNT) * clampf(player.density, 0.0, 1.0))
 	while pool.size() < count:
 		pool.append(create_car(pool.size()))
 	for i in pool.size():
@@ -135,13 +127,14 @@ func update(dt: float, player, world):
 		var target := car.cruise
 		if gap < car.v * 2 + 9:
 			target = clampf(ahead + (gap - car.v * 1.4 - 7) * 0.55, 0, target)
-			if car.cooldown <= 0 and target < car.cruise - 2:
+			if not two_lane and car.cooldown <= 0 and target < car.cruise - 2:
 				for offset in [-3.6, 3.6]:
 					var lane: float = car.lane + offset * car.dir
 					if lane * car.dir > 0 and absf(lane) < 9.1 and clear_lane(car, lane, player, 50):
 						car.lane = lane
 						car.cooldown = 7
 						break
+		var braking := target < car.v - 0.5
 		car.v = move_toward(car.v, target, dt * (2 if target > car.v else 8))
 		var vx := clampf((car.lane - car.x) * 1.6, -1.8, 1.8)
 		car.x += vx * dt
@@ -156,7 +149,18 @@ func update(dt: float, player, world):
 				player.speed = 0
 			car.x = player.x + (1.95 if player.x < car.x else -1.95)
 			car.cooldown = 2
-		car.body.position = Vector3(car.x, world.height(car.d), -car.d)
-		var slope := float(world.height(car.d + 1)) - car.body.position.y
-		car.body.rotation = Vector3(atan(slope * car.dir), atan2(-vx, car.v * car.dir), 0)
+		var ground := float(world.height(car.d))
+		var slope := float(world.height(car.d + 1)) - ground
+		var road := Transform3D(Basis.IDENTITY, Vector3(car.x, ground, -car.d))
+		if two_lane:
+			road = world.transform_at(car.x, car.d)
+		var heading := atan2(-vx, maxf(0.01, car.v) * car.dir)
+		car.body.transform = road * Transform3D(Basis.from_euler(Vector3(atan(slope * car.dir), heading, 0)), Vector3.ZERO)
+		var separation := absf(car.d - player.distance)
+		update_detail(car, separation)
+		# Keep position and AI at the physics rate. Throttle distant wheel animation.
+		car.elapsed += dt
+		if separation < 35.0 + quality * 15.0 or car.elapsed >= 0.12:
+			car.body.drive(car.v, clampf(vx * car.dir * 0.15, -1.0, 1.0), braking, car.elapsed)
+			car.elapsed = 0.0
 	initial = false
