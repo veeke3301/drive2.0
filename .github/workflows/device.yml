@@ -6,9 +6,10 @@ on:
         required: true
         description: Signed staging tag
 permissions:
-  contents: read
+  contents: write
 jobs:
   emulator:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -25,6 +26,7 @@ jobs:
           "$bt" verify --print-certs-pem candidate/VEKTRA-*-arm64.apk > "$RUNNER_TEMP/cert"
           openssl x509 -in "$RUNNER_TEMP/cert" -outform DER | sha256sum | grep -F "$(cat tools/vektra-cert.sha256)"
           sudo chmod 666 /dev/kvm
+          python3 -m pip install Pillow
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -40,3 +42,13 @@ jobs:
         with:
           name: Android-road-check
           path: device-results/
+
+      - name: Save only emulator screenshots for visual review
+        if: always() && hashFiles('device-results/*.png') != ''
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tree=$(for f in device-results/*.png; do printf '100644 blob %s\t%s\n' "$(git hash-object -w "$f")" "${f##*/}"; done | git mktree)
+          commit=$(git commit-tree "$tree" -m "Android emulator capture $GITHUB_RUN_ID")
+          git push origin "$commit:refs/heads/emulator-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
