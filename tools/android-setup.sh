@@ -17,6 +17,7 @@ fetch "${base}_export_templates.tpz" b8469c093e25fab3b78c8e3e12474cd962550116ba3
 fetch https://dl.google.com/android/repository/build-tools_r36.1_linux.zip a7b5889e4a79fcf3b0976bef40d401f4240fb1eed891d9d91169da1111e11d78
 fetch https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip 214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1
 fetch https://dl.google.com/android/repository/platform-36_r02.zip 37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e
+mkdir -p android/platforms
 unzip -qo platform-36_r02.zip -d android/platforms
 fetch https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip 7ec965280a073311c339e571cd5de778b9975026cfcbe79f2b1cdcb1e15317ee
 unzip -qo commandlinetools-linux-13114758_latest.zip
