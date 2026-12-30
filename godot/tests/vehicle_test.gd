@@ -33,6 +33,14 @@ func run():
 		print(id, " mirror sizes ",game.mirrors.sizes)
 		for size in game.mirrors.sizes: check(size.x>.10 and size.x<.3 and size.y>.035 and size.y<.14,"mirror "+id)
 		if shop.selected!=id: continue
+		check(not shop.rig.roof_backings.is_empty(),"roof "+id)
+		check(not shop.rig.glazing.is_empty(),"windows "+id)
+		if id=="clk":
+			var inner_found := false
+			for part in shop.rig.get_child(0).find_children("*","MeshInstance3D",true,false):
+				if part.mesh.surface_get_material(0).resource_name=="glass.int.005":
+					inner_found = not part.visible
+			check(inner_found,"CLK clear inner glazing")
 		for wheel in shop.rig.wheels:
 			check(wheel.get_child_count()>0,"empty wheel "+id)
 		game.orbit = 2.45
@@ -57,6 +65,10 @@ func run():
 		await shot(id+"road")
 		game.switch_camera()
 		game._process(.02)
+		if id=="clk":
+			check(shop.rig.readouts.size()==5 and shop.rig.readouts[3].text==str(roundi(game.motion.speed*3.6)),"CLK speed")
+		for part in shop.rig.roof_backings:
+			check(part.material_overlay==shop.rig.roof_backings[part],"headlining "+id)
 		await shot(id+"driver")
 		for i in 3:
 			check(game.mirrors.surfaces[i].visible and game.mirrors.surfaces[i].mesh is ArrayMesh,"glass "+id)
@@ -73,5 +85,5 @@ func run():
 	shop.select("m5_2020")
 	check(not shop.rig and game.instruments.visible and game.car.exterior.visible,"base car")
 	game.queue_free()
-	await process_frame
+	await create_timer(.4).timeout
 	quit(failures)

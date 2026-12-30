@@ -4,17 +4,19 @@ render_mode cull_disabled;
 // Warp and weft in metres, independent of atlas UVs. Fade below one pixel.
 uniform mat4 to_car = mat4(1.);
 uniform float minimum_y = 0.;
-uniform bool backing_only = false;
+
 varying vec3 local_point;
 void vertex() {
 	local_point = (to_car * vec4(VERTEX, 1.)).xyz;
+	// Separate the fabric pass from the source trim by one millimetre.
+	if (minimum_y > 0.) VERTEX -= (inverse(to_car) * vec4(0., .001, 0., 0.)).xyz;
 }
 void fragment() {
 	vec2 thread = local_point.xz * vec2(380., 460.);
 	vec2 coverage = 1. - smoothstep(vec2(.15), vec2(.65), fwidth(thread));
 	vec2 weave = sin(thread * 6.2831853) * coverage;
 	float grain = dot(weave, vec2(.065, .04)) + .07 * weave.x * weave.y;
-	if (backing_only && (FRONT_FACING || local_point.y < minimum_y ||
+	if (minimum_y > 0. && (local_point.y < minimum_y ||
 			abs(local_point.x) > .71 || local_point.z < -.48 || local_point.z > 1.36)) discard;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	// A pressed edge above the windscreen and a soft strip of bounced light.

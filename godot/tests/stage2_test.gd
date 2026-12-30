@@ -33,7 +33,7 @@ func run():
 	var rig = preload("res://vehicle_rig.gd").new()
 	root.add_child(rig)
 	rig.add_child(rig.bounce)
-	for key in ["windshield","glass_broken.003","merrbokgor.005"]:
+	for key in ["windshield","glass_broken.003"]:
 		var glass := StandardMaterial3D.new()
 		glass.resource_name = key
 		rig.detail(glass,"clk",0)
@@ -46,7 +46,11 @@ func run():
 		check(is_equal_approx(glass.albedo_color.a,alpha),"restore "+key)
 	rig.profile = Profiles.DATA.clk
 	var shell = game.car.exterior.find_child("Coachwork",true,false)
-	rig.bind_roof(shell,StandardMaterial3D.new())
+	var liner := StandardMaterial3D.new()
+	liner.resource_name = "merrbokgor.005"
+	rig.detail(liner,"clk",19)
+	check(liner.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED,"CLK roof is opaque")
+	rig.bind_roof(shell,liner,"clk")
 	rig.set_cabin_view(true)
 	check(shell.material_overlay is ShaderMaterial,"source roof backing")
 	rig.set_cabin_view(false)

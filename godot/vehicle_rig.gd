@@ -7,6 +7,7 @@ var wheels := []
 var paints := []
 var tails := []
 var lenses := []
+var readouts: Array[Label3D] = []
 var lights := []
 var glazing := {}
 var roof_backings := {}
@@ -44,6 +45,11 @@ func bind(model: Node3D, id: String):
 	for i in nodes.size():
 		var part: MeshInstance3D = nodes[i]
 		var mat = part.mesh.surface_get_material(0)
+		# CLK 42 is an untextured duplicate at alpha zero in the GLB.
+		# Godot can import it as a solid white sheet behind every window.
+		if id=="clk" and mat.resource_name=="glass.int.005":
+			part.hide()
+			continue
 		detail(mat,id,i)
 		if i in {"f90":[33],"cs":[11,60],"e36":[74,107],"clk":[31]}[id]:
 			capture_face(part,id=="cs",i==11)
@@ -84,6 +90,8 @@ func bind(model: Node3D, id: String):
 			upholstery.set_shader_parameter("dye",mat.albedo_color)
 			upholstery.set_shader_parameter("to_car",global_transform.affine_inverse()*part.global_transform)
 			part.material_override = upholstery
+		if id=="clk" and key=="digital_gauges.003":
+			bind_display(part)
 		if id=="clk" and key=="frontlight.005":
 			var lens := mat.duplicate() as StandardMaterial3D
 			lens.emission_texture = mat.albedo_texture
@@ -95,7 +103,7 @@ func bind(model: Node3D, id: String):
 		if mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif part.visible and not (i in profile.spin or i in profile.fixed):
-			bind_roof(part,mat)
+			bind_roof(part,mat,id)
 	for side in [-1,1]:
 		var lamp := SpotLight3D.new()
 		lamp.position = Vector3(side*.58,.64,-profile.length*.5-.02)
@@ -107,6 +115,37 @@ func bind(model: Node3D, id: String):
 		lamp.visible = false
 		add_child(lamp)
 		lights.append(lamp)
+
+# The CLK has five blank LCD fields. Place glyphs on the original glass,
+# using the centres of the quads in digital_gauges.003.
+func bind_display(part: MeshInstance3D):
+	var display := StandardMaterial3D.new()
+	display.albedo_color = Color("10181e")
+	display.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	display.cull_mode = BaseMaterial3D.CULL_DISABLED
+	part.material_override = display
+	var points: PackedVector3Array = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var local := global_transform.affine_inverse()*part.global_transform
+	for field in 5:
+		var center := Vector3.ZERO
+		for i in 4: center += local*points[field*4+i]
+		var label := Label3D.new()
+		label.position = center*.25+Vector3.BACK*.002
+		label.rotation.x = -.105
+		label.modulate = Color("ffa959") if field==1 else Color("def8ff")
+		label.font_size = 48
+		label.pixel_size = [.016,.023,.009,.019,.012][field]/48.
+		label.outline_size = 0
+		add_child(label)
+		readouts.append(label)
+	readouts[2].text = "RPM"
+	readouts[4].text = "km/h"
+
+func update_display(motion):
+	if readouts.is_empty(): return
+	readouts[0].text = str(roundi(motion.rpm/10.)*10)
+	readouts[1].text = str(motion.gear)
+	readouts[3].text = str(roundi(motion.speed*3.6))
 
 func split_wheels(part: MeshInstance3D, fixed: bool, mixed: bool):
 	# A single source surface can contain four wheels and unrelated bodywork.
@@ -167,37 +206,32 @@ func drive(speed: float, angle: float, brake: bool, dt: float, dark: bool):
 
 # Transparent GLB surfaces may be marked OPAQUE. Tint alone does not
 # change their depth pass. Keep the decal texture and its original UVs.
-func window(mat: StandardMaterial3D, opacity: float, decal: bool):
+func window(mat: StandardMaterial3D, opacity: float):
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.metallic = 0.
-	mat.roughness = .12 if decal else .085
-	mat.metallic_specular = .06 if decal else .56
-	mat.render_priority = 2 if decal else 1
+	mat.roughness = .085
+	mat.metallic_specular = .56
+	mat.render_priority = 1
 	mat.albedo_color.a = opacity
 	glazing[mat] = Vector2(opacity,mat.metallic_specular)
 
-# Only fill back faces on existing roof geometry. Keep textured headliners,
-# the exterior paint and any window openings in the source model intact.
-func bind_roof(part: MeshInstance3D, mat: StandardMaterial3D):
+# Materials hit by upward rays from each driver's eye. These surfaces also
+# contain trim outside the roof, so restrict the fabric pass in car space.
+const LINERS := {"f90":"int_alc","e36":"black_trim","cs":"interior0011mtl","clk":"merrbokgor.005"}
+
+func bind_roof(part: MeshInstance3D, mat: StandardMaterial3D, id: String):
+	if mat.resource_name.to_lower()!=LINERS[id]: return
 	var to_car := global_transform.affine_inverse()*part.global_transform
 	var bounds := to_car*part.get_aabb()
 	var roof_y: float = profile.eye.y+.095
 	if not bounds.intersects(AABB(Vector3(-.48,roof_y,-.18),Vector3(.96,.43,1.24))): return
-	var original_liner := "headlin" in mat.resource_name.to_lower() or "roofliner" in mat.resource_name.to_lower()
-	if original_liner and mat.albedo_texture:
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		return
 	var fabric := ShaderMaterial.new()
 	fabric.shader = preload("headlining.gdshader")
 	fabric.set_shader_parameter("to_car",to_car)
 	fabric.set_shader_parameter("minimum_y",roof_y)
-	if original_liner:
-		part.material_override = fabric
-	else:
-		fabric.set_shader_parameter("backing_only",true)
-		roof_backings[part] = fabric
+	roof_backings[part] = fabric
 
 func set_cabin_view(inside: bool):
 	if cabin_view == inside: return
@@ -214,11 +248,21 @@ func detail(mat: StandardMaterial3D, id: String, i: int):
 	var key: String = mat.resource_name.to_lower()
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if id=="clk" and key=="merrbokgor.005":
-		window(mat,.24,true)
+		# This is the inside of the roof, not the windscreen.
+		mat.metallic = 0.
+		mat.roughness = .92
 		return
-	if key in ["ext_glass","windowrf1mtl","doordsidef0021mtl","doordsider0021mtl","glass","rearwindow","windshield","glass_broken.003"]:
+	if id=="cs" and key.begins_with("vehiclemobilephoneholder"):
+		mat.albedo_color = Color("292b30")
+		mat.roughness = .4
+		mat.metallic = .16
+	elif id=="cs" and key=="starroof1mtl":
+		mat.emission_enabled = true
+		mat.emission = Color("97baff")
+		mat.emission_energy_multiplier = .32
+	elif key in ["ext_glass","windowrf1mtl","doordsidef0021mtl","doordsider0021mtl","glass","rearwindow","windshield","glass_broken.003"]:
 		mat.albedo_color = Color(.34,.44,.51)
-		window(mat,.11 if key=="windshield" else (.26 if key=="rearwindow" else .18),false)
+		window(mat,.11 if key=="windshield" else (.26 if key=="rearwindow" else .18))
 	elif key in ["body.007","frontlight.005","headlight_cover","infraglass.005","infraglass2.005"]:
 		mat.metallic = .32 if key=="body.007" else .12
 		mat.roughness = .24 if key=="body.007" else .115

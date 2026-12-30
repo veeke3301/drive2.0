@@ -26,7 +26,7 @@ timeout 90 "$sdk/godot" --headless --script res://tests/stream_test.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/terrain_benchmark.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/smoke.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/stage2_test.gd
-if [[ -s models/clk.vcar ]]; then
+if compgen -G "models/*.vcar" > /dev/null; then
   timeout 240 "$sdk/godot" --headless --script res://tests/vehicle_test.gd
 fi
 "$sdk/godot" --headless --export-release Android "$tmp/game.apk"
@@ -41,6 +41,10 @@ for id in f90 cs e36 clk; do
     echo "Verified bundled GLB: $id"
   fi
 done
+# Optional handoff to the machine holding the original private key.
+if [[ -n "${VEKTRA_UNSIGNED_APK:-}" ]]; then
+  cp "$tmp/aligned.apk" "$VEKTRA_UNSIGNED_APK"
+fi
 if [[ -f "$keydir/key.p12" ]]; then
   "$bt/apksigner" sign --ks "$keydir/key.p12" --ks-pass "file:$keydir/password" --out "$apk" "$tmp/aligned.apk"
   "$bt/apksigner" verify --print-certs "$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $(cat ../tools/vektra-cert.sha256)"

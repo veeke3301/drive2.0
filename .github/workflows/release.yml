@@ -42,7 +42,16 @@ jobs:
           [[ "$CHECKSUM" =~ ^[a-f0-9]{64}$ ]]
           version="${TAG%%-test.*}"
           apk="VEKTRA-${version#v}-arm64.apk"
-          [[ -f "$apk" && ! -L "$apk" ]]
+          # A full garage exceeds GitHub's 100 MiB per Git blob.
+          if [[ -f "$apk" && ! -L "$apk" ]]; then
+            cp "$apk" "$RUNNER_TEMP/"
+          else
+            for part in "$apk".part-[0-9][0-9][0-9]; do
+              [[ -f "$part" && ! -L "$part" ]]
+              cat "$part" >> "$RUNNER_TEMP/$apk"
+            done
+          fi
+          cd "$RUNNER_TEMP"
           echo "$CHECKSUM  $apk" | sha256sum -c -
           pin=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/tools/vektra-cert.sha256?ref=$sha")
           bt=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
@@ -60,8 +69,6 @@ jobs:
             digest=$(unzip -p "$apk" "assets/models/$id.vcar" | sha256sum | cut -d' ' -f1)
             grep -A2 "^[[:space:]]*\"$id\": {" <<< "$profiles" | grep -Fq "\"hash\":\"$digest\""
           done
-          cp "$apk" "$RUNNER_TEMP/"
-          cd "$RUNNER_TEMP"
           sha256sum "$apk" > "$apk.sha256"
           gh release create "$TAG" "$apk" "$apk.sha256" --verify-tag --repo "$GH_REPO" --prerelease \
             --title "VEKTRA · Android ARM64" \

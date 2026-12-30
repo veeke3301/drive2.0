@@ -174,8 +174,9 @@ func _process(dt):
 			if view == 0:
 				chase_view()
 			sound.update_sound(motion.rpm,gas,motion.speed,inside)
-	if inside and not workshop.rig:
-		instruments.update_dash(motion,steering)
+	if inside:
+		if workshop.rig: workshop.rig.update_display(motion)
+		else: instruments.update_dash(motion,steering)
 	mirrors.refresh(inside,panel.prefs[0])
 
 
