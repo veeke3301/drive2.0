@@ -17,19 +17,37 @@ adb install candidate/VEKTRA-*-arm64.apk || { echo "::error::Installation failed
 adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
 # First launch on SwiftShader compiles pipelines. Wait for the light
 # "На трассу" button, not just for the splash activity to be alive.
-for i in {1..30}; do
+menu_ready=false
+for i in {1..50}; do
   sleep 5
   adb exec-out screencap -p > device-results/menu.png
   if python3 -c 'from PIL import Image; im=Image.open("device-results/menu.png").convert("RGB"); print(im.size); assert im.width>im.height and min(im.getpixel((int(im.width*.058),int(im.height*.91))))>160'; then
     echo "::notice::Menu ready after approximately $((5*i)) seconds"
+    menu_ready=true
     break
   fi
 done
+"$menu_ready" || { echo "::error::Timed out waiting for garage"; exit 1; }
 pid=$(adb shell pidof "$pkg")
+sleep 3
 adb shell input tap 115 491
-sleep 30
-adb shell input swipe 890 470 890 470 8000
-adb exec-out screencap -p > device-results/road.png
+# Daylight sky above the centre of the road distinguishes it from the dark studio.
+road_ready=false
+for i in {1..32}; do
+  sleep 4
+  adb exec-out screencap -p > device-results/road.png
+  if python3 -c 'from PIL import Image; im=Image.open("device-results/road.png").convert("RGB"); r,g,b=im.getpixel((480,90)); assert b>115 and b>r+12'; then
+    road_ready=true
+    break
+  fi
+done
+"$road_ready" || { echo "::error::Highway did not appear"; exit 1; }
+adb shell dumpsys SurfaceFlinger --latency-clear >/dev/null
+adb shell input swipe 890 470 890 470 11000
+adb exec-out screencap -p > device-results/accelerate.png
+adb shell input swipe 410 205 742 215 2100
+sleep 3
+adb exec-out screencap -p > device-results/recenter.png
 test "$pid" = "$(adb shell pidof "$pkg")"
 adb shell dumpsys SurfaceFlinger --list > device-results/layers.txt
 layer=$(grep -m1 "SurfaceView.*$pkg.*BLAST" device-results/layers.txt || true)

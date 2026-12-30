@@ -17,7 +17,7 @@ var steering := 0.0
 var gas := 0.0
 var brake := 0.0
 var tilt := 0.0
-var chase := Vector3.ZERO
+var chase_yaw := 0.
 var look := Vector2.ZERO
 var rush := 0.0
 
@@ -64,7 +64,7 @@ func change_mode():
 	tilt = 0
 	glance = Vector2.ZERO
 	look = Vector2.ZERO
-	chase = Vector3.ZERO
+	chase_yaw = 0.
 	rush = 0.
 	motion.reset()
 	configure()
@@ -84,7 +84,10 @@ func pan(offset: Vector2):
 	if panel.menu and not panel.inside:
 		orbit -= offset.x*.007
 	else:
-		glance.x = clampf(glance.x-offset.x*.005,-2.,2.)
+		if not panel.menu and mode==0:
+			glance.x = wrapf(glance.x-offset.x*.005,-PI,PI)
+		else:
+			glance.x = clampf(glance.x-offset.x*.005,-2.,2.)
 		glance.y = clampf(glance.y-offset.y*.004,-.55,.55)
 
 func held(action: String, key: Key) -> float:
@@ -130,25 +133,47 @@ func _process(dt):
 			world.set_hour(hour)
 		camera.fov = 50+10*panel.prefs[5]
 		var view := 1 if inside else mode
-		camera.position = [Vector3(0,2.65,7.3),Vector3(-.39,1.22+.055*(panel.prefs[6]-1),.03),Vector3(0,1.135,-1.185)][view]
-		look = look.lerp(glance,1.-exp(-dt*17.))
-		camera.rotation = Vector3(look.y-[.19,.08,.07][view],look.x,0)
+		if view==0 and not "look" in panel.fingers.values():
+			glance *= exp(-dt*5.5)
+		var weight := 1.-exp(-dt*14.)
+		look.x = wrapf(lerp_angle(look.x,glance.x,weight),-PI,PI)
+		look.y = lerpf(look.y,glance.y,weight)
+		if view!=0:
+			camera.position = Vector3(-.39,1.22+.055*(panel.prefs[6]-1),.03) if inside else Vector3(0,1.135,-1.185)
+			camera.rotation = Vector3(look.y-(.08 if inside else .07),look.x,0)
 		if not panel.menu:
 			# Damp the rig relative to the chassis so no world-position lag
 			# accumulates at 300 km/h. Driver and hood stay rigidly mounted.
-			var attitude := Vector3(motion.pitch*.67,motion.yaw,motion.roll*.21)
-			chase = chase.lerp(attitude,1.-exp(-dt*9.))
+			chase_yaw = lerpf(chase_yaw,motion.yaw,1.-exp(-dt*9.))
 			rush = lerpf(rush,smoothstep(12.,78.,motion.speed),1.-exp(-dt*3.))
 			if view == 0:
-				var follow: Basis = car.basis.inverse()*Basis.from_euler(chase)
-				camera.position = follow*Vector3(0,2.65-.22*rush,7.3-.42*rush)
-				camera.basis = follow*camera.basis
-				camera.fov += 6.*rush
-		if not panel.menu:
+				chase_view()
 			sound.update_sound(motion.rpm,gas,motion.speed,inside)
 	if inside:
 		instruments.update_dash(motion,steering)
 	mirrors.refresh(inside,panel.prefs[0])
+
+
+func chase_view():
+	# Rotate the arm AND the view around the car. Use road grade rather
+	# than body pitch to keep the camera above ground under hard braking.
+	var yaw := chase_yaw + look.x
+	var elevation := clampf(.288 - .026*rush - look.y,.148,.82)
+	var radius := 6.95 - .32*rush + 1.65*smoothstep(.27,.75,elevation)
+	var arm := Vector3(sin(yaw),0,cos(yaw))*radius*cos(elevation)
+	var focus := Vector3(0,.77,0)
+	var grade: float = world.height(motion.distance-arm.z)-world.height(motion.distance)
+	arm.y = radius*sin(elevation) + grade
+	# The camera is a child of the player. Apply the inverse once, including
+	# roll, so the viewing direction and orbit always share the same pivot.
+	var local: Basis = car.basis.inverse()
+	camera.position = local*(focus+arm)
+	camera.fov += 5.*rush
+	# Keep the rear bumper visible at the narrowest FOV and high elevations.
+	var offset := lerpf(.10,.19,smoothstep(50.,62.,camera.fov))
+	offset *= 1.-smoothstep(.26,.55,elevation)
+	var framing := atan(offset*tan(deg_to_rad(camera.fov)*.5))
+	camera.basis = local*Basis.looking_at(-arm,Vector3.UP)*Basis(Vector3.RIGHT,framing)
 
 
 func _notification(what):
