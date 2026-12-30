@@ -1,4 +1,5 @@
 extends Node3D
+var workshop = preload("workshop.gd").new()
 var world = preload("world.gd").new()
 var motion = preload("motion.gd").new()
 var car = preload("fleet.gd").CARS[0].new()
@@ -24,6 +25,8 @@ var rush := 0.0
 func _ready():
 	Engine.max_fps = 60
 	panel.game = self
+	workshop.game = self
+	add_child(workshop)
 	for node in [world,garage,motion,car,mirrors,sound,panel]:
 		add_child(node)
 	car.add_child(instruments)
@@ -45,7 +48,10 @@ func configure():
 	world.env.glow_enabled = q >= 2
 	motion.abs_enabled = p[7] == 1
 	motion.esc_enabled = p[8] == 1
-	car.set_paint(Color(panel.COLORS[p[12]]))
+	if workshop.rig:
+		workshop.rig.set_paint(Color(panel.COLORS[p[12]]),workshop.original)
+	else:
+		car.set_paint(Color(panel.COLORS[p[12]]))
 	motion.traffic.quality = p[9]
 	motion.density = p[1]*.25
 	sound.volume_db = linear_to_db(maxf(.00001,p[3]*.25))
@@ -56,7 +62,7 @@ func change_mode():
 	panel.release_inputs()
 	camera.environment = garage.studio if panel.menu else null
 	garage.visible = panel.menu
-	instruments.visible = true
+	instruments.visible = not workshop.rig
 	world.visible = not panel.menu
 	motion.traffic.visible = not panel.menu
 	sound.stream_paused = panel.menu
@@ -113,13 +119,21 @@ func _physics_process(dt):
 	motion.step(dt,gas,brake,steering,world)
 	world.update_world(motion.distance)
 	place_car()
-	car.drive(motion.speed,steering,brake>0,dt)
+	if workshop.rig:
+		workshop.rig.drive(motion.speed,motion.angle,brake>0,dt,night_drive())
+	else:
+		car.drive(motion.speed,steering,brake>0,dt)
+
+func night_drive() -> bool:
+	return not panel.menu and (hour > 17.45 or hour < 6.5)
 
 func _process(dt):
 	if not panel.menu:
 		panel.queue_redraw()
-	var night: bool = not panel.menu and (hour > 17.45 or hour < 6.5)
-	car.set_night(night)
+	var night := night_drive()
+	car.set_night(night and not workshop.rig)
+	if workshop.rig and panel.menu:
+		workshop.rig.drive(0,0,false,0,false)
 	motion.traffic.night = night
 	var inside: bool = panel.inside if panel.menu else mode==1
 	if panel.menu and not inside:
@@ -139,7 +153,8 @@ func _process(dt):
 		look.x = wrapf(lerp_angle(look.x,glance.x,weight),-PI,PI)
 		look.y = lerpf(look.y,glance.y,weight)
 		if view!=0:
-			camera.position = Vector3(-.39,1.22+.055*(panel.prefs[6]-1),.03) if inside else Vector3(0,1.135,-1.185)
+			var eye: Vector3 = workshop.spec.get("eye",Vector3(-.39,1.22,.03))
+			camera.position = eye+Vector3.UP*.055*(panel.prefs[6]-1) if inside else workshop.spec.get("hood",Vector3(0,1.135,-1.185))
 			camera.rotation = Vector3(look.y-(.08 if inside else .07),look.x,0)
 		if not panel.menu:
 			# Damp the rig relative to the chassis so no world-position lag
@@ -149,7 +164,7 @@ func _process(dt):
 			if view == 0:
 				chase_view()
 			sound.update_sound(motion.rpm,gas,motion.speed,inside)
-	if inside:
+	if inside and not workshop.rig:
 		instruments.update_dash(motion,steering)
 	mirrors.refresh(inside,panel.prefs[0])
 

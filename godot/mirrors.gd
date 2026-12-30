@@ -10,6 +10,7 @@ var targets: Array[SubViewport] = []
 var cameras: Array[Camera3D] = []
 var surfaces: Array[MeshInstance3D] = []
 var next_update: Array[int] = []
+var driver := DRIVER
 var vehicle: Node3D
 var last_quality := -1
 var enabled := false
@@ -64,7 +65,7 @@ func refresh(active: bool, quality: int):
 	var eye := vehicle.get_viewport().get_camera_3d()
 	var shift := Vector3.ZERO
 	if eye:
-		shift = (vehicle.to_local(eye.global_position) - DRIVER).limit_length(0.2)
+		shift = (vehicle.to_local(eye.global_position) - driver).limit_length(0.2)
 	var now := Time.get_ticks_msec()
 	var interval := roundi(1000.0 / HZ[quality])
 	for i in targets.size():
@@ -82,9 +83,9 @@ func refresh(active: bool, quality: int):
 		# Eye movement changes the angle around the nominal driver's viewpoint.
 		var p := panel.position
 		if side != 0:
-			p.x = 1.038 * side
-			p.z = -0.48
-		var d := maxf((p - DRIVER).length() - shift.z, 0.35)
+			p.x += .089 * side
+			p.z += .042
+		var d := maxf((p - driver).length() - shift.z, 0.35)
 		var yaw := PI + side * 0.244 - atan2(shift.x, d)
 		var pitch := -0.065 - atan2(shift.y, d)
 		var basis := Basis.from_euler(Vector3(pitch, yaw, 0))
@@ -95,3 +96,13 @@ func refresh(active: bool, quality: int):
 			next_update[i] += roundi(i * interval / 3.0)
 	last_quality = quality
 	enabled = true
+
+func configure(spec: Dictionary):
+	driver = spec.get("eye",DRIVER)
+	var outer: Vector3 = spec.get("mirror",Vector3(.949,1.046,-.522))
+	for side in [-1,1]:
+		var surface = surfaces[side+1]
+		surface.position = Vector3(outer.x*side,outer.y,outer.z)
+		surface.mesh.size = Vector2(.14,.071) if spec.has("mirror") else Vector2(.168,.091)
+	surfaces[1].position = spec.get("center",Vector3(0,1.29,-.55))
+	surfaces[1].mesh.size = Vector2(.171,.05) if spec.has("mirror") else Vector2(.245,.075)

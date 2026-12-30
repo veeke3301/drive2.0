@@ -2,6 +2,7 @@ extends AudioStreamPlayer
 ## Four combustion events per crank revolution. Each bank feeds its own pipe.
 const RATE := 22050.0
 const BANK := [1, -1, 1, -1, -1, 1, -1, 1]
+var cylinders := 8
 var output: AudioStreamGeneratorPlayback
 var rng := RandomNumberGenerator.new()
 var phase := 0.0
@@ -35,7 +36,7 @@ func update_sound(rpm: float, gas: float, speed: float, inside: bool):
 	block.resize(output.get_frames_available())
 	var air := clampf(speed / 85.0, 0.0, 1.0)
 	var tires := sqrt(air)
-	var target := clampf(rpm, 600, 7500) / 15.0
+	var target := clampf(rpm, 600, 7500) * cylinders / 120.0
 	for i in block.size():
 		frequency += (target - frequency) * 0.002
 		load_level += (gas - load_level) * 0.001

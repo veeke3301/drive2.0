@@ -91,6 +91,7 @@ func button(id: String, rect: Rect2, value: String, hot := false):
 
 func _draw():
 	areas.clear()
+	var shop = game.workshop
 	var h := size.y
 	var w := size.x
 	if transition > 0 and menu:
@@ -122,16 +123,28 @@ func _draw():
 				button("start",Rect2(44,h-103,255,75),"На трассу   →",true)
 				button("garage",Rect2(313,h-103,166,75),"Гараж")
 				button("settings",Rect2(493,h-103,190,75),"Настройки")
-				label(Vector2(w-373,h-70),"BMW M5 Competition",27)
-				label(Vector2(w-373,h-39),"2020    /    F90    /    8 AT",18,PALE)
+				label(Vector2(w-373,h-70),shop.spec.title,25)
+				label(Vector2(w-373,h-39),shop.spec.year,18,PALE)
 			"garage":
 				button("back",Rect2(42,h-110,145,72),"Назад")
-				button("12",Rect2(201,h-110,274,72),OPTIONS["Цвет"][prefs[12]])
+				if shop.selected!="clk":
+					button("12",Rect2(201,h-110,274,72),"Оригинал" if shop.rig and shop.original else OPTIONS["Цвет"][prefs[12]])
+				button("import",Rect2(693,h-110,149,72),"+ GLB")
+				button("prev",Rect2(w-471,120,65,63),"‹")
+				button("next",Rect2(w-107,120,65,63),"›")
+				box(Rect2(w-398,120,283,63),INK)
+				label(Vector2(w-383,159),shop.spec.title,21)
+				if shop.available().size()==1 and not shop.busy and shop.message=="":
+					box(Rect2(42,196,560,52),INK)
+					label(Vector2(58,230),"Добавьте F90, M5 CS, 318ti или CLK через + GLB",20)
+				if shop.busy or shop.message!="":
+					box(Rect2(42,196,560,52),INK)
+					label(Vector2(58,230),"Загрузка модели…" if shop.busy else shop.message,20)
 				button("inside",Rect2(489,h-110,190,72),"Кузов" if inside else "Салон")
 				button("closer",Rect2(w-212,h-110,72,72),"+")
 				button("farther",Rect2(w-126,h-110,72,72),"−")
 				box(Rect2(42,120,414,63),INK)
-				label(Vector2(65,160),"V8   •   460 кВт   •   750 Н·м   •   AWD",20,SILVER)
+				label(Vector2(65,160),shop.spec.spec,20,SILVER)
 			"credits":
 				draw_rect(Rect2(0,98,w,h-98),Color("0c1219f5"))
 				var lines = [
@@ -139,10 +152,15 @@ func _draw():
 					"sketchfab.com/3d-models/2020-bmw-m5-competition-6ef16e31bb474d53a4cbac6ec6c10a2f",
 					"CC BY 4.0   •   https://creativecommons.org/licenses/by/4.0/",
 					"DEV.ONE — нормали и текстуры. VEKTRA — материалы, масштаб и анимация.",
-					"Салон экспериментальный. Модель не одобрена производителем.",
-					"Godot Engine   •   godotengine.org/license"]
+					"Godot Engine   •   godotengine.org/license",
+					"2018 BMW M5 F90   /   Res1n   •   CC BY 4.0",
+					"BMW M5 CS   /   fvrenbld   •   CC BY 4.0",
+					"BMW E36 318ti   /   Nothing Software   •   CC BY-NC 4.0   •   некоммерческое использование",
+					"2002 Mercedes-Benz CLK DTM   /   Dave Love SketchFab   •   CC BY 4.0",
+					"VEKTRA — привязка колёс, света, камер и коррекция отображения.",
+					"https://creativecommons.org/licenses/by-nc/4.0/    •    Источники в ASSETS_LICENSES.md"]
 				for i in lines.size():
-					label(Vector2(65,190+i*54),lines[i],28 if i==0 else 20,SILVER if i==0 else PALE)
+					label(Vector2(65,154+i*39),lines[i],28 if i==0 else 20,SILVER if i==0 else PALE)
 				button("back",Rect2(65,h-120,190,74),"Назад")
 	else:
 		button("home",Rect2(42,26,100,47),"Гараж")
@@ -171,6 +189,7 @@ func _draw():
 		button("gas",Rect2(w-158,h-160,124,145),"ГАЗ",true)
 
 func touch(index: int, p: Vector2, down: bool):
+	if game.workshop.busy: return
 	if not down:
 		if fingers.get(index) == "wheel":
 			wheel = 0
@@ -185,6 +204,8 @@ func touch(index: int, p: Vector2, down: bool):
 			"garage","credits":
 				settings = false
 				section = id
+			"prev","next": game.workshop.cycle(1 if id=="next" else -1)
+			"import": game.workshop.pick()
 			"inside": inside = not inside
 			"closer","farther": zoom_target = clampf(zoom_target+(.45 if id=="farther" else -.45),4.,7.)
 			"hud": hud = not hud
@@ -203,7 +224,11 @@ func touch(index: int, p: Vector2, down: bool):
 			_:
 				if id.is_valid_int():
 					var i := int(id)
-					prefs[i] = (prefs[i]+1)%OPTIONS[OPTIONS.keys()[i]].size()
+					if i==12 and game.workshop.rig:
+						game.workshop.original = not game.workshop.original and prefs[i]==COLORS.size()-1
+						prefs[i] = (prefs[i]+1)%COLORS.size() if not game.workshop.original else 0
+					else:
+						prefs[i] = (prefs[i]+1)%OPTIONS[OPTIONS.keys()[i]].size()
 					var file := ConfigFile.new()
 					for j in prefs.size():
 						file.set_value("drive",OPTIONS.keys()[j],prefs[j])
@@ -216,6 +241,7 @@ func touch(index: int, p: Vector2, down: bool):
 	fingers[index] = "look"
 
 func _input(e):
+	if game.workshop.busy: return
 	if intro.visible:
 		if (e is InputEventScreenTouch or e is InputEventKey) and e.pressed:
 			intro.hide()

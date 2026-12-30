@@ -97,5 +97,20 @@ func run():
 	car.step(1.0/60, 0, 0, 0, self)
 	for vehicle in car.traffic.pool:
 		check(not vehicle.body.visible, "traffic off")
+	for id in preload("res://vehicle_profiles.gd").IDS:
+		car.set_profile(id)
+		for frame in 300:
+			car.step(1./60.,1.,0.,0.,self)
+		check(car.speed>12 and car.gear<=car.gears.size(),"gearing "+id)
+		first.x = car.x
+		first.d = car.distance + (car.length+4.976)*.5-.02
+		first.dir = -1.
+		first.v = 20.
+		car.traffic.resolve_contact(first,car)
+		check(car.speed==0 and first.v==0,"nose "+id)
+		first.d = car.distance
+		first.x = car.x + (car.width+1.91)*.5-.02
+		car.traffic.resolve_contact(first,car)
+		check(first.x-car.x >= (car.width+1.91)*.5,"flank "+id)
 	print("Driving checks failed: ", failures)
 	quit(failures)

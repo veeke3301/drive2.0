@@ -196,8 +196,8 @@ func resolve_contact(car: Driver, player):
 		return
 	var c := absf(cos(player.yaw))
 	var s := absf(sin(player.yaw))
-	var overlap_x := (WIDTH * (1.+c) + LENGTH * s) * .5 - absf(dx)
-	var overlap_d := (LENGTH * (1.+c) + WIDTH * s) * .5 - absf(dz)
+	var overlap_x: float = (WIDTH + player.width*c + player.length*s) * .5 - absf(dx)
+	var overlap_d: float = (LENGTH + player.length*c + player.width*s) * .5 - absf(dz)
 	if overlap_x <= 0. or overlap_d <= 0.:
 		if minf(overlap_x, overlap_d) < -.15:
 			car.contact = false

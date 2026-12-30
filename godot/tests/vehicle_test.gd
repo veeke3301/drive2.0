@@ -1,0 +1,66 @@
+extends SceneTree
+var game
+var failures := 0
+
+func _initialize():
+	run.call_deferred()
+
+func check(ok: bool, what: String):
+	if not ok:
+		push_error(what)
+		failures += 1
+
+func shot(id):
+	if DisplayServer.get_name()=="headless": return
+	for i in 2: await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_jpg("/tmp/"+id+".jpg",.95)
+
+func run():
+	game = load("res://main.tscn").instantiate()
+	root.add_child(game)
+	game.panel.intro.hide()
+	game.panel.section = "garage"
+	game.panel.prefs[0] = 2
+	game.set_process(false)
+	game.set_physics_process(false)
+	var shop = game.workshop
+	for id in shop.available().slice(1):
+		if not OS.get_cmdline_user_args().is_empty() and not id in OS.get_cmdline_user_args(): continue
+		shop.select(id)
+		while shop.busy: await process_frame
+		check(shop.selected==id,"load "+id)
+		if shop.selected!=id: continue
+		for wheel in shop.rig.wheels:
+			check(wheel.get_child_count()>0,"empty wheel "+id)
+		game.orbit = 2.45
+		game._process(.02)
+		await shot(id+"garage")
+		game.panel.menu = false
+		game.mode = 0
+		game.change_mode()
+		game.panel.fingers[0] = "gas"
+		for i in 150:
+			if i==139: game.panel.fingers[1] = "right"
+			game._physics_process(1./60)
+		game._process(.05)
+		check(game.motion.speed>6 and game.motion.angle>0 and shop.rig.hubs[0].rotation.y<0 and shop.rig.phase>0,"drive "+id)
+		print("ROAD ",id," ",game.motion.speed*3.6," km/h")
+		await shot(id+"road")
+		game.switch_camera()
+		game._process(.02)
+		await shot(id+"driver")
+		game.switch_camera()
+		game._process(.02)
+		await shot(id+"hood")
+		game.panel.fingers.clear()
+		game.panel.fingers[2]="brake"
+		for i in 180: game._physics_process(1./60)
+		check(game.motion.speed<1.,"brake "+id)
+		game.panel.menu = true
+		game.change_mode()
+	shop.select("m5_2020")
+	check(not shop.rig and game.instruments.visible and game.car.exterior.visible,"base car")
+	game.queue_free()
+	await process_frame
+	quit(failures)

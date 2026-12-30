@@ -4,10 +4,10 @@ const Road := preload("road.gd")
 signal impact(relative_speed: float, side: float)
 
 # SI units, positive lateral velocity and steering point to the right.
-const MASS := 1895.0
-const WHEELBASE := 2.982
-const RADIUS := 0.348
-const GEARS := [5.0, 3.2, 2.143, 1.72, 1.314, 1.0, 0.822, 0.64]
+var mass := 1895.0
+var wheelbase := 2.982
+var radius := 0.348
+var gears: Array = [5.0, 3.2, 2.143, 1.72, 1.314, 1.0, 0.822, 0.64]
 const TRAFFIC = preload("traffic.gd")
 
 var speed := 0.0
@@ -31,6 +31,31 @@ var acceleration := 0.0
 var dive := 0.0
 var dive_rate := 0.0
 var roll_rate := 0.0
+
+var vehicle_id := "m5_2020"
+var length := 4.976
+var width := 1.91
+var torque_peak := 750.
+var power_kw := 460.
+var final_drive := 3.15
+var rwd := false
+var inertia := 3400.
+
+func set_profile(id: String):
+	var p: Dictionary = preload("vehicle_profiles.gd").DATA[id]
+	vehicle_id = id
+	length = p.get("length",4.976)
+	width = p.get("width",1.91)
+	mass = p.get("mass",1895.)
+	wheelbase = p.get("base",2.982)
+	radius = p.get("radius",.348)
+	gears = p.get("gears",[5.,3.2,2.143,1.72,1.314,1.,.822,.64])
+	final_drive = p.get("final",3.15)
+	rwd = p.get("rwd",false)
+	torque_peak = p.get("nm",750.)
+	power_kw = p.get("kw",460.)
+	inertia = 3400.*mass/1895.*pow(wheelbase/2.982,2)
+	reset()
 
 func _ready() -> void:
 	add_child(traffic)
@@ -56,26 +81,26 @@ func reset() -> void:
 	traffic.reset()
 
 func drivetrain(dt: float, gas: float) -> float:
-	var wheel_rpm := speed * 60.0 / (TAU * RADIUS)
-	var ratio: float = GEARS[gear - 1] * 3.15
+	var wheel_rpm := speed * 60.0 / (TAU * radius)
+	var ratio: float = gears[gear - 1] * final_drive
 	var engine := wheel_rpm * ratio
 	shift_time = maxf(0.0, shift_time - dt)
 	if shift_time == 0.0:
 		var old := gear
-		if gear < 8 and engine > 2900.0 + gas * 3870.0:
+		if gear < gears.size() and engine > 2900.0 + gas * 3870.0:
 			gear += 1
 		elif gear > 1 and engine < 1200.0 + gas * 2600.0:
 			gear -= 1
 		if gear != old:
 			shift_time = 0.17
-			ratio = GEARS[gear - 1] * 3.15
+			ratio = gears[gear - 1] * final_drive
 			engine = wheel_rpm * ratio
 	rpm = move_toward(rpm, clampf(maxf(800.0 + gas * 2200.0, engine), 800.0, 7200.0), dt * 20000)
-	# Approximate 750 Nm plateau followed by a 460 kW power cap.
-	var torque := minf(750.0, 460000.0 * 60.0 / (TAU * rpm))
+	# Profile-specific torque plateau with a power cap.
+	var torque := minf(torque_peak, power_kw * 1000.0 * 60.0 / (TAU * rpm))
 	torque *= clampf(0.42 + rpm / 3000.0, 0.0, 1.0)
 	var cut := 0.3 if shift_time > 0.07 else 1.0
-	return torque * gas * ratio * 0.88 * cut / RADIUS
+	return torque * gas * ratio * 0.88 * cut / radius
 
 func step(delta: float, gas: float, brake: float, steer: float, world) -> void:
 	# Keep relative displacement below one car length on a delayed frame.
@@ -97,27 +122,27 @@ func integrate(dt: float, gas: float, brake: float, steer: float, slope: float) 
 	var gravity := 9.81
 	var drive := drivetrain(dt, gas)
 	var resistance := 0.5 * 1.2 * 0.76 * speed * speed
-	resistance += MASS * (gravity * slope + (0.13 if asphalt else 1.8))
-	var front := clampf(0.55 - acceleration * 0.54 / (gravity * WHEELBASE), 0.32, 0.78)
-	var stopping := 1.23 * MASS * gravity * brake
-	var locked := not abs_enabled and stopping > MASS * gravity * mu
+	resistance += mass * (gravity * slope + (0.13 if asphalt else 1.8))
+	var front := clampf(0.55 - acceleration * 0.54 / (gravity * wheelbase), 0.32, 0.78)
+	var stopping := 1.23 * mass * gravity * brake
+	var locked := not abs_enabled and stopping > mass * gravity * mu
 	if locked:
 		mu *= 0.76
 	# AWD transfer clutch redistributes torque according to dynamic axle loads.
-	var split := clampf(front, 0.32, 0.5)
-	var limit := MASS * mu * gravity
+	var split := 0. if rwd else clampf(front, 0.32, 0.5)
+	var limit := mass * mu * gravity
 	var bias := front if abs_enabled else 0.66
 	var fx1 := clampf(drive * split - stopping * bias, -limit * front, limit * front)
 	var fx2 := clampf(drive * (1.0 - split) - stopping * (1.0 - bias), -limit * (1.0 - front), limit * (1.0 - front))
 	slip = maxf(0.0, (drive - limit) / limit) if not locked else 1.0
-	acceleration = (fx1 + fx2 - resistance) / MASS
+	acceleration = (fx1 + fx2 - resistance) / mass
 	speed = clampf(speed + dt * acceleration, 0.0, 85.0)
 	var lock := 0.53 / (1.0 + speed * speed / 82.0)
 	var assist := clampf(yaw * 0.7, -lock, lock) * (1.0 - absf(steer)) if esc_enabled else 0.0
 	angle = lerpf(angle, steer * lock + assist, 1.0 - exp(-10.0 * dt))
 	# Bicycle model, friction circles at each axle.
-	var a := WHEELBASE * 0.45
-	var b := WHEELBASE - a
+	var a := wheelbase * 0.45
+	var b := wheelbase - a
 	var v := maxf(speed, 5.0)
 	var alpha := angle - atan((lateral + a * turn_rate) / v)
 	var beta := -atan((lateral - b * turn_rate) / v)
@@ -125,14 +150,14 @@ func integrate(dt: float, gas: float, brake: float, steer: float, slope: float) 
 	var capacity2 := sqrt(maxf(0, pow(limit * (1.0 - front), 2) - fx2 * fx2))
 	var fy1 := clampf(115000 * alpha, -capacity1, capacity1)
 	var fy2 := clampf(128000 * beta, -capacity2, capacity2)
-	var ay := (fy1 + fy2) / MASS
+	var ay := (fy1 + fy2) / mass
 	lateral += dt * (ay - speed * turn_rate)
-	turn_rate += dt * (fy1 * a - fy2 * b) / 3400.0
+	turn_rate += dt * (fy1 * a - fy2 * b) / inertia
 	if esc_enabled:
-		turn_rate = lerpf(turn_rate, clampf(speed * angle / WHEELBASE, -mu * gravity / v, mu * gravity / v), 3.5 * dt)
+		turn_rate = lerpf(turn_rate, clampf(speed * angle / wheelbase, -mu * gravity / v, mu * gravity / v), 3.5 * dt)
 		lateral *= exp(-3.0 * dt)
 	if speed < 5.0:
-		turn_rate = speed * tan(angle) / WHEELBASE
+		turn_rate = speed * tan(angle) / wheelbase
 		lateral = b * turn_rate
 	yaw = clampf(yaw - turn_rate * dt, -1.32, 1.32)
 	distance += dt * (speed * cos(yaw) + lateral * sin(yaw))
