@@ -1,4 +1,5 @@
 extends Node
+const Road := preload("road.gd")
 
 signal impact(relative_speed: float, side: float)
 
@@ -13,7 +14,7 @@ var speed := 0.0
 var rpm := 800.0
 var gear := 1
 var distance := 400.0
-var x := 5.4
+var x := Road.CENTER
 var yaw := 0.0
 var roll := 0.0
 var pitch := 0.0
@@ -36,7 +37,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	distance = 400.0
-	x = 5.4
+	x = Road.CENTER
 	speed = 0.0
 	gear = 1
 	rpm = 800.0
@@ -91,7 +92,7 @@ func advance(delta: float, gas: float, brake: float, steer: float, world) -> voi
 	traffic.update(delta, self, world)
 
 func integrate(dt: float, gas: float, brake: float, steer: float, slope: float) -> void:
-	var asphalt := absf(x) <= 11.6
+	var asphalt := absf(x) <= Road.PAVEMENT
 	var mu := 1.10 if asphalt else 0.51
 	var gravity := 9.81
 	var drive := drivetrain(dt, gas)
@@ -136,8 +137,8 @@ func integrate(dt: float, gas: float, brake: float, steer: float, slope: float) 
 	yaw = clampf(yaw - turn_rate * dt, -1.32, 1.32)
 	distance += dt * (speed * cos(yaw) + lateral * sin(yaw))
 	x += dt * (lateral * cos(yaw) - speed * sin(yaw))
-	if absf(x) > 13.0:
-		x = signf(x) * 13.0
+	if absf(x) > Road.LIMIT:
+		x = signf(x) * Road.LIMIT
 		yaw = 0.0
 		lateral = 0.0
 		turn_rate = 0.0

@@ -1,4 +1,5 @@
 extends Node3D
+const Road := preload("road.gd")
 
 const PAINT := ["465967", "ab4032", "d5d4cb", "202330", "84898d", "25483f", "692b41", "b6a48c", "284a78", "303337", "c6cacf", "80462e", "496e78"]
 const COUNT := 36
@@ -33,7 +34,8 @@ class Driver:
 	var cruise := 0.0
 	var near_detail := false
 	var acceleration := 2.0
-	var cooldown := 0.0
+	var retry := 0.0
+	var blinker := 0.0
 	var contact := false
 	var headway := 1.4
 	var dir := 1.0
@@ -45,6 +47,7 @@ var initial := true
 func reset():
 	initial = true
 	for car in pool:
+		car.retry = 0.
 		car.body.hide()
 
 func create_car(index: int) -> Driver:
@@ -87,26 +90,34 @@ func clear_lane(car: Driver, lane: float, player, space: float) -> bool:
 				return false
 	return true
 
-func spawn(car: Driver, player):
-	for attempt in 12:
-		car.dir = 1.0 if rng.randf() > 0.36 else -1.0
-		car.lane = car.dir * (1.8 + 3.6 * rng.randi_range(0, 2))
-		car.x = car.lane
-		car.d = player.distance + rng.randf_range(48 if initial else 480, 610 if initial else 770)
-		if car.dir > 0 and rng.randf() < 0.13:
-			car.d = player.distance - rng.randf_range(180, 350)
-		if car.d > 5 and car.d < 99995 and clear_lane(car, car.lane, player, 42):
+func spawn(car: Driver, player, index: int, count: int):
+	# A double yellow centreline rules out changing into the opposing lane.
+	# Stagger both streams and spread out the initial cars at lower densities.
+	car.dir = 1. if index%2 == 0 else -1.
+	car.lane = car.dir*Road.CENTER
+	car.x = car.lane
+	for attempt in 6:
+		if initial and attempt == 0:
+			var slot := floori(index*.5)
+			var spacing := 760./maxf(1.,ceilf(count*.5)-1.)
+			car.d = player.distance + 63. + slot*spacing + rng.randf_range(-4.,4.) + (index%2)*18.
+		elif car.dir>0 and (player.speed<20. or rng.randf()<.2):
+			car.d = player.distance - rng.randf_range(250.,350.)
+		else:
+			car.d = player.distance + rng.randf_range(545.,870.)
+		if car.d > 5 and car.d < 99995 and clear_lane(car, car.lane, player, 35.):
 			var pace := rng.randf()
-			car.cruise = 19. + pace*14. + (9.-absf(car.lane))*.91
+			car.cruise = 19. + pace*14.
 			car.headway = lerpf(1.95,1.08,pace)
 			car.acceleration = lerpf(1.55,3.25,pace)
 			car.body.set_paint(Color(PAINT[rng.randi_range(0,PAINT.size()-1)]))
 			car.contact = false
 			car.v = car.cruise
-			car.cooldown = 0
+			car.retry = 0.
 			car.elapsed = 0.0
 			car.body.show()
 			return
+	car.retry = rng.randf_range(.32,.68)
 
 func update(dt: float, player, world):
 	if initial:
@@ -122,7 +133,10 @@ func update(dt: float, player, world):
 		if car.d < player.distance - 360 or car.d > player.distance + 900 or car.d < 0 or car.d > 100000:
 			car.body.hide()
 		if not car.body.visible:
-			spawn(car, player)
+			car.retry -= dt
+			if car.retry > 0.:
+				continue
+			spawn(car, player, i, count)
 			if not car.body.visible:
 				continue
 		var gap := INF
@@ -137,25 +151,21 @@ func update(dt: float, player, world):
 			if diff > 0 and diff < gap:
 				gap = diff
 				ahead = other.v
-		car.cooldown -= dt
 		var target := car.cruise
 		# Begin braking before a stopped queue enters the following distance.
 		var stopping := maxf(0, (car.v * car.v - ahead * ahead) / 12.)
 		if gap < maxf(car.v * 2, stopping) + 9:
 			target = clampf(ahead + (gap - car.v * car.headway - 7) * 0.55, 0, target)
 			target = minf(target, sqrt(maxf(0, ahead * ahead + 12. * (gap - 7.))))
-			if car.cooldown <= 0 and target < car.cruise - 2:
-				for offset in [-3.6, 3.6]:
-					var lane: float = car.lane + offset * car.dir
-					if lane * car.dir > 0 and absf(lane) < 9.1 and clear_lane(car, lane, player, 50):
-						car.lane = lane
-						car.cooldown = 7
-						break
 		var braking := target < car.v - 0.5
 		car.v = move_toward(car.v, target, dt * (car.acceleration if target > car.v else 8.))
-		var offset := car.lane - car.x
+		# Give an encroaching player space inside the lane. Do not invent
+		# an overtaking lane on the sand or cross the solid yellow lines.
+		var to_player: float = (player.distance-car.d)*car.dir
+		var encroach := 1.-smoothstep(1.6,3.25,absf(car.lane-player.x))
+		var yield_width := .59*encroach*smoothstep(0.,6.,to_player)*(1.-smoothstep(16.,75.,to_player))
+		var offset := car.lane + yield_width*car.dir - car.x
 		var vx := signf(offset)*minf(1.95,absf(offset)*1.8)*minf(1.,car.v / 6.)
-		vx *= 1. - .82*smoothstep(2.7,3.6,absf(offset))
 		car.x += vx * dt
 		car.d += car.v * dt * car.dir
 		resolve_contact(car, player)
@@ -169,7 +179,8 @@ func update(dt: float, player, world):
 		# Keep position and AI at the physics rate. Throttle distant wheel animation.
 		car.elapsed += dt
 		if separation < 35.0 + quality * 15.0 or car.elapsed >= 0.12:
-			var blink := absf(offset)>.08 and fposmod(car.cooldown,.78)>.39
+			car.blinker = fposmod(car.blinker+car.elapsed,.78) if absf(offset)>.18 else 0.
+			var blink := car.blinker>0. and car.blinker<.39
 			car.body.indicate(signf(offset)*car.dir if blink else 0.)
 			car.body.drive(car.v, clampf(vx * car.dir * 0.15, -1.0, 1.0), braking, car.elapsed)
 			car.elapsed = 0.0
@@ -197,7 +208,7 @@ func resolve_contact(car: Driver, player):
 		car.contact = true
 	if overlap_x < overlap_d:
 		var side := 1. if dx >= 0 else -1.
-		player.x = clampf(player.x - side * (overlap_x + .01), -13, 13)
+		player.x = clampf(player.x - side * (overlap_x + .01), -Road.LIMIT, Road.LIMIT)
 		player.lateral = -side * minf(1., absf(relative)*.08)
 		player.turn_rate = 0.
 		player.yaw *= .7
@@ -213,4 +224,3 @@ func resolve_contact(car: Driver, player):
 	else:
 		player.speed = maxf(0., shared - relative * .06)
 		car.v = maxf(0., shared + relative * .06)
-	car.cooldown = 2.

@@ -1,4 +1,5 @@
 extends SceneTree
+const Road := preload("res://road.gd")
 
 var car := preload("res://motion.gd").new()
 var failures := 0
@@ -24,7 +25,7 @@ func run():
 	check(car.speed > 26 and car.speed < 36 and car.gear >= 2, "launch")
 	for i in 30:
 		car.step(1.0/60, 0, 0, 0.7, self)
-	check(car.x > 5.5 and car.yaw < 0, "steering")
+	check(car.x > Road.CENTER+.1 and car.yaw < 0, "steering")
 	for i in 240:
 		car.step(1.0/60, 0, 1, 0, self)
 	check(car.speed == 0, "braking")
@@ -52,7 +53,7 @@ func run():
 	check(car.traffic.pool.size() == 36 and first == car.traffic.pool[0], "full density and reuse")
 	for vehicle in car.traffic.pool:
 		if vehicle.body.visible:
-			check(absf(vehicle.lane) <= 9.01, "highway lane bounds")
+			check(is_equal_approx(vehicle.lane,vehicle.dir*Road.CENTER), "directional lane centre")
 	car.density = 1.0/36.
 	first.lane = car.x
 	first.x = car.x

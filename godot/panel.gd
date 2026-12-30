@@ -112,7 +112,7 @@ func _draw():
 	elif menu:
 		draw_rect(Rect2(0,0,w,98),Color("0e1014dc"))
 		draw_texture_rect(WORDMARK,Rect2(44,30,242,38.82),false)
-		label(Vector2(327,62),"DESERT VALLEY    /    6 ПОЛОС",19,SILVER)
+		label(Vector2(327,62),"DESERT VALLEY    /    2 ПОЛОСЫ",19,SILVER)
 		label(Vector2(w-275,58),"B E Y O N D   T H E   L I M I T",15,PALE)
 		match section:
 			"home":

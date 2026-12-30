@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode cull_disabled;
 
 
+uniform float lane;
+uniform float asphalt_edge;
+uniform float shoulder;
 uniform bool desert = false;
 uniform sampler2D sand : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D aggregate : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -28,7 +31,7 @@ void fragment() {
 	NORMAL_MAP = texture(grain_normal,uv).xyz;
 	NORMAL_MAP_DEPTH = desert ? .49 : .64;
 	float runout = noise2(vec2(p.y*.025,sign(p.x)*4.))-.5;
-	float rut = abs(abs(x-14.78-runout*.78)-.79);
+	float rut = abs(abs(x-shoulder-.19-runout*.78)-.79);
 	float tracks = (1.-smoothstep(.085,.29,rut))*smoothstep(.22,.62,noise2(p*.019));
 	float wash = noise2(vec2(x*.55,p.y*.16));
 	if (desert) {
@@ -47,26 +50,23 @@ void fragment() {
 		ALBEDO *= 1.-tracks*(.23+.065*sin(p.y*59.));
 		ROUGHNESS = .92-tracks*.14;
 	} else {
-		float width = 10.8;
+		float width = lane;
 		float detail=1.-smoothstep(12.,75.,-VERTEX.z);
 		float grit=(hash(floor(p*70.))-.5)*detail;
 		float stain=noise2(p*vec2(2.,.09));
 		float wear=noise2(p*14.);
-		float boundary=x+.15*grit+.16*wear+.31*wash+runout*.35;
-		float edge=smoothstep(width+1.,width+1.32,boundary);
-		float dust=smoothstep(width-.10,width+1.42,boundary)*.37;
-		float tire=abs(abs(mod(x,3.6)-1.8)-.83);
+		float boundary=x+.12*grit+.12*wear+.24*wash+runout*.16;
+		float edge=smoothstep(asphalt_edge+.16,asphalt_edge+.38,boundary);
+		float dust=smoothstep(width-.14,asphalt_edge+.39,boundary)*.37;
+		float tire=abs(abs(x-lane*.5)-.83);
 		float groove=1.-smoothstep(.04,.40,tire);
 		float patch=step(.94,hash(floor(p*vec2(.55,.21))));
 		float crack=1.-smoothstep(.006,.035,abs(fract(x*.31+noise2(p*.51)*.65+wear*.04)-.5));
-		vec3 asphalt=mix(vec3(.035,.037,.039),tex*.43,.68)*(.91+.3*stain+.22*grit-.12*groove-.19*patch-.22*crack*detail);
-		float stripe=min(abs(x-width),abs(x-.12));
-		if (mod(p.y,12.)<3.6) {
-			stripe=min(stripe,min(abs(x-3.6),abs(x-7.2)));
-		}
+		vec3 asphalt=mix(vec3(.035,.037,.039),tex*.37,.69)*(.91+.3*stain+.22*grit-.12*groove-.19*patch-.22*crack*detail);
+		float stripe=min(abs(x-width),abs(x-.128));
 		float aa=clamp(fwidth(x)*.5,.008,.18);
 		float paint=(1.-smoothstep(.072-aa,.072+aa,stripe))*clamp(.65+.6*wear+.6*grit,0.,1.);
-		asphalt=mix(asphalt,x<.4 ? vec3(.79,.48,.055) : vec3(.73,.69,.59),paint);
+		asphalt=mix(asphalt,x<.4 ? vec3(.79,.54,.07) : vec3(.73,.69,.59),paint);
 		float gravel=dot(texture(sand,p/5.).rgb,vec3(.32,.54,.14));
 		float strata=dot(texture(sand,p/vec2(65.,43.)).rgb,vec3(.32,.54,.14));
 		vec3 sand_color=vec3(.445,.350,.218)*(.53+2.15*gravel+1.28*strata+.14*wash)*(1.-tracks*(.23+.065*sin(p.y*59.)));
