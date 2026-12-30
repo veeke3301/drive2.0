@@ -1,11 +1,25 @@
 #!/usr/bin/env bash
-# Optional local-only test pack. Input is a folder of owner's original GLBs.
+# Package the four exact source files, even if renamed by a file picker.
 set -euo pipefail
+source_dir=$(realpath -- "${1:-/workspace/attachments}")
+[[ -d "$source_dir" ]] || { echo "Missing GLB folder: $source_dir" >&2; exit 1; }
 cd "$(dirname "$0")/.."
-for pair in '2018_bmw_m5_f90 f90' 'bmw_m5_cs_f90 cs' 'bmw_e36_318ti e36' '2002_mercedes-benz_clk_dtm clk'; do
-  read -r source id <<< "$pair"
-  path=$(find "${1:-/workspace/attachments}" -name "$source.glb" -type f -print -quit)
+declare -A sources=()
+while IFS= read -r -d '' path; do
+  digest=$(sha256sum < "$path" | cut -d' ' -f1)
+  sources[$digest]="$path"
+done < <(find "$source_dir" -type f -iname '*.glb' -print0)
+declare -A verified=()
+for id in f90 cs e36 clk; do
   expected=$(grep -A2 "^[[:space:]]*\"$id\": {" godot/vehicle_profiles.gd | sed -n 's/.*"hash":"\([0-9a-f]*\)".*/\1/p')
-  echo "$expected  $path" | sha256sum -c -
-  cp "$path" "godot/models/$id.vcar"
+  [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+  if [[ -z "${sources[$expected]:-}" ]]; then
+    echo "Missing original GLB: $id ($expected)" >&2
+    continue
+  fi
+  verified[$id]=${sources[$expected]}
+done
+[[ ${#verified[@]} == 4 ]] || exit 1
+for id in f90 cs e36 clk; do
+  cp -- "${verified[$id]}" "godot/models/$id.vcar"
 done

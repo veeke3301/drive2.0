@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -n "${VEKTRA_GLB_DIR:-}" ]]; then
+  bash "$(dirname "$0")/stage-vehicles.sh" "$VEKTRA_GLB_DIR"
+fi
 cd "$(dirname "$0")/../godot"
 sdk="${DRIVE_SDK:-/workspace/drive-sdk}"
 export XDG_CACHE_HOME="$sdk/cache"
 export XDG_DATA_HOME="$sdk/data" XDG_CONFIG_HOME="$sdk/config"
 bt="$sdk/android/build-tools/36.1.0"
+keydir="$sdk/vektra-signing"
+if [[ -f "$keydir/key.p12" || -n "${VEKTRA_GLB_DIR:-}" ]]; then
+  for id in f90 cs e36 clk; do
+    [[ -s "models/$id.vcar" ]] || { echo "Incomplete garage: missing $id.vcar" >&2; exit 1; }
+  done
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 "$sdk/godot" --headless --import 2> >(tee "$tmp/import.log" >&2)
@@ -16,11 +25,22 @@ timeout 90 "$sdk/godot" --headless --script res://tests/motion_test.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/stream_test.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/terrain_benchmark.gd
 timeout 90 "$sdk/godot" --headless --script res://tests/smoke.gd
+timeout 90 "$sdk/godot" --headless --script res://tests/stage2_test.gd
+if [[ -s models/clk.vcar ]]; then
+  timeout 240 "$sdk/godot" --headless --script res://tests/vehicle_test.gd
+fi
 "$sdk/godot" --headless --export-release Android "$tmp/game.apk"
 "$bt/zipalign" -P 16 -f 4 "$tmp/game.apk" "$tmp/aligned.apk"
 version=$(sed -n 's/^version\/name="\(.*\)"$/\1/p' export_presets.cfg)
 apk="VEKTRA-$version-arm64.apk"
-keydir="$sdk/vektra-signing"
+for id in f90 cs e36 clk; do
+  if [[ -f "models/$id.vcar" ]]; then
+    digest=$(unzip -p "$tmp/aligned.apk" "assets/models/$id.vcar" | sha256sum | cut -d' ' -f1)
+    [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+    grep -A2 "^[[:space:]]*\"$id\": {" vehicle_profiles.gd | grep -Fq "\"hash\":\"$digest\""
+    echo "Verified bundled GLB: $id"
+  fi
+done
 if [[ -f "$keydir/key.p12" ]]; then
   "$bt/apksigner" sign --ks "$keydir/key.p12" --ks-pass "file:$keydir/password" --out "$apk" "$tmp/aligned.apk"
   "$bt/apksigner" verify --print-certs "$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $(cat ../tools/vektra-cert.sha256)"

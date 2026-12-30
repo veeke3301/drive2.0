@@ -109,12 +109,13 @@ func step(delta: float, gas: float, brake: float, steer: float, world) -> void:
 		advance(delta / slices, gas, brake, steer, world)
 
 func advance(delta: float, gas: float, brake: float, steer: float, world) -> void:
+	var before := Vector2(x, distance)
 	var slope := (float(world.height(distance + 1.5)) - float(world.height(distance - 1.5))) / 3.0
 	var steps := maxi(1, ceili(delta * 120.0))
 	for i in steps:
 		integrate(delta / steps, gas, brake, steer, slope)
 	pitch = atan(slope) + dive
-	traffic.update(delta, self, world)
+	traffic.update(delta, self, world, before)
 
 func integrate(dt: float, gas: float, brake: float, steer: float, slope: float) -> void:
 	var asphalt := absf(x) <= Road.PAVEMENT
@@ -134,6 +135,10 @@ func integrate(dt: float, gas: float, brake: float, steer: float, slope: float) 
 	var bias := front if abs_enabled else 0.66
 	var fx1 := clampf(drive * split - stopping * bias, -limit * front, limit * front)
 	var fx2 := clampf(drive * (1.0 - split) - stopping * (1.0 - bias), -limit * (1.0 - front), limit * (1.0 - front))
+	# Under power a saturated rear axle had zero lateral grip. With ESC,
+	# reserve part of the rear friction circle for directional control.
+	if rwd and esc_enabled and fx2 > 0.:
+		fx2 = minf(fx2,.96*limit*(1.-front))
 	slip = maxf(0.0, (drive - limit) / limit) if not locked else 1.0
 	acceleration = (fx1 + fx2 - resistance) / mass
 	speed = clampf(speed + dt * acceleration, 0.0, 85.0)

@@ -83,7 +83,9 @@ func _ready() -> void:
 	env.fog_density = .00044
 	env.fog_sun_scatter = .16
 	env.glow_enabled = true
-	env.glow_intensity = .22
+	env.glow_intensity = .32
+	env.glow_bloom = .035
+	env.glow_hdr_threshold = 1.12
 	var atmosphere := WorldEnvironment.new()
 	atmosphere.environment = env
 	add_child(atmosphere)
@@ -156,8 +158,13 @@ func set_hour(hour: float) -> void:
 	sun.rotation = Vector3(-angle,.79,0.)
 	sun.light_color = Color("ff8943").lerp(Color("fff0da"),warm)
 	sun.light_energy = light * 1.04
-	var haze := Color("162037").lerp(Color("eb925b").lerp(Color("bdd9ec"),warm),light)
-	sky_mat.set_shader_parameter("zenith",Color("091327").lerp(Color("3577c0"),light))
+	# Keep body contours readable under the night sky without another light.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("91aede")
+	env.ambient_light_sky_contribution = lerpf(.35,1.,light)
+	env.ambient_light_energy = lerpf(.43,1.,light)
+	var haze := Color("263a55").lerp(Color("eb925b").lerp(Color("bdd9ec"),warm),light)
+	sky_mat.set_shader_parameter("zenith",Color("142342").lerp(Color("3577c0"),light))
 	sky_mat.set_shader_parameter("horizon",haze)
 	sky_mat.set_shader_parameter("ground",Color("0d0e17").lerp(Color("8e7663"),light))
 	sky_mat.set_shader_parameter("cloud_tint",Color("273147").lerp(Color("ffd1b0").lerp(Color("fffafa"),warm),light))

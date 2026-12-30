@@ -55,6 +55,11 @@ jobs:
           "$(dirname "$bt")/aapt2" dump badging "$apk" > "$RUNNER_TEMP/package"
           grep "^package: name='com.veeke3301.drive2' " "$RUNNER_TEMP/package" | grep -F "versionName='${version#v}'"
           [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" == "$sha" ]]
+          profiles=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/godot/vehicle_profiles.gd?ref=$sha")
+          for id in f90 cs e36 clk; do
+            digest=$(unzip -p "$apk" "assets/models/$id.vcar" | sha256sum | cut -d' ' -f1)
+            grep -A2 "^[[:space:]]*\"$id\": {" <<< "$profiles" | grep -Fq "\"hash\":\"$digest\""
+          done
           cp "$apk" "$RUNNER_TEMP/"
           cd "$RUNNER_TEMP"
           sha256sum "$apk" > "$apk.sha256"
@@ -62,7 +67,7 @@ jobs:
             --title "VEKTRA · Android ARM64" \
             --notes "BEYOND THE LIMIT
 
-          В гараже нажмите + GLB и выберите один из четырёх исходных файлов (M5 F90, M5 CS, 318ti или CLK DTM). Повторите для остальных. Переключение — стрелками в гараже. Модели владельца в публичный APK не включены. Пакет и сертификат 0.8.3 сохранены.
+          В гараже выберите автомобиль из списка. M5 F90, M5 CS, 318ti и CLK DTM встроены в APK. Этап 2 остаётся на проверке. Подпись и пакет предыдущей версии сохранены.
 
           [Авторы и лицензии](https://github.com/$GH_REPO/blob/$sha/ASSETS_LICENSES.md) · [Проверки исходного кода](https://github.com/$GH_REPO/actions/runs/$RUN_ID)" 2>release.err || {
             echo "::error::$(head -c 360 release.err)"

@@ -119,7 +119,7 @@ func spawn(car: Driver, player, index: int, count: int):
 			return
 	car.retry = rng.randf_range(.32,.68)
 
-func update(dt: float, player, world):
+func update(dt: float, player, world, player_start: Vector2):
 	if initial:
 		rng.seed = 870
 	var count := roundi(COUNT * clampf(player.density, 0.0, 1.0))
@@ -166,13 +166,14 @@ func update(dt: float, player, world):
 		var yield_width := .59*encroach*smoothstep(0.,6.,to_player)*(1.-smoothstep(16.,75.,to_player))
 		var offset := car.lane + yield_width*car.dir - car.x
 		var vx := signf(offset)*minf(1.95,absf(offset)*1.8)*minf(1.,car.v / 6.)
+		var start := Vector2(car.x, car.d) - player_start
 		car.x += vx * dt
 		car.d += car.v * dt * car.dir
-		resolve_contact(car, player)
+		var heading := atan2(-vx, maxf(0.01, car.v) * car.dir)
+		resolve_contact(car, player, heading, vx, start)
 		var ground := float(world.height(car.d))
 		var slope := float(world.height(car.d + 1)) - ground
 		var road := Transform3D(Basis.IDENTITY, Vector3(car.x, ground, -car.d))
-		var heading := atan2(-vx, maxf(0.01, car.v) * car.dir)
 		car.body.transform = road * Transform3D(Basis.from_euler(Vector3(atan(slope * car.dir), heading, 0)), Vector3.ZERO)
 		var separation := absf(car.d - player.distance)
 		update_detail(car, separation)
@@ -186,41 +187,74 @@ func update(dt: float, player, world):
 			car.elapsed = 0.0
 	initial = false
 
-# Separate along the shallower penetration axis. Use each vehicle's signed
-# longitudinal velocity so a rear hit cannot brake the car in front.
-func resolve_contact(car: Driver, player):
-	var dx: float = car.x - player.x
-	var dz: float = car.d - player.distance
-	if absf(dz) > 6. or absf(dx) > 4.:
+# Swept separating axes in (road x, distance). Use the heading of each
+# rendered body for this substep. This also distinguishes a bumper hit from
+# a sideswipe when a slow frame ends deep inside the other car.
+func resolve_contact(car: Driver, player, heading := 0., vx := 0., start := Vector2.INF):
+	var delta := Vector2(car.x - player.x, car.d - player.distance)
+	if not start.is_finite(): start = delta
+	if (minf(absf(start.y),absf(delta.y)) > 6. and start.y*delta.y > 0.) or (
+			minf(absf(start.x),absf(delta.x)) > 6. and start.x*delta.x > 0.):
 		car.contact = false
 		return
-	var c := absf(cos(player.yaw))
-	var s := absf(sin(player.yaw))
-	var overlap_x: float = (WIDTH + player.width*c + player.length*s) * .5 - absf(dx)
-	var overlap_d: float = (LENGTH + player.length*c + player.width*s) * .5 - absf(dz)
-	if overlap_x <= 0. or overlap_d <= 0.:
-		if minf(overlap_x, overlap_d) < -.15:
-			car.contact = false
+	var right := Vector2.from_angle(player.yaw)
+	var forward := Vector2(-right.y,right.x)
+	var ai_right := Vector2.from_angle(heading)
+	var ai_forward := Vector2(-ai_right.y,ai_right.x)
+	var entry := -INF
+	var exit := INF
+	var depth := INF
+	var normal := Vector2.ZERO
+	var hit_axis := Vector2.ZERO
+	var hit_radius := 0.
+	for axis: Vector2 in [right,forward,ai_right,ai_forward]:
+		var radius: float = .5 * (player.width*absf(axis.dot(right)) + player.length*absf(axis.dot(forward))
+			+ WIDTH*absf(axis.dot(ai_right)) + LENGTH*absf(axis.dot(ai_forward)))
+		var origin := start.dot(axis)
+		var end := delta.dot(axis)
+		var travel := end-origin
+		var overlap := radius-absf(end)
+		if overlap < -.15: car.contact = false
+		if absf(travel) < .000001:
+			if overlap <= 0.: return
+		else:
+			var near := (-signf(travel)*radius-origin)/travel
+			if near > entry:
+				entry = near
+				hit_axis = -signf(travel)*axis
+				hit_radius = radius
+			exit = minf(exit,(signf(travel)*radius-origin)/travel)
+		if overlap < depth:
+			depth = overlap
+			normal = axis if end >= 0. else -axis
+	if entry > 1. or exit <= maxf(0.,entry): return
+	if entry >= 0.:
+		normal = hit_axis
+		depth = hit_radius-delta.dot(normal)
+	elif depth <= 0.:
 		return
-	var relative: float = player.speed - car.v * car.dir
+
+	# Keep the driver's road distance continuous. Transfer any separation
+	# prevented by the shoulder limit to the other body.
+	var correction := normal*(depth+.01)
+	var old_x: float = player.x
+	player.x = clampf(old_x-correction.x,-Road.LIMIT,Road.LIMIT)
+	car.x += correction.x + (player.x-old_x)
+	car.d += correction.y
+	var velocity: Vector2 = forward*player.speed + right*player.lateral
+	var closing := (velocity-Vector2(vx,car.v*car.dir)).dot(normal)
+	if closing <= 0.: return
 	if not car.contact:
-		player.impact.emit(absf(relative), signf(dx))
+		player.impact.emit(closing,signf(normal.x))
 		car.contact = true
-	if overlap_x < overlap_d:
-		var side := 1. if dx >= 0 else -1.
-		player.x = clampf(player.x - side * (overlap_x + .01), -Road.LIMIT, Road.LIMIT)
-		player.lateral = -side * minf(1., absf(relative)*.08)
-		player.turn_rate = 0.
-		player.yaw *= .7
-		return
-	var ahead := 1. if dz >= 0 else -1.
-	car.d += ahead * (overlap_d + .01)
-	if relative * ahead <= 0:
-		return
-	var shared: float = (player.speed + car.v * car.dir) * .5
-	if car.dir < 0:
+	if car.dir < 0. and normal.y > .9:
 		player.speed = 0.
 		car.v = 0.
-	else:
-		player.speed = maxf(0., shared - relative * .06)
-		car.v = maxf(0., shared + relative * .06)
+		return
+	# Traffic follows its lane, so only its longitudinal component is free.
+	var inverse_ai := normal.y*normal.y/1895.
+	var impulse: float = 1.12*closing/(1./player.mass+inverse_ai)
+	velocity -= normal*(impulse/player.mass)
+	player.speed = maxf(0.,velocity.dot(forward))
+	player.lateral = velocity.dot(right)
+	car.v = maxf(0.,car.v+impulse*normal.y*car.dir/1895.)

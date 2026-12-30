@@ -28,6 +28,7 @@ var section := "home"
 var press := {}
 var hud := true
 var inside := false
+var choosing_car := false
 var transition := 0.0
 var zoom_target := 6.3
 var needle := 0.0
@@ -110,6 +111,8 @@ func _draw():
 			button(str(i),Rect2(p+Vector2(0,12),Vector2(316,62)),OPTIONS[key][prefs[i]])
 		button("settings",Rect2(left,568,316,72),"Готово",true)
 		button("credits",Rect2(left+340,568,316,72),"Лицензии")
+		if shop.available().size() < shop.Catalog.IDS.size():
+			button("import",Rect2(left+680,568,316,72),"Импорт GLB")
 	elif menu:
 		draw_rect(Rect2(0,0,w,98),Color("0e1014dc"))
 		draw_texture_rect(WORDMARK,Rect2(44,30,242,38.82),false)
@@ -129,14 +132,20 @@ func _draw():
 				button("back",Rect2(42,h-110,145,72),"Назад")
 				if shop.selected!="clk":
 					button("12",Rect2(201,h-110,274,72),"Оригинал" if shop.rig and shop.original else OPTIONS["Цвет"][prefs[12]])
-				button("import",Rect2(693,h-110,149,72),"+ GLB")
-				button("prev",Rect2(w-471,120,65,63),"‹")
-				button("next",Rect2(w-107,120,65,63),"›")
-				box(Rect2(w-398,120,283,63),INK)
-				label(Vector2(w-383,159),shop.spec.title,21)
-				if shop.available().size()==1 and not shop.busy and shop.message=="":
-					box(Rect2(42,196,560,52),INK)
-					label(Vector2(58,230),"Добавьте F90, M5 CS, 318ti или CLK через + GLB",20)
+				button("cars",Rect2(w-423,120,381,63),"Скрыть список   ↑" if choosing_car else shop.spec.title+"   ↓")
+				if choosing_car:
+					var available: Array = shop.available()
+					for i in shop.Catalog.IDS.size():
+						var id: String = shop.Catalog.IDS[i]
+						var row := Rect2(w-423,191+i*66,381,61)
+						var info: Dictionary = shop.Catalog.DATA[id]
+						var active: bool = id==shop.selected
+						var present := id in available
+						if present: areas["car/"+id] = row
+						box(row,SILVER if active else Color("101318f5"))
+						label(row.position+Vector2(18,26),info.title,21,INK if active else (Color.WHITE if present else PALE))
+						label(row.position+Vector2(18,48),info.year if present else "Нет в сборке",15,INK if active else PALE)
+						if active: label(row.position+Vector2(340,39),"✓",22,INK)
 				if shop.busy or shop.message!="":
 					box(Rect2(42,196,560,52),INK)
 					label(Vector2(58,230),"Загрузка модели…" if shop.busy else shop.message,20)
@@ -199,17 +208,31 @@ func touch(index: int, p: Vector2, down: bool):
 		if not areas[id].has_point(p):
 			continue
 		queue_redraw()
+		if id.begins_with("car/"):
+			choosing_car = false
+			game.workshop.select(id.trim_prefix("car/"))
+			return
 		transition = .85
 		match id:
 			"garage","credits":
 				settings = false
 				section = id
-			"prev","next": game.workshop.cycle(1 if id=="next" else -1)
-			"import": game.workshop.pick()
-			"inside": inside = not inside
+				choosing_car = id=="garage"
+			"cars": choosing_car = not choosing_car
+			"import":
+				settings = false
+				section = "garage"
+				choosing_car = false
+				game.workshop.pick()
+			"inside":
+				choosing_car = false
+				inside = not inside
+				game.glance = Vector2.ZERO
+				game.look = Vector2.ZERO
 			"closer","farther": zoom_target = clampf(zoom_target+(.45 if id=="farther" else -.45),4.,7.)
 			"hud": hud = not hud
 			"back":
+				choosing_car = false
 				inside = false
 				section = "home"
 			"start","home":
@@ -238,6 +261,9 @@ func touch(index: int, p: Vector2, down: bool):
 					transition = 0
 					fingers[index] = id
 		return
+	if choosing_car:
+		choosing_car = false
+		queue_redraw()
 	fingers[index] = "look"
 
 func _input(e):

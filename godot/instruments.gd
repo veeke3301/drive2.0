@@ -9,7 +9,7 @@ var gear: Label3D
 var needles: Array[Node3D] = []
 var batches := {}
 var rubber := finish("191a1d", 0.02, 0.76)
-var leather := finish("683528", 0.0, 0.55)
+var leather := ShaderMaterial.new()
 var piping := finish("bb7855", 0.02, 0.56)
 var alloy := finish("acb4bc", 0.76, 0.29)
 var dark := finish("242930", 0.48, 0.32)
@@ -146,8 +146,21 @@ func cabin():
 		pipe([Vector3(.769*s,.947,-.746),Vector3(.69*s,1.171,-.488),Vector3(.592*s,1.359,-.193),Vector3(.55*s,1.395,.35),Vector3(.575*s,1.33,1.136),Vector3(.71*s,.993,1.406)],.039,rubber,12)
 		pipe([Vector3(.765*s,.91,.32),Vector3(.564*s,1.375,.32)],.043,rubber)
 	# Domed headlining follows the roof, with slim rails around the side glass.
-	pad(Vector3(0,1.389,.466),Vector3(1.151,.074,1.353),rubber,Vector3.ZERO,.40)
+	var headlining := ShaderMaterial.new()
+	headlining.shader = preload("headlining.gdshader")
+	pad(Vector3(0,1.389,.466),Vector3(1.151,.074,1.353),headlining,Vector3.ZERO,.40)
 	pad(Vector3(0,1.363,-.075),Vector3(.24,.062,.214),dark)
+	# Support and housing follow the centre reflector inside the windscreen.
+	const Mirrors = preload("mirrors.gd")
+	var mount := Mirrors.CENTER
+	var facing := Vector3(0,Mirrors.CENTER_YAW,0)
+	var back := Basis.from_euler(facing)*Vector3.FORWARD
+	pad(mount+back*.016,Vector3(.235,.088,.03),rubber,facing,.19)
+	pipe([mount+back*.022,mount+back*.027+Vector3.UP*.064,Vector3(-.124,1.349,-.298),Vector3(0,1.355,-.16)],.012,dark,10)
+	for side in [-1,1]:
+		var x: float = side*.068
+		pad(Vector3(x,1.331,-.104),Vector3(.056,.008,.075),alloy)
+		pad(Vector3(x,1.326,-.104),Vector3(.047,.006,.066),glass)
 	pad(Vector3(0,.387,.33),Vector3(1.51,.086,2.095),rubber)
 	pad(Vector3(0,.962,1.43),Vector3(1.31,.123,.52),dark)
 	pad(Vector3(0,.535,-.04),Vector3(.266,.265,1.06),rubber)
@@ -195,6 +208,11 @@ func dial(x: float, tach: bool):
 		var theta := 3.81 - 4.48*j/32
 		var axis := Vector3(cos(theta),sin(theta),0)
 		pipe([center + axis*.056, center + axis*(.047 if j%4 == 0 else .052)],.001,ice if j<28 else red,4)
+	# Keep tick labels between the needle sweep and the digital readouts.
+	for j in [1,2,3]:
+		var theta: float = 3.81 - 1.12*j
+		var point := center+Vector3(.041*cos(theta),.041*sin(theta),.002)
+		label(self,point,.009,str(j*(2 if tach else 80)),Color("b8d5ee"))
 	flush(self)
 	var needle := Node3D.new()
 	needle.position = center + Vector3(0,0,.002)
@@ -248,6 +266,8 @@ func dash():
 	label(self,Vector3(-.39,.976,-.556),.014,"SPORT",Color("ff5740"))
 
 func _ready():
+	leather.shader = preload("upholstery.gdshader")
+	leather.set_shader_parameter("dye",Color("683528"))
 	cabin()
 	dash()
 	flush(self)

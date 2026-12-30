@@ -32,10 +32,6 @@ func pick():
 		add_child(picker)
 	picker.popup_centered_ratio(.8)
 
-func cycle(step: int):
-	var ids = available()
-	select(ids[posmod(ids.find(selected)+step,ids.size())])
-
 func select(id: String, path := ""):
 	if busy or id==selected or not game.panel.menu: return
 	message = ""
@@ -80,7 +76,7 @@ func _process(_dt):
 	thread = null
 	busy = false
 	get_viewport().disable_3d = false
-	message = "Нужен оригинальный GLB из списка VEKTRA"
+	message = "Не удалось открыть модель. Проверьте файл GLB"
 	if not result.is_empty():
 		var model = result.doc.generate_scene(result.state)
 		if model:

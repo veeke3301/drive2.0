@@ -99,6 +99,10 @@ func run():
 		check(not vehicle.body.visible, "traffic off")
 	for id in preload("res://vehicle_profiles.gd").IDS:
 		car.set_profile(id)
+		for frame in 720:
+			car.step(1./60.,1.,0.,.1 if frame>=40 and frame<48 else 0.,self)
+			check(absf(car.x-Road.CENTER)<.12,"throttle stability "+id)
+		car.reset()
 		for frame in 300:
 			car.step(1./60.,1.,0.,0.,self)
 		check(car.speed>12 and car.gear<=car.gears.size(),"gearing "+id)
@@ -112,5 +116,28 @@ func run():
 		first.x = car.x + (car.width+1.91)*.5-.02
 		car.traffic.resolve_contact(first,car)
 		check(first.x-car.x >= (car.width+1.91)*.5,"flank "+id)
+		# The world-aligned projections intersect here, the real corners do not.
+		car.reset()
+		car.yaw = PI*.25
+		car.speed = 16.
+		first.x = car.x+2.6
+		first.d = car.distance+4.
+		first.v = 8.
+		first.contact = false
+		car.traffic.resolve_contact(first,car)
+		check(not first.contact and car.speed==16 and car.x==Road.CENTER,"clear corner "+id)
+		# Crossing the front plane at an offset should not push the driver
+		# sideways just because the final longitudinal penetration is larger.
+		car.yaw = 0.
+		first.x = car.x+1.55
+		first.d = car.distance+2.
+		car.traffic.resolve_contact(first,car,0.,0.,Vector2(1.55,5.5))
+		check(car.x==Road.CENTER and car.speed==0. and first.d-car.distance>4.5,"swept bumper "+id)
+		car.x = Road.LIMIT
+		first.x = car.x-1.6
+		first.d = car.distance
+		car.lateral = -2.
+		car.traffic.resolve_contact(first,car)
+		check(car.x==Road.LIMIT and car.x-first.x>(car.width+1.91)*.5 and car.lateral>0.,"edge contact "+id)
 	print("Driving checks failed: ", failures)
 	quit(failures)

@@ -32,10 +32,11 @@ func _ready():
 	car.add_child(instruments)
 	motion.traffic.interior = instruments.shell_mesh
 	car.add_child(camera)
-	camera.near = 0.035
+	camera.near = 0.08
 	camera.far = 1850
 	camera.current = true
 	mirrors.setup(car)
+	garage.probe.cull_mask = 1
 	change_mode()
 
 func configure():
@@ -114,7 +115,8 @@ func _physics_process(dt):
 	elif panel.prefs[2] == 2:
 		tilt -= Input.get_gyroscope().z*dt
 		tilt = lerpf(tilt,Input.get_gravity().x/9.81,dt*4.)
-		target += tilt*2.7
+		# Ignore small sensor offsets while the tablet is held level.
+		target += signf(tilt)*maxf(0.,absf(tilt)-.025)*2.7
 	steering = move_toward(steering,clampf(target,-1,1),dt*3.5)
 	motion.step(dt,gas,brake,steering,world)
 	world.update_world(motion.distance)
@@ -136,18 +138,26 @@ func _process(dt):
 		workshop.rig.drive(0,0,false,0,false)
 	motion.traffic.night = night
 	var inside: bool = panel.inside if panel.menu else mode==1
+	camera.h_offset = 0.
+	camera.near = .022 if inside else (.05 if mode==2 and not panel.menu else .08)
+	if workshop.rig: workshop.rig.set_cabin_view(inside)
 	if panel.menu and not inside:
 		orbit += minf(dt,.05)*.085
 		camera.fov = 38
-		camera.position = Vector3(sin(orbit)*zoom,1.43+.2*sin(orbit*2),cos(orbit)*zoom)
-		camera.look_at(Vector3(0,.63,0))
+		var scale_factor: float = motion.length/4.976
+		var radius := zoom*scale_factor
+		if panel.choosing_car:
+			radius = maxf(radius,8.35*scale_factor)
+			camera.h_offset = radius*tan(deg_to_rad(19.))*423./panel.size.y
+		camera.position = Vector3(sin(orbit)*radius,(1.43+.2*sin(orbit*2))*scale_factor,cos(orbit)*radius)
+		camera.look_at(Vector3(0,.63*scale_factor,0))
 	else:
 		if panel.prefs[4] == 3 and not panel.menu:
 			hour = fmod(hour+dt*.04,24.)
 			world.set_hour(hour)
 		camera.fov = 50+10*panel.prefs[5]
 		var view := 1 if inside else mode
-		if view==0 and not "look" in panel.fingers.values():
+		if not panel.menu and not "look" in panel.fingers.values():
 			glance *= exp(-dt*5.5)
 		var weight := 1.-exp(-dt*14.)
 		look.x = wrapf(lerp_angle(look.x,glance.x,weight),-PI,PI)
@@ -175,8 +185,13 @@ func chase_view():
 	var yaw := chase_yaw + look.x
 	var elevation := clampf(.288 - .026*rush - look.y,.148,.82)
 	var radius := 6.95 - .32*rush + 1.65*smoothstep(.27,.75,elevation)
+	radius += .65*(motion.length-4.976)
+	var viewport_size := get_viewport().get_visible_rect().size
+	var aspect := viewport_size.x/maxf(viewport_size.y,1.)
+	# Keep room for a broadside view on narrower tablets.
+	radius *= maxf(1.,1.4/maxf(aspect,1.))
 	var arm := Vector3(sin(yaw),0,cos(yaw))*radius*cos(elevation)
-	var focus := Vector3(0,.77,0)
+	var focus := Vector3(0,.77*motion.length/4.976,0)
 	var grade: float = world.height(motion.distance-arm.z)-world.height(motion.distance)
 	arm.y = radius*sin(elevation) + grade
 	# The camera is a child of the player. Apply the inverse once, including

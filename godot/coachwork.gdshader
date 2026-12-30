@@ -27,9 +27,9 @@ void fragment() {
 	float grain = weight*(fract((h.x+h.y)*h.z)-.5);
 	ALBEDO = color*(1.0+.11*grain)*mix(vec3(1.),vec3(.64,.74,.85),rim*rim);
 	METALLIC = .44;
-	ROUGHNESS = .35+.075*grain;
-	CLEARCOAT = .44;
-	CLEARCOAT_ROUGHNESS = .36;
+	ROUGHNESS = .29+.075*grain;
+	CLEARCOAT = .68;
+	CLEARCOAT_ROUGHNESS = .18;
 	NORMAL_MAP = texture(finish_normal,UV).rgb;
 	NORMAL_MAP_DEPTH = relief;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
