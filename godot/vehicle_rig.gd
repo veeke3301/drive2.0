@@ -1,6 +1,7 @@
 extends Node3D
 # Bind only the four verified GLBs. Mesh order and pivots are specific to their hashes.
 var profile: Dictionary
+var faces := [[],[],[]]
 var hubs := []
 var wheels := []
 var paints := []
@@ -26,11 +27,21 @@ func bind(model: Node3D, id: String):
 			var wheel := Node3D.new()
 			hub.add_child(wheel)
 			wheels.append(wheel)
+	var bounce := OmniLight3D.new()
+	bounce.position = Vector3(0,profile.eye.y+.04,profile.eye.z-.08)
+	bounce.light_color = Color("e6eeff")
+	bounce.light_specular = .06
+	bounce.light_energy = .12
+	bounce.omni_range = 1.16
+	add_child(bounce)
 	var leather := ShaderMaterial.new()
 	var nodes := model.find_children("*","MeshInstance3D",true,false)
 	for i in nodes.size():
 		var part: MeshInstance3D = nodes[i]
 		var mat = part.mesh.surface_get_material(0)
+		detail(mat,id,i)
+		if i in {"f90":[33],"cs":[11,60],"e36":[74,107],"clk":[31]}[id]:
+			capture_face(part,id=="cs",i==11)
 		if id=="f90" and i==95:
 			# Stray sub-millimetre gauge strip extending 8.3 m behind the origin.
 			part.hide()
@@ -46,8 +57,15 @@ func bind(model: Node3D, id: String):
 			part.material_override = mat.duplicate()
 			tails.append(part.material_override)
 		elif i in profile.get("paint",[]) or (id=="e36" and mat.resource_name=="car_paint"):
-			part.material_override = mat.duplicate()
-			paints.append([part.material_override,mat.albedo_color])
+			var paint := ShaderMaterial.new()
+			paint.shader = preload("coachwork.gdshader")
+			paint.set_shader_parameter("graphite_atlas",id=="f90")
+			if mat.albedo_texture: paint.set_shader_parameter("finish_map",mat.albedo_texture)
+			if mat.normal_texture:
+				paint.set_shader_parameter("finish_normal",mat.normal_texture)
+				paint.set_shader_parameter("relief",mat.normal_scale)
+			part.material_override = paint
+			paints.append([paint,mat.albedo_color])
 		if id=="e36" and mat.resource_name=="LeatherGrainPBR" and mat.roughness_texture and mat.albedo_texture:
 			if not leather.shader:
 				leather.shader = preload("e36_leather.gdshader")
@@ -88,6 +106,7 @@ func split_wheels(part: MeshInstance3D, fixed: bool, mixed: bool):
 		var pivot: Node3D = self if g==4 else (hubs[g] if fixed else wheels[g])
 		if groups[g].size()==indices.size():
 			part.reparent(pivot)
+			tread(part)
 			return
 		var sub := ArrayMesh.new()
 		arrays[Mesh.ARRAY_INDEX] = PackedInt32Array(groups[g])
@@ -97,12 +116,14 @@ func split_wheels(part: MeshInstance3D, fixed: bool, mixed: bool):
 		piece.mesh = sub
 		pivot.add_child(piece)
 		piece.global_transform = part.global_transform
+		tread(piece)
 	part.queue_free()
 	part.hide()
 
 func set_paint(color: Color, original: bool):
 	for entry in paints:
-		entry[0].albedo_color = entry[1] if original else Color(color,entry[1].a)
+		entry[0].set_shader_parameter("pigment",entry[1] if original else color)
+		entry[0].set_shader_parameter("factory",original)
 
 func drive(speed: float, angle: float, brake: bool, dt: float, dark: bool):
 	phase = fposmod(phase-speed*dt/profile.radius,TAU)
@@ -118,3 +139,80 @@ func drive(speed: float, angle: float, brake: bool, dt: float, dark: bool):
 			mat.emission_enabled = night or brake
 			mat.emission = Color(1,.018,.006)
 			mat.emission_energy_multiplier = 2.4 if brake else .45
+
+# Only runtime materials on this GLB instance are adjusted. Original maps remain bound.
+func detail(mat: StandardMaterial3D, id: String, i: int):
+	var key := mat.resource_name.to_lower()
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if key in ["ext_glass","windowrf1mtl","doordsidef0021mtl","doordsider0021mtl","glass","rearwindow","windshield","glass_broken.003"]:
+		mat.albedo_color = Color(.46,.55,.61,.16 if key!="windshield" else .09)
+		mat.roughness = .085
+		mat.metallic = 0.
+		mat.metallic_specular = .68
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	elif key in ["body.007","frontlight.005","headlight_cover","infraglass.005","infraglass2.005"]:
+		mat.metallic = .32 if key=="body.007" else .12
+		mat.roughness = .24 if key=="body.007" else .115
+		mat.clearcoat_enabled = true
+		mat.clearcoat = .78
+		mat.clearcoat_roughness = .14
+	elif key in ["ext_tyre","tire.005","tire_tread"] or key.begins_with("meshestires"):
+		mat.metallic = 0.
+		mat.roughness = .76
+		mat.metallic_specular = .28
+		if not mat.albedo_texture: mat.albedo_color = Color("252627")
+	elif key in ["rim.005","rims","m_rim_main_max","m_rim_main_max_0"] or key.begins_with("meshesrotor"):
+		mat.metallic = .82
+		mat.roughness = .25
+		if key.begins_with("meshesrotor"): mat.albedo_color = Color("8c8981")
+	elif key.begins_with("brake_disk") or key in ["disc.003","anistropic_rotors"]:
+		mat.metallic = .86
+		mat.roughness = .38
+	elif key.begins_with("int_leather") or key=="int_seat":
+		mat.metallic = 0.
+		mat.roughness = .57
+	elif id=="cs" and key.begins_with("miscdoorr"):
+		mat.albedo_color = Color("645f56")
+		mat.roughness = .30
+		mat.metallic = .72
+	elif id=="cs" and (key.begins_with("interior") or key.begins_with("seats") or key.begins_with("steeringwheel")):
+		if mat.albedo_color.v<.09: mat.albedo_color = Color("26272b")
+		mat.roughness = .6
+	elif (id=="f90" and i==128) or (id=="e36" and i==69):
+		mat.emission_enabled = true
+		mat.emission_texture = mat.albedo_texture
+		mat.emission = Color(.68,.81,1)
+		mat.emission_energy_multiplier = .6
+# Use the actual reflected surface outline, including curved edges. Keep the
+# original mesh for exterior views. No rectangular overlay on imported cars.
+func capture_face(part: MeshInstance3D, cs: bool, center: bool):
+	var a := part.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var to_car := global_transform.affine_inverse()*part.global_transform
+	for t in range(0,indices.size(),3):
+		var p := to_car*vertices[indices[t]]
+		var q := to_car*vertices[indices[t+1]]
+		var r := to_car*vertices[indices[t+2]]
+		var mid := (p+q+r)/3.
+		var side := 0 if absf(mid.x)<.5 else int(signf(mid.x))
+		if cs:
+			if center:
+				if absf(mid.x)>.132 or absf(mid.y-1.185)>.038 or absf(mid.z+.374)>.011: continue
+			else:
+				if absf(mid.x)<.869 or absf(mid.y-.993)>.066 or absf(mid.z+.531)>.053: continue
+				# Isolate the glass plane from the right housing in shared surface 60.
+				if absf(.34*absf(mid.x)-mid.z-.856)>.0027: continue
+				if absf((q-p).cross(r-p).normalized().z)<.9: continue
+		var face: Array = faces[side+1]
+		face.append_array([p,q,r])
+
+func tread(piece: MeshInstance3D):
+	var name_key = piece.mesh.surface_get_material(0).resource_name.to_lower()
+	if name_key!="tire_tread" and not name_key.begins_with("meshestires"): return
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("rubber.gdshader")
+	mat.set_shader_parameter("hub_space",piece.transform)
+	mat.set_shader_parameter("radius",profile.radius)
+	mat.set_shader_parameter("section",.119 if name_key=="tire_tread" else .139)
+	piece.material_override = mat

@@ -28,7 +28,7 @@ func light_tent() -> ImageTexture:
 		for x in 512:
 			var v := y/256.
 			var u := x/512.
-			var l := .035+.16*(1.-v)
+			var l := .115+.22*(1.-v)
 			if v>.095 and v<.24 and absf(fmod(u*4.,1.)-.5)<.29:
 				l = 6.5
 			elif v>.31 and v<.465 and absf(fmod(u*6.,1.)-.5)<.068:
@@ -42,6 +42,10 @@ func _ready():
 	var pano := PanoramaSkyMaterial.new()
 	pano.panorama = light_tent()
 	studio.sky.sky_material = pano
+	studio.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	studio.ambient_light_color = Color("c4d2e5")
+	studio.ambient_light_energy = .64
+	studio.ambient_light_sky_contribution = 0.
 	studio.tonemap_mode = Environment.TONE_MAPPER_ACES
 	studio.glow_enabled = true
 	studio.glow_intensity = .16
@@ -78,13 +82,25 @@ func _ready():
 		var light := OmniLight3D.new()
 		light.position = Vector3(s*3.,4.2,s*2.6)
 		light.light_color = Color("fff0da") if s>0 else Color("deebff")
-		light.light_energy = 4.
+		light.light_energy = 5.
+		light.light_specular = .18
 		light.omni_range = 12.
 		light.shadow_enabled = s>0
 		add_child(light)
+	# Low strip lights define the shoulder and rims below the ceiling panels.
+	for side in [-1,1]:
+		var strip := OmniLight3D.new()
+		strip.position = Vector3(3.35*side,1.65,-2.8*side)
+		strip.light_size = 1.25
+		strip.light_energy = 1.35
+		strip.light_specular = .095
+		strip.omni_range = 6.
+		strip.light_color = Color("edf3ff")
+		add_child(strip)
 	probe.size = Vector3(21,12,21)
 	probe.position.y = 1.65
 	probe.interior = false
+	probe.intensity = .55
 	probe.box_projection = true
 	probe.max_distance = 23.
 	add_child(probe)

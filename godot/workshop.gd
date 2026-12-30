@@ -105,7 +105,7 @@ func install(id: String, model):
 		rig.bind(model,id)
 	game.motion.set_profile(id)
 	game.sound.cylinders = 4 if id=="e36" else 8
-	game.mirrors.configure(spec)
+	game.mirrors.configure(spec,rig)
 	game.change_mode()
 	game.panel.queue_redraw()
 

@@ -30,12 +30,20 @@ func run():
 		shop.select(id)
 		while shop.busy: await process_frame
 		check(shop.selected==id,"load "+id)
+		print(id, " mirror sizes ",game.mirrors.sizes)
+		for size in game.mirrors.sizes: check(size.x>.10 and size.x<.3 and size.y>.035 and size.y<.14,"mirror "+id)
 		if shop.selected!=id: continue
 		for wheel in shop.rig.wheels:
 			check(wheel.get_child_count()>0,"empty wheel "+id)
 		game.orbit = 2.45
 		game._process(.02)
 		await shot(id+"garage")
+		game.panel.hide()
+		game.camera.position = Vector3(-2.28,.65,-2.62)
+		game.camera.look_at(Vector3(-.84,.5,-1.62))
+		game.camera.fov = 32
+		await shot(id+"wheel")
+		game.panel.show()
 		game.panel.menu = false
 		game.mode = 0
 		game.change_mode()
@@ -50,6 +58,9 @@ func run():
 		game.switch_camera()
 		game._process(.02)
 		await shot(id+"driver")
+		for i in 3:
+			check(game.mirrors.surfaces[i].visible and game.mirrors.surfaces[i].mesh is ArrayMesh,"glass "+id)
+			check(game.mirrors.cameras[i].global_basis.is_finite(),"reflection "+id)
 		game.switch_camera()
 		game._process(.02)
 		await shot(id+"hood")
