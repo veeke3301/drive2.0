@@ -1,0 +1,31 @@
+name: Check published DRIVE HTML
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/check-drive-page.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          persist-credentials: false
+      - name: Fetch the public page and compare every byte
+        shell: bash
+        run: |
+          set -eu
+          url='https://veeke3301.github.io/drive2.0/'
+          for delay in 0 10 20 30; do
+            sleep "$delay"
+            if curl -fsSL --max-time 25 -w 'HTTP %{http_code} received %{size_download} bytes\n' "$url" -o "$RUNNER_TEMP/drive.html" &&
+               cmp index.html "$RUNNER_TEMP/drive.html"; then
+              sha256sum index.html "$RUNNER_TEMP/drive.html"
+              exit 0
+            fi
+          done
+          exit 1
