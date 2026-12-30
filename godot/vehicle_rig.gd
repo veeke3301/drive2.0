@@ -144,6 +144,12 @@ func drive(speed: float, angle: float, brake: bool, dt: float, dark: bool):
 func detail(mat: StandardMaterial3D, id: String, i: int):
 	var key := mat.resource_name.to_lower()
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if id=="clk" and key=="merrbokgor.005":
+		# The window sponsor decal sheet is marked opaque in the source GLB.
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color.a = .15
+		mat.metallic = 0.
+		mat.roughness = .12
 	if key in ["ext_glass","windowrf1mtl","doordsidef0021mtl","doordsider0021mtl","glass","rearwindow","windshield","glass_broken.003"]:
 		mat.albedo_color = Color(.46,.55,.61,.16 if key!="windshield" else .09)
 		mat.roughness = .085
