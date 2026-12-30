@@ -5,6 +5,7 @@ pkg=com.veeke3301.drive2
 mkdir -p device-results
 report() {
   adb logcat -d > device-results/logcat.txt
+  grep -Ei 'Godot|Fatal signal| ANR |com.veeke3301.drive2' device-results/logcat.txt | tail -24 | while read -r line; do echo "::notice::${line:0:270}"; done || true
   adb shell dumpsys meminfo "$pkg" > device-results/memory.txt
   grep -Ei 'SCRIPT ERROR|SHADER ERROR|Fatal signal|FATAL EXCEPTION|Godot Engine|Vulkan .*Device| E godot|[Ii]nitializ.*Vulkan|AndroidRuntime.*Error' device-results/logcat.txt | head -8 | while read -r line; do echo "::notice::$line"; done || true
   grep 'TOTAL PSS:' device-results/memory.txt | head -1 | while read -r line; do echo "::notice::$line"; done || true
@@ -14,12 +15,20 @@ echo "::notice::Android ABIs $(adb shell getprop ro.product.cpu.abilist)"
 adb shell wm size 540x960
 adb shell wm density 180
 adb install candidate/VEKTRA-*-arm64.apk || { echo "::error::Installation failed"; exit 1; }
-adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
+# Wait for the landscape configuration to settle before the Vulkan surface
+# is created. Launch only the installed game's resolved launcher activity.
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+sleep 5
+activity=$(adb shell cmd package resolve-activity --brief "$pkg" | tail -1 | tr -d '\r')
+[[ "$activity" == "$pkg/"* ]]
+adb shell am start -W -n "$activity"
 # First launch on SwiftShader compiles pipelines. Wait for the light
 # "На трассу" button, not just for the splash activity to be alive.
 menu_ready=false
 for i in {1..50}; do
   sleep 5
+  adb shell pidof "$pkg" >/dev/null || { echo "::error::Activity exited during boot"; exit 1; }
   adb exec-out screencap -p > device-results/menu.png
   if python3 -c 'from PIL import Image; im=Image.open("device-results/menu.png").convert("RGB"); print(im.size); assert im.width>im.height and min(im.getpixel((int(im.width*.058),int(im.height*.91))))>160'; then
     echo "::notice::Menu ready after approximately $((5*i)) seconds"
