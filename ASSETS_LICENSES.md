@@ -15,3 +15,31 @@
 ## Движок и архив
 
 [Godot Engine](https://godotengine.org/license/) — MIT, см. [уведомления о сторонних компонентах](https://github.com/godotengine/godot/blob/4.8-stable/COPYRIGHT.txt). Старый веб-проект сохраняет NOTICE.txt. Вложение Garage 0.7.0 хранится в legacy со встроенными уведомлениями отдельно от Android-экспорта.
+
+## Проверка альтернатив BMW в 0.8.3
+
+В APK остаётся ранее адаптированный кузов [mdobby26](https://sketchfab.com/3d-models/2020-bmw-m5-competition-6ef16e31bb474d53a4cbac6ec6c10a2f), CC BY 4.0. Нового автомобильного ресурса в этой версии нет. Салон по-прежнему отдельный и приближённый. Дополнительная проверка проведена по метаданным glTF, доступным репозиториям и их описаниям. Прямой доступ к каталогам Sketchfab, CGTrader, TurboSquid, BlenderKit и Free3D был ограничен сетевым шлюзом.
+
+| Кандидат | Почему не включён |
+| --- | --- |
+| [RES1N, M5 F90](https://sketchfab.com/3d-models/bmw-m5-f90-5478e978bd634337adc8e3dc413fbfa3) | Метка CC BY 4.0 сочетается с именами узлов и материалов сторонней игры, в частности BMW_M5CompetitionReward_2019InteriorA. Право на распространение оригинала не подтверждено. |
+| [OUTPISTON, 2018 M5](https://sketchfab.com/3d-models/2018-bmw-m5-f90-7e76fd2d8b6d4d29b3da2b87936f826d) и [Outlaw Games, 2018 M5](https://sketchfab.com/3d-models/2018-bmw-m5-30fa0c4408bc43be8c3a67c51fcc6184) | В метаданных CC BY-NC-SA 4.0 и CC BY-NC 4.0 соответственно. Происхождение геометрии, точная версия Competition и комплектность интерьера не подтверждены. |
+| [Blender-сцена chernyatin](https://github.com/chernyatin/bmw-m5-f90-blender) | Разрешение на распространение в игре не найдено. |
+| [M5 CS, Rem](https://github.com/pprv159-a11y/Rem) | Другой вариант M5. MIT относится к коду сайта, автор и лицензия самой модели не указаны. |
+
+Права на упомянутые альтернативы не предполагаются. В репозитории VEKTRA и APK эти модели отсутствуют. Исходные кадры Johnson Valley и запись экрана владельца не поставляются с игрой.
+
+## Поиск отдельного салона
+
+Поиск расширен на F90 до рестайлинга, LCI, обычную M5, M5 CS и отдельные узлы салона. Проверены доступные метаданные Sketchfab в файлах GLB и каталоги на GitHub. Шлюз вернул 403 при запросах страниц Sketchfab, CGTrader, BlenderKit, Printables и TurboSquid. Подтверждённых платных предложений с подходящими условиями нет. Цены на страницах маркетплейсов не проверены. Стоимость полученных для проверки открытых копий — 0 ₽. Новых моделей в APK нет.
+
+| Вариант | Доступность и лицензия | Проверка салона |
+| --- | --- | --- |
+| [BMW M5 CS, Nieve5677](https://sketchfab.com/3d-models/bmw-m5-cs-61dc0aaac13b44eca214642c5a866fde) | Копия на GitHub за 0 ₽. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) разрешает адаптацию и распространение с указанием авторства, изменений и лицензии. | [Примерили к кузову VEKTRA](docs/0.8.3/fit/README.md). Торпеда без приборов и управляющих элементов, изображения отсутствуют. |
+| [M5 F90 2018, OUTPISTON](https://sketchfab.com/3d-models/2018-bmw-m5-f90-7e76fd2d8b6d4d29b3da2b87936f826d) | Метаданные получены без оплаты. [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Допускается только некоммерческое использование. Производные материалы требуют совместимой лицензии на тех же условиях. | В проверенной версии узел INTERIOR содержит 2 238 треугольников, STEERING_WHEEL — 518. Происхождение и полнота деталей для вида из салона не подтверждены. |
+| [2018 BMW M5, Outlaw Games](https://sketchfab.com/3d-models/2018-bmw-m5-30fa0c4408bc43be8c3a67c51fcc6184) | Метаданные получены без оплаты. [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). | Есть отдельный руль. Имена узлов BMW_M5CSRewardRecycled дают основания перепроверить права на исходные детали. |
+| [M5 F90, RES1N](https://sketchfab.com/3d-models/bmw-m5-f90-5478e978bd634337adc8e3dc413fbfa3) и [F90, Casacade Models](https://sketchfab.com/3d-models/bmw-f90-m5-competiton-faa2f929aa4142559109b9f94da4e11d) | Копии без оплаты, обе помечены CC BY 4.0. | У двух версий по 130 сеток и 259 936 треугольников, совпадают специфичные имена материалов. Отделение салона не снимает вопрос об исходных правах. |
+| [M5 CS, fvrenbld](https://sketchfab.com/3d-models/8f74fb3420e24213aaeea33dc99450a3) | По [стороннему каталогу](https://github.com/G4G4N/knowyourcar/blob/be245f73e8ef585c3cf9badc51a2c55a4de7cd22/MODEL_SOURCES.md) CC Attribution. Цена, версия лицензии и скачивание напрямую не подтверждены. | В каталоге указано около 306 тыс. граней. Геометрия салона не проверена. |
+| [M5 The Carbon Storm, Echoo](https://sketchfab.com/3d-models/bmw-m5-the-carbon-storm-7e3b3c92754c4f93b6482297b81a2016) | [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/), цена не подтверждена. | Распространение переделанного интерьера по такой лицензии не допускается. |
+
+Нулевой бюджет сам по себе не доказывает некоммерческий характер проекта. Для любого донора требуется проверить полномочия автора. Данные об авторских правах на файлы не дают лицензии на товарные знаки BMW.
