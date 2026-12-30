@@ -79,6 +79,19 @@ func run():
 	first.d = car.distance
 	car.traffic.resolve_contact(first, car)
 	check(first.x - car.x >= 1.91, "side separation")
+	car.reset()
+	car.density = 1.
+	var samples := []
+	for frame in 660:
+		var start := Time.get_ticks_usec()
+		car.step(1./60.,1.,0.,.13*sin(frame*.018),self)
+		if frame >= 60:
+			samples.append(Time.get_ticks_usec()-start)
+		check(is_finite(car.distance) and is_finite(car.speed),"finite player state")
+	for driver in car.traffic.pool:
+		check(driver.body.transform.is_finite(),"finite traffic transform")
+	samples.sort()
+	print("motion CPU 36 cars, 600 steps p50/p95 us ",samples[300]," ",samples[570])
 	car.density = 0
 	car.step(1.0/60, 0, 0, 0, self)
 	for vehicle in car.traffic.pool:
