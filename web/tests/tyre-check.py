@@ -37,6 +37,21 @@ script="""window.checkTyres=()=>{
  check(deep>base && deep<=.07,"compression");
  for(let i=0;i<800;i++){c.meters+=6;field.press(c,1,i*6,7,wet,.4)}
  check(field.cells.size<=512 && !field.depth(1,1),"bounded");
+ // Long circular path over the same soil. Check recycling after saturation.
+ const circle=(n)=>{
+   for(let i=0;i<n*100;i++){
+     const a=i*Math.PI/50;
+     c.clock+=1/30;c.s=620+6*Math.sin(a);c.x=we(620)-6*Math.cos(a);
+     c.yaw=a;c.omega.fill(0);prints.update(c,480,1,.95);
+   }
+ };
+ prints.clear();circle(72);
+ const live=prints.pages.length,bytes=()=>prints.pages.reduce((sum,p)=>sum+
+   p.ink.array.byteLength+p.pos.array.byteLength+p.mesh.geometry.index.array.byteLength,0);
+ const peakBytes=bytes(),objects=scene.children.length;
+ circle(48);
+ check(live===72 && prints.pages.length===live && bytes()===peakBytes && scene.children.length===objects,"recycle");
+ check(prints.pages.every(p=>p.count<=PRINT_BATCH && p.ink.updateRanges.length<=1),"page bounds");
  jo(true,1,true,false,false);
  const snow=new Ja();snow.u=6;snow.omega.fill(6/Ws);
  for(let i=0;i<20;i++){snow.s=i*.42;snow.x=we(snow.s);prints.update(snow,0,.4,1)}
@@ -46,7 +61,14 @@ script="""window.checkTyres=()=>{
  const air=new Ja(),traces=new Yf(scene,true);air.u=12;air.skid=1;
  for(let i=0;i<8;i++){air.s=i;traces.update(.05,air,0,0,true)}
  check(!traces.prints && traces.used>0,"legacy airfield path");
- return {braking,gravel,snowCount,base,deep,cells:field.cells.size,airfieldLegacy:traces.used}
+ jo(false);
+ const washed=new Ja(),controls={};washed.reset(428);washed.x=we(428)+58;
+ washed.mudCoat=.55;washed.dirt=.44;
+ Ux(washed,controls,{});
+ check(controls.job?.id==='wash',"start wash");
+ for(let i=0;i<40;i++)bx(washed,controls,.125,{reset(){}});
+ check(washed.mudCoat===0 && washed.dirt===0 && !controls.job,"wash");
+ return {wash:true,live,peakBytes,braking,gravel,snowCount,base,deep,cells:field.cells.size,airfieldLegacy:traces.used}
 };"""
 html=(Path(sys.argv[1])/'index.html').read_text().replace('KC().catch(QS);',script)
 with sync_playwright() as pw:

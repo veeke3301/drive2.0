@@ -8,6 +8,7 @@ ap=argparse.ArgumentParser()
 ap.add_argument("html",type=Path)
 ap.add_argument("out",type=Path)
 ap.add_argument("routes",nargs="*",default=["stage","free","pass","winter","rally","airfield"])
+ap.add_argument("--rain",action="store_true",help="wet shoulder by day and night, mirrors and wet asphalt")
 ap.add_argument("--quality",type=int,default=3)
 ap.add_argument("--width",type=int,default=740)
 ap.add_argument("--height",type=int,default=370)
@@ -60,7 +61,9 @@ with sync_playwright() as p:
         clickUI('[data-pick="stage"]');clickUI('.goDrive');
         const q=qa,v=q.view,c=q.car,p=q.input.pad(false);
         window.testDrive=(station,wet,mode)=>{
+          if(q.rainTest)v.tracks.prints?.clear();
           c.reset(station);c.park=false;q.p.weather=wet?5:1;
+          if(q.rainTest){q.p.day=mode==='night'?3:1;q.controls.lights=mode==='night'?0:1;v.weather.time=5;}
           v.weather.mode=-1;
           const dt=1/120;
           Object.assign(p,{gas:.91,brake:0,steer:0,hand:false});
@@ -85,17 +88,31 @@ with sync_playwright() as p:
           const cam={walk:true,x:c.x-Math.sin(c.yaw)*6,s:c.s-Math.cos(c.yaw)*6,y:c.h+1.6,pitch:-.39,yaw:-c.yaw,fov:57};
           v.update(1/30,c,q.controls,p,'photo',false,cam,1);
           const close=capture();
-          return {photo,close,stats:{mode,start,s:c.s,velocity,segments,held,peak,skid,coat,cells:c.ruts?.cells.size||0,error:v.renderer.getContext().getError()}};
+          let mirror='',passes=[0,0];
+          if (mode==='mud' && q.rainTest) {
+            Object.assign(q.p,{chase:false,mirrorRate:120,sideMirrors:true,rearMirror:true});
+            v.lastMirror=-10;
+            for(const pg of ink.pages)pg.mesh.onBeforeRender=(renderer,scene,cam)=>{
+              if(cam===v.rear)passes[0]++;
+              if(cam===v.sideCam)passes[1]++;
+            };
+            render(); mirror=capture(); q.p.chase=true;
+            for(const pg of ink.pages)pg.mesh.onBeforeRender=()=>{};
+          }
+          return {photo,close,mirror,stats:{passes,mode,start,s:c.s,velocity,segments,held,peak,skid,coat,cells:c.ruts?.cells.size||0,error:v.renderer.getContext().getError()}};
         };
     }""")
-    for mode,station,wet in [('mud',540,1),('braking',48,0)]:
+    t.evaluate('flag=>{qa.rainTest=flag}',args.rain)
+    runs=[('mud',540,1),('night',540,1),('tar',48,1)] if args.rain else [('mud',540,1),('braking',48,0)]
+    for mode,station,wet in runs:
         result=t.evaluate('args=>testDrive(...args)',[station,wet,mode])
         d=result['stats']
         log(mode,d)
-        for shot in ['photo','close']:
+        for shot in ['photo','close','mirror']:
+            if not result[shot]:continue
             (args.out/(mode+'-'+shot+'.png')).write_bytes(base64.b64decode(result[shot]))
         if not (d['s']>station+5 and d['segments'] and d['segments']==d['held'] and not d['error']):log('error',mode)
-        if wet and not (0.02<d['peak']<=0.07 and d['coat']>0):log('error','contact')
+        if wet and mode!='tar' and not (0.02<d['peak']<=0.07 and d['coat']>0):log('error','contact')
         if not wet and d['peak']!=0:log('error','dry asphalt')
     browser.close()
 log('done',len(errors))

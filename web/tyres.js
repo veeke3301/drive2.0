@@ -100,22 +100,27 @@ function wheelCompression(car,w,x,s,side,height,dt,axle,offset){
 // widthwise relief is mesh geometry. Fade fine detail before it aliases.
 function tyreMaterial(){
   return new Fn({
-    uniforms:{ambientPrint:{value:1}},side:Vt,transparent:true,depthWrite:false,
+    uniforms:{ambientPrint:{value:1},printWet:{value:0}},side:Vt,transparent:true,depthWrite:false,
     polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
     vertexShader:`
       attribute vec4 stamp;
       varying vec4 tyre;
       varying float rangeFade;
+      varying float grazing;
       void main(){
         tyre=stamp;
         vec4 mv=modelViewMatrix*vec4(position,1.);
+        // World up in camera space also works for the rear and side cameras.
+        float facing=abs(dot(viewMatrix[1].xyz,mv.xyz))*inversesqrt(max(.001,dot(mv.xyz,mv.xyz)));
+        grazing=1.-smoothstep(.06,.68,facing);
         rangeFade=1.-smoothstep(180.,400.,-mv.z);
         gl_Position=projectionMatrix*mv;
       }`,
     fragmentShader:`
-      uniform float ambientPrint;
+      uniform float ambientPrint,printWet;
       varying vec4 tyre;
       varying float rangeFade;
+      varying float grazing;
       void main(){
         float x=tyre.x,y=tyre.y,a=abs(x);
         float snow=step(2.5,tyre.z);
@@ -129,19 +134,40 @@ function tyreMaterial(){
         float bars=smoothstep(.058,.125,tread);
         float ribs=smoothstep(.026,.075,abs(a-.335));
         float blocks=mix(.75,bars*ribs,detail);
-        float edge=a+grain*.115;
+        // Keep the dry tread and snow. Damp earth crumbles in patches along
+        // the wheel path, never in screen space or as a function of time.
+        float damp=printWet*(1.-snow);
+        float earth=damp*soft;
+        float clods=sin(y*11.+x*3.)*.57+sin(y*27.3-x*4.6)*.43;
+        clods*=1.-smoothstep(.04,.18,fwidth(y));
+        float edge=a+grain*.115+earth*(.078*clods+.088*grain);
         float band=1.-smoothstep(.62,.80,edge);
         float ridge=smoothstep(.60,.78,edge)*(1.-smoothstep(.81,1.,edge))*soft;
         vec3 base=mix(vec3(.053,.030,.013),vec3(.018,.009,.004),mud);
         base=mix(base,vec3(.005,.005,.006),road);
         base=mix(base,vec3(.17,.234,.315),snow);
         float light=mix(.42,1.,ambientPrint);
+        // No daylight floor on dark earth or asphalt. Local light, shadow
+        // and surface texture remain visible through the translucent print.
+        float daylight=smoothstep(.04,.75,ambientPrint);
+        light*=mix(daylight,1.,snow);
         vec3 rim=mix(vec3(.17,.105,.052),vec3(.83,.91,1.),snow);
         rim*=mix(.53,1.22,step(0.,x))*(1.+grain*.61);
         vec3 tint=mix(base*(.76+grain*.27),rim,ridge);
         float rubber=mix(.94,.68+.32*blocks,detail);
         float alpha=(band*mix(.56+.44*blocks,rubber,road)+.57*ridge)*tyre.w;
-        gl_FragColor=vec4(tint*light,alpha*rangeFade*(1.+grain*.23));
+        // Rain darkens packed dirt. Leave broken gaps over the raised lip
+        // for the underlying terrain instead of painting a bright outline.
+        float relief=smoothstep(.45,.71,edge)*(1.-smoothstep(.71,.96,edge));
+        float glint=grazing*smoothstep(.26,.86,clods+grain*.42)*(1.-blocks*.68);
+        vec3 pressed=vec3(.009,.006,.0035)*(.87+grain*.32+clods*.16);
+        pressed+=vec3(.008,.010,.012)*glint*band;
+        vec3 bank=vec3(.019,.013,.008)*(.78+clods*.33+grain*.32);
+        vec3 wetInk=mix(mix(pressed,bank,relief),base*.58,road);
+        float wetAlpha=(band*(.45+.45*blocks)+relief*(.23+.14*clods))*tyre.w;
+        alpha=mix(alpha,wetAlpha,earth);
+        vec3 color=mix(tint*light,wetInk*ambientPrint*daylight,damp);
+        gl_FragColor=vec4(color,alpha*rangeFade*(1.+grain*.23));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -233,6 +259,9 @@ class TyrePrints {
     if(this.reset!==car.resetId || this.clock>car.clock)this.last.fill(null);
     this.reset=car.resetId;this.clock=car.clock;
     this.material.uniforms.ambientPrint.value=R(light);
+    // Even drizzle darkens the loose rim. Use the same continuous wetness
+    // as the road, including its drying interval after rain.
+    this.material.uniforms.printWet.value=1-(1-R(wet*1.6))**4;
     const moved=this.origin!==origin;
     this.origin=origin;
     for(let i=this.pages.length-1;i>=0;i--){
