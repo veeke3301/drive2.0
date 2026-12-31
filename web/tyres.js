@@ -326,19 +326,49 @@ class TyrePrints {
 
 // World to body space keeps spatter attached to each model even when the
 // source GLB has a different up axis, scale or origin.
+const paintContact={value:new Float32Array(4)};
+const paintWear={value:new Float32Array(7)};
 const tyreSoilAmount={value:0},tyreBodyFrame={value:new at()},tyreEarth=new Le(0x705038);
 function splashPaint(material){
   const key=material.customProgramCacheKey(),prior=material.onBeforeCompile;
   material.customProgramCacheKey=()=>key+"-wheel-spray";
   material.onBeforeCompile=function(shader,renderer){
     prior.call(this,shader,renderer);
+    shader.uniforms.paintContact=paintContact;
+    shader.uniforms.paintWear=paintWear;
     shader.uniforms.tyreSoilAmount=tyreSoilAmount;
     shader.uniforms.tyreBodyFrame=tyreBodyFrame;
     shader.vertexShader="uniform mat4 tyreBodyFrame; varying vec3 mudPanel;\n"+shader.vertexShader
       .replace("#include <project_vertex>",`#include <project_vertex>
       mudPanel=(tyreBodyFrame*modelMatrix*vec4(transformed,1.)).xyz;`);
-    shader.fragmentShader="uniform float tyreSoilAmount; varying vec3 mudPanel;\n"+shader.fragmentShader
+    shader.fragmentShader="uniform float paintContact[4]; uniform float paintWear[7]; uniform float tyreSoilAmount; varying vec3 mudPanel;\n"+shader.fragmentShader
       .replace("#include <metalnessmap_fragment>",`#include <metalnessmap_fragment>
+      float pressDepth=0.;
+      if(paintWear[0]+paintWear[1]+paintWear[2]+paintWear[3]+paintWear[4]+paintWear[5]+paintWear[6]>.001){
+        float flank=smoothstep(-.4,.4,mudPanel.x);
+        float endPlate=smoothstep(.86,1.52,abs(mudPanel.z));
+        float rearPlate=step(0.,mudPanel.z);
+        float hit=mix(mix(paintWear[0],paintWear[1],flank),mix(paintWear[2],paintWear[3],flank),rearPlate);
+        hit=mix(mix(paintWear[4],paintWear[5],flank),hit,endPlate);
+        float dx=mudPanel.x-mix(paintContact[0],paintContact[1],rearPlate);
+        float dz=mudPanel.z-mix(paintContact[2],paintContact[3],flank);
+        float across=mix(dz,dx,endPlate);
+        float height=mudPanel.y-.566;
+        float bonnet=endPlate*smoothstep(.62,.85,mudPanel.y);
+        float trace=mix(height,abs(mudPanel.z)-1.527,bonnet);
+        float windowEdge=1.-smoothstep(.85,1.09,mudPanel.y);
+        float weight=hit*windowEdge*(1.-smoothstep(.12,.77,abs(across)));
+        // Asymmetric pinch lines change the reflected environment, not the paint colour.
+        float ridge=abs(trace-.168*across+.091*abs(across)-.024);
+        float valley=abs(trace+.23*across+.079);
+        float pinched=max(0.,1.-ridge*15.)-.48*max(0.,1.-valley*23.);
+        pressDepth=weight*(pinched*.012-.024*(1.-smoothstep(0.,.26,abs(trace))));
+        float edge=min(abs(trace-.016+.046*across),abs(trace+.023+.018*across));
+        float fleck=fract(52.982*fract(dot(floor(vec2(across*165.,trace*750.)),vec2(.0671,.00584))));
+        float scrape=(1.-smoothstep(.00045,.0023,edge))*smoothstep(.24,.91,weight)*smoothstep(.21,.82,fleck);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.205,.19),scrape*.54);
+        roughnessFactor=mix(roughnessFactor,.64,scrape);
+      }
       if(tyreSoilAmount>.001){
         vec2 face=vec2(mudPanel.z+mudPanel.x*.79,mudPanel.y);
         float arch=1.-smoothstep(.2,1.1,abs(abs(mudPanel.z)-1.37));
@@ -353,6 +383,12 @@ function splashPaint(material){
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.118,.071,.032)*(.64+.6*grit),dirt);
         roughnessFactor=mix(roughnessFactor,.81,dirt);
         metalnessFactor*=1.-dirt;
-      }`);
+      }`).replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+      vec3 pxDamage=dFdx(-vViewPosition),pyDamage=dFdy(-vViewPosition);
+      vec3 axDamage=cross(pyDamage,normal),ayDamage=cross(normal,pxDamage);
+      float denDamage=dot(axDamage,pxDamage);
+      vec3 dentGradient=axDamage*dFdx(pressDepth)+ayDamage*dFdy(pressDepth);
+      if(abs(denDamage)>1.e-10)normal=normalize(normal-sign(denDamage)*dentGradient/max(abs(denDamage),1.e-10));
+      `);
   };
 }

@@ -286,14 +286,10 @@ function desertTraffic(car,range,visit){
       const s=lead+k*gap+gap*.16*(An(id+5)*2-1)+dir*20*Math.sin(phase);
       if(Math.abs(s-car.s)>range)continue;
       const side=dir*(1.85+.08*Math.sin(s*.013+id)),yaw=ft(s)+(dir<0?Math.PI:0);
-      visit({active:true,s,x:we(s)+side,yaw,u:(cruise+3.48*Math.cos(phase))/Math.cos(ft(s)),
+      visit({active:true,id,s,x:we(s)+side,yaw,u:(cruise+3.48*Math.cos(phase))/Math.cos(ft(s)),
         h:desertY(s,side),kind:((k+dir)%3+3)%3,tint:Math.floor(An(id+3)*8),dir});
     }
   }
-}
-function desertPhysics(car){
-  car.traffic.active=false;car.flow=null;
-  desertTraffic(car,6,other=>GT(car,other,0,0));
 }
 function desertVehicle(view,kind){
   const root=be(view.scene),parts=new Map(),paint=[],rubber=[];
@@ -319,22 +315,22 @@ function desertVehicle(view,kind){
   }
   function clone(src,parent){
     if(src.isLight||src.isSprite||src.layers.mask===4||src.driveReflector)return;
-    const dest=src.isMesh?new Wt(src.geometry,Array.isArray(src.material)?src.material.map(material):material(src.material)):new wn();
+    const dest=src.isMesh?new Wt(undented.get(src.geometry)||src.geometry,Array.isArray(src.material)?src.material.map(material):material(src.material)):new wn();
     parent.add(dest);parts.set(src,dest);
     dest.position.copy(src.position);dest.quaternion.copy(src.quaternion);dest.scale.copy(src.scale);
     dest.receiveShadow=true;dest.castShadow=src.castShadow;
     for(const child of src.children)clone(child,dest);
     return dest;
   }
+  let shell;
   if(kind===0){
-    clone(view.body.exterior,root);
+    shell=clone(view.body.exterior,root);
     for(const w of view.body.wheels){
       const axis=clone(w.joint,root);axis.rotation.y=w.d<0?Math.PI:0;axis.position.y=.319;
       rubber.push([parts.get(w.roll),-w.d]);
     }
   }else{
-    if(kind===1)clone(model.root,root);
-    else clone(model.shell,root);
+    shell=clone(kind===1?model.root:model.shell,root);
     for(const w of model.hubs){
       const joint=parts.get(w.joint)||clone(w.joint,root);
       joint.quaternion.identity();
@@ -344,7 +340,17 @@ function desertVehicle(view,kind){
     }
   }
   const shadow=Po(view.scene);
-  return {root,shadow,paint,rubber};
+  const lamp=(color,front)=>{
+    const mat=ot(color,{toneMapped:false});
+    const group=be(root),depth=[2.345,2.38,2.215][kind];
+    for(const d of [-1,1]){
+      const x=d*(color===0xff9a22?.756:.596),y=[.677,.69,.74][kind];
+      C(group,mat,x,front?y-.06:y,(front?-1:1)*(depth-.066),color===0xff9a22?.086:.193,.062,.105);
+    }
+    return group;
+  };
+  return {root,shell,joints:new Set(model?.hubs.map(w=>parts.get(w.joint))),shadow,paint,rubber,stop:lamp(0xff2112,false),head:lamp(0xfff6d5,true),
+    amber:lamp(0xff9a22,false),frontAmber:lamp(0xff9a22,true)};
 }
 const desertColors=[0xd4c9bd,0x243d56,0x9b2622,0x34615b,0x463648,0xc38932,0xc5cbd6,0x343338];
 function desertDrawCars(view,car,origin,active){
@@ -352,19 +358,29 @@ function desertDrawCars(view,car,origin,active){
   const pool=view.desertPool??=[[],[],[]];
   for(const row of pool)for(const obj of row)obj.root.visible=obj.shadow.visible=false;
   if(!desert||!active)return;
-  const used=[0,0,0];
-  desertTraffic(car,285,other=>{
+  const used=[0,0,0];view.dentCount=0;
+  drawFlow(car,other=>{
     const row=pool[other.kind],i=used[other.kind]++;
-    const {root,shadow,paint,rubber}=row[i]??=desertVehicle(view,other.kind);
+    const prev=row.findIndex((v,j)=>j>i&&v.id===other.id);
+    if(prev>i)[row[prev],row[i]]=[row[i],row[prev]];
+    const vehicle=row[i]??=desertVehicle(view,other.kind);
+    vehicle.id=other.id;
+    const {root,shadow,paint,rubber,stop,head,amber,frontAmber}=vehicle;
+    const near=Math.abs(other.s-car.s)<160;
+    stop.visible=near&&!!other.braking;
+    head.visible=near&&(view.weather.wet>.12||view.p.day>1||view.p.day===0);
+    amber.visible=frontAmber.visible=near&&!!other.hazard&&(car.clock%1.1<.52);
     root.visible=true;
     const {s,x,h,yaw,dir}=other;
     root.position.set(x,h+.013,origin-s);
     root.rotation.set(Math.atan((desertY(s+1,0)-desertY(s-1,0))*.5*dir),-yaw,0,'YXZ');
     for(const mat of paint)mat.color.set(desertColors[other.tint]);
+    trafficDamage(view,vehicle,other,Math.abs(s-car.s));
     for(const [hub,factor] of rubber)hub.rotation.x=factor*dir*s/.317;
     shadow.visible=true;Kg(shadow,other,origin);
     shadow.material.opacity*=R((285-Math.abs(s-car.s))/85);
   });
+  for(const row of pool)for(const obj of row)if(!obj.root.visible&&obj.dents)trafficDamage(view,obj,{},Infinity);
 }
 
 // Service area detailing. Keep the extra round metalwork and the small fittings

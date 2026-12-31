@@ -38,6 +38,9 @@ def relay(ws):
             packet=data['data']
             op=packet.get('op')
             counts[op]=counts.get(op,0)+1
+            if op=='world' and packet.get('road'):
+                assert len(packet['road'])%6==0 and len(packet['road'])<=240
+                counts['road']=counts.get('road',0)+1
             target.send(json.dumps({'from':role,'data':packet}))
     ws.on_message(forward)
     ws.send('{"open":true}')
@@ -105,7 +108,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Serve) as server,sync_playwright() as p
     a.wait_for_timeout(450)
     # Both cars have stopped. Keep software-rendered captures from timing out
     # the room while reading back the two canvases one at a time.
-    assert counts.get('world',0)>1
+    assert counts.get('world',0)>1 and counts.get('road',0)>1
+    print('Host traffic packets',counts['road'],flush=True)
     for tab in (a,b):
         tab.evaluate('()=>{const t=performance.now();performance.now=()=>t;qa.room.update();qa.car.clock=5}')
     for i,tab in enumerate((a,b)):

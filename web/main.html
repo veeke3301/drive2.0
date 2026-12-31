@@ -7079,7 +7079,7 @@ t=0 0\r
   }
   var hd = (n) => n.split(" "),
     d3 = hd(
-      "s x h plane yaw pitch roll rollAngle rollSpeed lift snowDepth u v w ax ay heave airborne shock rush steer steerRate rim lastRim unwind gear shiftId shiftTime clutchLead rpm throttle brake engagement tractionCut slip skid clock meters temp fuel damage dirt mudCoat shattered hitSide kick kickAt kickSide kickFront wetAudio impact hitStrength rough resetId running park bogged overturned strikeId",
+      "s x h plane yaw pitch roll rollAngle rollSpeed lift snowDepth u v w ax ay heave airborne shock rush steer steerRate rim lastRim unwind gear shiftId shiftTime clutchLead rpm throttle brake engagement tractionCut slip skid clock meters temp fuel damage dirt mudCoat shattered hitSide kick kickAt kickSide kickFront wetAudio impact hitStrength rough resetId running park bogged overturned strikeId brokenParts shards",
     ),
     p3 = hd(
       "lights fogLights cabin heater window opening wiper hazard flash wash smoking smokeTime throwTime finishing lastRide radio rainfall wipeTick thunder skyTime",
@@ -7088,7 +7088,7 @@ t=0 0\r
     g3 = hd(
       "boost speedFX chase manual gloves stageGloves fov head seat height horizon shake paint rims ride tint weather day traffic exhaust engine ambient rain assist nature tyres cabin impacts ui",
     ),
-    Qo = { sink:4, contact:4, omega: 4, spring: 4, rotation: 4, frontAngles: 2, bumper: 2, crush: 4, lightsOut: 2 },
+    Qo = { contacts:4, panels:7, sink:4, contact:4, omega: 4, spring: 4, rotation: 4, frontAngles: 2, bumper: 2, crush: 4, lightsOut: 2 },
     h3 = 2 + d3.length + p3.length + m3.length + g3.length + Object.values(Qo).reduce((n, e) => n + e, 0),
     fd = 240,
     u3 = (n) =>
@@ -7113,6 +7113,7 @@ t=0 0\r
       ((this.length = 0),
         (this.half = !1),
         (this.blocks = []),
+        (this.roadTape = []),
         (this.traffic = []),
         (this.events = new Map()),
         (this.seen = new Set()),
@@ -7143,6 +7144,8 @@ t=0 0\r
           ),
           (this.lastHit = e.audioSerial)),
         l || this.blocks.push(new Float64Array(h3 * fd)));
+      if(desert && o%3===0 && e.highway)
+        this.roadTape[o/3]={clock:e.clock,frame:new Int32Array(packFlow(e.highway,e.s))};
       let f = this.blocks.at(-1),
         c = l * h3;
       for (let h of d3) f[c++] = e[h] || 0;
@@ -7174,6 +7177,8 @@ t=0 0\r
         for (let a of g3) e.p[a] = i[s++];
         ((e.look[0] = i[s++]), (e.look[1] = i[s]), (e.car.audioHits = this.hits.get(t)));
         let r = this.traffic[t];
+        const road=this.roadTape[Math.floor(t/3)];
+        e.car.highway=road?unpackFlow(road.frame,e.car.clock-road.clock,e.car.highway):null;
         return (
           (e.car.traffic = r?.car || { active: !1 }),
           (e.car.flow = r?.flow),
@@ -10334,6 +10339,9 @@ If you want to offset all timestamps of a track such that the first one is zero,
       a.push({ id: n.audioSerial, at: l, kind: e, force: t, normal: r, side: R(i, -1, 1), broken: s }));
   }
   var M_ = {
+      detach:[["plate",.63,.88],["slats",.46,1.22,.065],["ring",.35,1.04,.22]],
+      splinter:[["glass",.82,1.11],["glass",.46,1.44,.084],["chips",.34,1.28,.2]],
+      scrape:[["steel",.35,.76],["chips",.55,1.23,.045]],
       post: [
         ["button", 0.42, 0.84],
         ["slats", 0.49, 1.43, 0.036],
@@ -10454,7 +10462,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
         (f > 0.18 && !n.broken && n.force < 5) ||
         s.push([a, o * t, l * i, f, n.side * 0.73]);
     }
-    r(["bump", 0.49 + 0.38 * e, 1.07 - 0.38 * e]);
+    if(!["scrape","splinter"].includes(n.kind))r(["bump", 0.49 + 0.38 * e, 1.07 - 0.38 * e]);
     for (let a of M_[n.kind] || M_.wall) r(a);
     return (
       n.kind === "tree" &&
@@ -10595,6 +10603,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
           this.passes.set(d, a + 1.65));
       };
       (h(e.traffic, -1), e.flow?.forEach(h));
+      if(desert)passingSound(e,s,r,this.passes,a);
     }
   };
   var Kc = {
@@ -36802,7 +36811,10 @@ void main() {
     }
   };
   /*HIGHWAY*/
+  /*DAMAGE*/
+  /*FLOW*/
   function ou(n) {
+    resetPanels(n);
     ((n.damage = 0),
       (n.crush = [0, 0, 0, 0]),
       (n.bumper = [!1, !1]),
@@ -36825,7 +36837,7 @@ void main() {
     ((n.lightsOut = n.crush.slice(0, 2).map((l) => l > 0.41)),
       (n.shattered = Math.max(n.shattered, R((o - 0.27) * 1.52))));
     for (let l = 0; l < 2; l++) Math.max(...n.crush.slice(l * 2, l * 2 + 2)) > 0.67 && (n.bumper[l] = !0);
-    if(!Bt)return rollImpulse(n,e,t,lateral,s);
+    if(!Bt){strikePanels(n,e,t,i);return rollImpulse(n,e,t,lateral,s)}
     s !== "post" &&
       s !== "sign" &&
       Math.abs(e) > 0.51 &&
@@ -37032,7 +37044,7 @@ void main() {
       }
   }
   function dT(n, e, t, i) {
-    if(desert)return desertPhysics(n);
+    if(desert)return desertPhysics(n,e);
     if (Ie) return _$(n, e, t);
     i?.enhanced ? g$(n, e, t) : (n.flow = null);
     let s = n.traffic;
@@ -41713,10 +41725,12 @@ a=extmap-allow-mixed`) !== -1
       u = n.s,
       d = n.u,
       p = n.v;
-    (rs(n, tn(e.x, e.s, e.yaw, 0.88, 2.34, "player")) &&
+    const touched=rs(n, tn(e.x, e.s, e.yaw, 0.88, 2.34, "player"));
+    (touched &&
       ((n.x = h + (n.x - h) * 0.5), (n.s = u + (n.s - u) * 0.5), (n.u = 0.5 * (d + n.u)), (n.v = 0.5 * (p + n.v))),
       (n.u += f),
       (n.v += c));
+    return touched;
   }
   var hr = () => performance.now() * 0.001,
     dw = (n, e, t) => ({ id: n, name: Oo(e), slot: t, samples: [], last: hr(), ready: !1 }),
@@ -41840,6 +41854,7 @@ a=extmap-allow-mixed`) !== -1
               (i.times[s.slot] = Math.round(1e3 * (this.time - i.go)));
           ([...this.players.keys()].every((s) => i.times[s] != null) || this.time > i.go + 240) && (i.done = !0);
         }
+        hostFlow(this);
         let t = [...this.players.values()].map(({ slot: i, name: s, frame: r, ready: a }) => ({
           slot: i,
           name: s,
@@ -41850,6 +41865,7 @@ a=extmap-allow-mixed`) !== -1
           i.slot &&
             this.send(i.id, {
               op: "world",
+              road: this.convoy && i.frame ? packFlow(this.convoy.cars,i.frame.s) : void 0,
               you: i.slot,
               t: this.time,
               echo: i.echo,
@@ -41929,6 +41945,9 @@ a=extmap-allow-mixed`) !== -1
         let t = TT(e.env);
         if (!t || (this.connected && !xT(this.stage, t))) return;
         (this.connected || (this.stage = t), this.winter && (this.crossings = OT(e.crossings, t.seed, e.t)));
+        if(t.map==="desert" && Array.isArray(e.road) && e.road.length<=240 && e.road.length%6===0 && e.road.every(Number.isSafeInteger)){
+          this.roadPacket=e.road;this.roadAt=e.t;
+        }
         let i = (this.lastPacket = hr());
         ((this.slot = e.you), Number.isFinite(e.echo) && (this.ping = R(Math.round((i - e.echo) * 1e3), 0, 2e3)));
         let s = e.t + Math.min(0.2, (this.ping || 0) * 5e-4) - i;
@@ -43204,6 +43223,7 @@ function usingR3(){return he || !!de?.volvex}
           this.reset(e));
       }
       reset(e = this.s) {
+        this.stream=this.highway=null;
         (this.overturned && this.fuel && (this.running = !0),
           (this.resetId = (this.resetId || 0) + 1),
           Lw(this),
@@ -43361,6 +43381,7 @@ function usingR3(){return he || !!de?.volvex}
         ((this.frontAngles[0] = Ex(this.steer, -Se)), (this.frontAngles[1] = Ex(this.steer, Se)));
       }
       step(e, t, i, s, r) {
+        flexPanels(this,e);
         const assisted=+i.weave===1 && !!weaveRoute();
         if(this.weaving!==assisted || this.previousStyle!==i.classicDrift){
           this.weaving=assisted;
@@ -43380,6 +43401,7 @@ function usingR3(){return he || !!de?.volvex}
           (Lw(this),
             (this.arc = null),
             cT(this, e),
+            desert && desertPhysics(this,e),
             (this.s += e * (this.u * Math.cos(this.yaw) - this.v * Math.sin(this.yaw))),
             (this.x += e * (this.u * Math.sin(this.yaw) + this.v * Math.cos(this.yaw))),
             (this.yaw += this.w * e),
@@ -46269,6 +46291,7 @@ function usingR3(){return he || !!de?.volvex}
       f = [],
       c = Po(n.scene);
     i.traverse((_) => {
+      if(_.isMesh)_.geometry=undented.get(_.geometry)||_.geometry;
       (_.isSprite && ((_.material = _.material.clone()), f.push(_)),
         _.isMesh &&
           (_.material === e.paint
@@ -49057,6 +49080,11 @@ function usingR3(){return he || !!de?.volvex}
         ((Te.position.z = usingR3() ? (F < 0 ? -In.front : -In.rear) : F < 0 ? -lw : -fw),
           (Te.position.x = E * (usingR3() ? (F < 0 ? In.frontTrack : In.rearTrack) : Cg)),
           (Te.position.y -= ee));
+      if(!Bt){
+        // Clear legacy bumper state if we arrived from the airfield.
+        if(r.dented){const clean={...j,bumper:[false,false],crush:[0,0,0,0]};u(clean,0,true);m5(a,clean);r.dented=null}
+        return;
+      }
       u(j, G, usingR3());
       let re = j.crush.join(",");
       r.dented !== re && ((r.dented || j.damage > 0) && m5(a, j), (r.dented = re));
@@ -56217,6 +56245,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         this.room?.connected && !this.friends && (this.friends = new a1(this)),
         this.friends?.update(this.room, t, v, e, f.view),
         this.convoy?.(t, f, !_ && !desert, v));
+      updatePanels(this,t,v);impactFX(this,t,v);
       desertDrawCars(this,t,v,!_);
       let y = t.traffic;
       if (
@@ -56388,7 +56417,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         this.cp.shade(P, N, x, b),
         c.updateMatrixWorld());
       tyreSoilAmount.value=Bt?0:t.mudCoat||0;
-      if(tyreSoilAmount.value>0)tyreBodyFrame.value.copy(h.matrixWorld).invert();
+      if(tyreSoilAmount.value>0||paintWear.value.some(v=>v>0))tyreBodyFrame.value.copy(h.matrixWorld).invert();
       if(!Bt)this.tracks.update(e,t,v,g.wet,!_,Math.max(this.plan.level,3-Math.round((f.particles??100)*.03)),O);
       let Te = (f.speedFX && t.rush) || 0;
       if ((m || (this.chaseCar = null), b)) {
