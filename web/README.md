@@ -1,4 +1,4 @@
-# DRIVE 2.0 · HTML 0.7.7a LIVE
+# DRIVE 2.0 · HTML 0.7.7b LIVE
 
 Продолжение приложенного Drive74.html. Эта ветка разработки независима от APK и старых файлов в legacy. Одиночная игра, графика, звук и машины встроены в один HTML. Для статистики и сетевой игры нужен интернет либо совместимый локальный сервер для режима Wi-Fi.
 
@@ -7,7 +7,7 @@
 Из корня репозитория запустите в Python 3.9 или новее
 
 ```sh
-python3 web/build.py Drive77a.html --site site
+python3 web/build.py Drive77b.html --site site
 ```
 
 Сторонние модули для сборки не нужны. Откройте готовый файл в актуальном Chrome. Нужны WebGL 2 и DecompressionStream. Ограничение 40 МиБ проверяется только для автономного файла. Можно указать только --site site или только имя HTML.
@@ -32,12 +32,12 @@ python3 web/build.py Drive77a.html --site site
 
 ```sh
 python3 web/tests/site.py site web-frames
-python3 web/tests/ride.py Drive77a.html frames
-python3 web/tests/presets.py Drive77a.html
-python3 web/tests/bench.py Drive77a.html bench --quality 6
+python3 web/tests/ride.py Drive77b.html frames
+python3 web/tests/presets.py Drive77b.html
+python3 web/tests/bench.py Drive77b.html bench --quality 6
 cd web/tests
-python3 drive.py max ../../Drive77a.html
-python3 extreme.py plus ../../Drive77a.html stage free winter pass
+python3 drive.py max ../../Drive77b.html
+python3 extreme.py plus ../../Drive77b.html stage free winter pass
 ```
 
 bench.py проверяет сохранение настроек и проходы рендера в салоне Subaru, снимает кадры и измеряет затраты на геометрию. Проверка планировщика использует виртуальные 144 кадра за секунду. Время с синхронным чтением из WebGL на SwiftShader не характеризует производительность Astra.
@@ -50,4 +50,12 @@ ride.py запускает игру с отключённой сетью чер�
 
 Авторство и лицензии исходных моделей и медиа перечислены в шаблоне credits внутри main.html. Атрибуцию сохранять. Для модели Subaru от VuckyZ указана CC BY-NC-SA 4.0. Происхождение из DiRT 2 требует отдельной проверки прав перед дальнейшим распространением. Соответствующие ограничения сохраняются для адаптации этой модели.
 
-Для проверки двух вкладок с тестовым ретранслятором Wi-Fi запустите в web/tests команду `python3 lan_test.py ../../Drive77a.html`. Нужен Playwright с route_web_socket. Внешний сервер PeerJS в этом тесте не участвует.
+Для проверки двух вкладок с тестовым ретранслятором Wi-Fi запустите в web/tests команду `python3 lan_test.py ../../Drive77b.html`. Нужен Playwright с route_web_socket. Внешний сервер PeerJS в этом тесте не участвует.
+
+### Проверка 0.7.7b
+
+`node web/tests/active-parts.cjs` проверяет остановку упавшего фонаря и выбор ближайших фонарей, включая одинаковые расстояния и поломки. Для сравнения кадров с 0.7.7a используйте одинаковые размеры, профиль, порядок карт и версию браузера.
+
+```sh
+python3 web/tests/ride.py Drive77b.html frames stage free winter pass rally --width 540 --height 270
+```
