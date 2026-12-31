@@ -315,6 +315,40 @@
  #ui .modal.optionBg .options .presets{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:2px}
  #ui .modal.optionBg .options .presets button{min-height:34px;font-size:12px}
 }
+/* Export monitor. The preview is independent of the encoded resolution. */
+.rideModal:has(.rideMonitor){width:min(920px,94vw);padding:0;border:1px solid #ffffff26;background:#101721;color:#f5f8ff;box-shadow:0 22px 100px #0009;font-family:inherit}
+.rideMonitor{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(244px,1fr);align-items:center;font-variant-numeric:tabular-nums}
+.rideScreen{position:relative;display:grid;place-items:center;min-height:100%;background:#070b11;overflow:hidden}
+.rideScreen canvas{display:block;width:100%;height:auto;max-height:76dvh;object-fit:contain}
+.rideScreen time{display:flex;align-items:center;gap:7px;position:absolute;bottom:13px;left:15px;padding:5px 9px;background:#060d19db;border:1px solid #ffffff26;border-radius:7px;font:600 12px monospace;color:white}
+.rideScreen time:before{content:"";width:6px;height:6px;border-radius:50%;background:#61bcff}
+.rideScreen span{position:absolute;font-size:14px;color:#b8cde0}
+.rideInfo{padding:clamp(16px,2.4vw,27px);min-width:0}
+.rideInfo header{display:flex;align-items:center;gap:9px;color:#83c6ff;font-size:11px;letter-spacing:1.55px;font-weight:750;text-transform:uppercase}
+.rideInfo header:before{content:"";width:15px;height:13px;transform:skew(-20deg);background:repeating-linear-gradient(90deg,#50aafa 0 3px,transparent 3px 6px)}
+.rideModal .rideInfo h2{margin:11px 0 4px;font-size:clamp(17px,2.1vw,22px);line-height:1.12;letter-spacing:-.4px}
+.rideInfo .rideFormat,.rideInfo .rideCount{color:#a7bacd;font-size:12px}
+.rideInfo .rideFigures{display:flex;align-items:baseline;gap:8px;justify-content:space-between;margin:16px 0 7px}
+.rideInfo strong{font-size:clamp(26px,4vw,38px);letter-spacing:-1px;line-height:1;color:#f7fbff}
+.rideModal .rideInfo progress{display:block;appearance:none;border:0;height:6px;border-radius:6px;overflow:hidden;background:#2c3949;accent-color:#50aaff}
+.rideInfo progress::-webkit-progress-bar{background:#2c3949}
+.rideInfo progress::-webkit-progress-value{background:linear-gradient(90deg,#1479ed,#65c6ff);border-radius:6px}
+.rideModal .rideInfo p{margin:10px 0;color:#d4e5f7;font-size:13px}
+.rideModal .rideInfo small{margin:0 0 14px;font-size:11px;line-height:1.35;color:#a7bacd}
+.rideModal .rideInfo button.pill{width:100%;min-height:40px;font-size:14px;justify-content:center}
+@media(max-width:600px) and (orientation:portrait){
+ .rideModal:has(.rideMonitor){width:min(440px,93vw)}
+ .rideMonitor{grid-template-columns:1fr}
+ .rideScreen canvas{max-height:43dvh}
+ .rideInfo .rideFigures{margin-top:12px}
+}
+@media(orientation:landscape) and (max-height:410px){
+ .rideInfo{padding:13px 15px}
+ .rideInfo .rideFigures{margin-top:12px}
+ .rideModal .rideInfo h2{margin-top:7px}
+ .rideModal .rideInfo p{margin:7px 0}
+ .rideModal .rideInfo small{margin-bottom:10px}
+}
 </style>
 </head>
 <body>
@@ -7087,6 +7121,8 @@ t=0 0\r
       if (((this.half = !this.half), this.half)) return;
       this.length ||
         ((this.settings = { ...s }),
+        // Actual spawn can differ from the garage selection in rally and multiplayer.
+        (this.vehicle = { chaser: !!e.chaser, volvex: !!(he || e.volvex) }),
         (this.start = r.weather.time),
         (this.wet = r.weather.wet),
         (this.aspect = globalThis.innerWidth / globalThis.innerHeight || 16 / 9),
@@ -7124,7 +7160,7 @@ t=0 0\r
             (this.seen.add(h), this.events.has(o) || this.events.set(o, []), this.events.get(o).push([h, { ...u }]));
     }
     reader() {
-      let e = { car: {}, v: {}, input: {}, p: { ...this.settings }, look: [0, 0] };
+      let e = { car: { ...this.vehicle }, v: {}, input: {}, p: { ...this.settings, ...this.vehicle }, look: [0, 0] };
       for (let t in Qo) e.car[t] = Array(Qo[t]);
       return (t) => {
         let i = this.blocks[Math.floor(t / fd)],
@@ -37421,7 +37457,60 @@ void main() {
   }
   var hu = (n) => Object.assign(Object.create(Object.getPrototypeOf(n)), n),
     w$ = (n) => new Promise((e) => setTimeout(e, n));
-  async function vT(n, e, t, i, s) {
+  function rideMonitor(dialog, tape, size) {
+    const [width,height]=size;
+    const model=tape.vehicle.chaser?"Toyota Chaser":tape.vehicle.volvex?"Subaru Impreza WRX STI":"BMW E34";
+    dialog.innerHTML=`<section class="rideMonitor">
+      <div class="rideScreen">
+        <canvas aria-label="Предпросмотр видео"></canvas><span>Подготовка сцены…</span>
+        <time>00:00</time>
+      </div>
+      <div class="rideInfo">
+        <header>Экспорт заезда</header>
+        <h2>${model}</h2>
+        <div class="rideFormat">${width} × ${height} · 60 FPS · Ультра</div>
+        <div class="rideFigures"><strong>0%</strong><span class="rideCount">0 / ${tape.length} кадров</span></div>
+        <progress value="0" max="${tape.length}" aria-label="Экспорт заезда"></progress>
+        <p role="status">Подготовка видео…</p>
+        <small>Оставь вкладку открытой. При сворачивании экспорт приостановится.</small>
+        <button class="pill">Отменить сборку</button>
+      </div></section>`;
+    dialog.scrollTop=0;
+    const get=selector=>dialog.querySelector(selector);
+    const canvas=get("canvas"),stamp=get("time"),hint=get(".rideScreen span");
+    const scale=Math.min(1,640/Math.max(width,height));
+    canvas.width=Math.round(width*scale);
+    canvas.height=Math.round(height*scale);
+    let ctx=canvas.getContext("2d",{alpha:false}),last=-Infinity;
+    if(!ctx)hint.textContent="Предпросмотр недоступен";
+    const count=get(".rideCount"),percent=get("strong"),bar=get("progress"),status=get("p");
+    const start=performance.now();
+    return {
+      // Read the current frame before the encoder can yield and WebGL clears it.
+      preview(source,index){
+        const now=performance.now();
+        if(!ctx || (index+1<tape.length && now-last<150))return;
+        last=now;
+        try{
+          ctx.drawImage(source,0,0,canvas.width,canvas.height);
+          hint.hidden=true;
+          stamp.textContent=gc(index);
+        }catch{
+          ctx=null;
+          hint.textContent="Предпросмотр недоступен";
+        }
+      },
+      progress(done){
+        bar.value=done;
+        percent.textContent=Math.floor(100*done/tape.length)+"%";
+        count.textContent=done+" / "+tape.length+" кадров";
+        const seconds=(performance.now()-start)/1000*(tape.length-done)/done;
+        const label=done===tape.length?"Сохраняем видео…":done<5?"Оцениваем время…":"Осталось ≈ "+gc(Math.ceil(seconds)*60);
+        if(status.textContent!==label)status.textContent=label;
+      }
+    };
+  }
+  async function vT(n, e, t, i, s, preview) {
     let [r, a] = t,
       o = n.renderer.getContext();
     if (Math.max(r, a) > Math.min(o.getParameter(o.MAX_RENDERBUFFER_SIZE), o.getParameter(o.MAX_TEXTURE_SIZE)))
@@ -37487,6 +37576,7 @@ void main() {
           throw Error("Недостаточно видеопамяти для сборки.");
         if (!m && [o.OUT_OF_MEMORY, o.INVALID_FRAMEBUFFER_OPERATION].includes(o.getError()))
           throw Error("Видеочип не смог обработать кадр на ультра.");
+        preview(c.renderer.domElement,m);
         (await u.encode(c.renderer.domElement, m, b), s(m + 1));
       }
       let _ = await u.finish(e.length);
@@ -37623,13 +37713,8 @@ void main() {
             let l = Lv(o, this.p.movieFormat, e.aspect),
               f = '<div class="overline">' + l.join(" \xD7 ") + "\u3000 /\u3000 60 FPS\u3000 /\u3000 Ультра</div>",
               c = new AbortController();
-            (i(
-              f +
-                '<h2>Собираем заезд</h2><progress value="0" max="' +
-                e.length +
-                '"></progress><p role="status">Подготовка сцены\u2026</p><small>Оставь вкладку открытой. При сворачивании браузера сборка приостановится.</small><button class="pill">Отменить сборку</button>',
-            ),
-              (t.onclick = null));
+            const monitor=rideMonitor(t,e,l);
+            t.onclick=null;
             let h = () => {
               (c.abort(), (s("button").disabled = !0), (s("button").textContent = "Отменяем\u2026"));
             };
@@ -37637,35 +37722,18 @@ void main() {
               (g.preventDefault(), h());
             }),
               (s("button").onclick = h));
-            let u = s("progress"),
-              d = s("p"),
-              p;
+            let p;
             try {
               try {
                 p = await navigator.wakeLock?.request("screen");
               } catch {}
-              let g = performance.now(),
-                _ = g,
-                {
-                  blob: m,
-                  ext: b,
-                  hasAudio: v,
-                } = await vT(this.view, e, l, c.signal, (y) => {
-                  if (y === e.length || y === 1 || y % 10 === 0 || performance.now() - _ > 200) _ = performance.now();
-                  else return;
-                  u.value = y;
-                  let x = ((performance.now() - g) / 1e3 / y) * (e.length - y);
-                  d.textContent =
-                    y === e.length
-                      ? "Сохраняем видео\u2026"
-                      : Math.floor((y / e.length) * 100) +
-                        "%\u3000\xB7\u3000" +
-                        y +
-                        " / " +
-                        e.length +
-                        " кадров" +
-                        (y > 15 ? "\u3000\xB7\u3000\u2248 " + gc(Math.ceil(x) * 60) : "");
-                }),
+              let last=0,
+                {blob:m,ext:b,hasAudio:v}=await vT(this.view,e,l,c.signal,(done)=>{
+                  const now=performance.now();
+                  if(done!==1 && done!==e.length && now-last<150)return;
+                  last=now;
+                  monitor.progress(done);
+                },monitor.preview),
                 U = "Drive2-" + l.join("x") + "-60fps-" + Date.now() + "." + b,
                 M = this.url;
               ((this.url = URL.createObjectURL(m)),
