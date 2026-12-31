@@ -107,6 +107,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     startCar=capture('bay',0)
     assert startCar['x']==14 and abs(startCar['s'])<.01
     capture('station',0,photo=dict(walk=True,x=3,y=2.2,s=13,pitch=-.04,yaw=-2.37,fov=44))
+    capture('apron',0,photo=dict(walk=True,x=1.5,y=1.67,s=27,pitch=-.18,yaw=-2.46,fov=54))
+    capture('edge',125,photo=dict(walk=True,x=4.16,y=-2.43,s=128,pitch=-.23,yaw=.04,fov=57))
     capture('pump',0,photo=dict(walk=True,x=12.96,y=1.38,s=2.1,pitch=-.105,yaw=2.28,fov=54))
     capture('market',0,photo=dict(walk=True,x=15,y=1.63,s=10.4,pitch=.015,yaw=-2.32,fov=47))
     exitCar=capture('exit',None,383)

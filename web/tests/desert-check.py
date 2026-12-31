@@ -26,6 +26,17 @@ script="""window.checkRoad=()=>{
  c.reset(-14);c.x=17;c.yaw=0;c.u=11;c.damage=0;
  for(let i=0;i<60;i++)c.step(1/120,p,ve,0,world);
  check(c.hitKind==='wall'&&c.damage>0,'rear pump');
+ let maxStep=0;
+ for(const dir of [-1,1]){
+   c.reset(dir<0?14:-22);c.x=dir<0?8.2:1.75;c.yaw=dir*.69;c.u=11;
+   c.gear=2;c.omega.fill(11/Ws);c.damage=0;
+   for(let j=0;j<93;j++){
+     let h=c.h;c.step(1/120,p,ve,0,world);maxStep=Math.max(maxStep,Math.abs(c.h-h));
+     check(!c.airborne&&!c.damage&&c.rough<.01,'driveway '+[c.s,c.x,c.rough]);
+   }
+   check(dir<0?c.x<4:c.x>6,'merge '+c.x);
+ }
+ check(maxStep<.012,'step at road '+maxStep);
  const density=[],models=new Set(),colors=new Set();
  let min=1e6,max=0;
  for(let d=0;d<4;d++){
@@ -70,7 +81,7 @@ script="""window.checkRoad=()=>{
    }
  }
  check(gapTime!==undefined,'no passing gap');
- return {density,exits,min,max,colors:colors.size,trafficImpact,straight,speed,gapTime}
+ return {density,exits,min,max,colors:colors.size,trafficImpact,straight,speed,gapTime,maxStep}
 };"""
 html=(Path(sys.argv[1])/'index.html').read_text().replace('KC().catch(QS);',script)
 with sync_playwright() as pw:
