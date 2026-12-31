@@ -5,7 +5,7 @@ import json,sys
 script="""window.checkRoad=()=>{
  jo(true,0);desert=true;
  const check=(v,msg)=>{if(!v)throw Error(msg)};
- const hits=[],drifts=[],turns=[],world={tiles:new Map()};
+ const hits=[],drifts=[],turns=[],passes=[],world={tiles:new Map()};
  Object.assign(ve,{desertDensity:0,magic:false});
  const p=Ri.pad(false);
  Object.assign(p,{gas:0,brake:0,steer:0,hand:false});
@@ -43,6 +43,39 @@ script="""window.checkRoad=()=>{
        peak=Math.max(peak,Math.abs(c.w));
      }
      turns.push([model,u,c.x,c.yaw,c.w,peak,c.u]);
+   }
+   // Opposing lane centres are +/-1.85 m on the straight. Use only button
+   // inputs, including a real countersteer and time with neither button down.
+   for(const kmh of [150,180,200,220,250,275,300]){
+     for(const wet of [0,1])for(const gas of [0,1]){
+       const c=make();
+       Object.assign(c,{x:1.85,u:kmh/3.6,gear:5,park:false});
+       c.omega.fill(c.u/Ws);
+       const hold=wet?78:72;
+       const drive=(steer,ticks)=>{
+         for(let j=0;j<ticks;j++){
+           p.steer=steer;p.gas=gas;
+           c.step(1/120,p,ve,wet,world);
+           check(Math.abs(c.x)<3.05 && !c.damage,'left pavement '+[model,kmh,wet,gas,c.x]);
+         }
+       };
+       for(const direction of [-1,1]){
+         drive(direction,hold);drive(-direction,hold);drive(0,78);
+         const vx=c.u*Math.sin(c.yaw)+c.v*Math.cos(c.yaw);
+         const result=[model,kmh,wet,gas,direction,c.x,vx];
+         check(Math.abs(c.x-direction*1.85)<1 && Math.abs(vx)<.45,'unstable lane change '+result);
+         passes.push(result);
+       }
+     }
+     const tap=make();
+     Object.assign(tap,{x:1.85,u:kmh/3.6,gear:5,park:false});
+     tap.omega.fill(tap.u/Ws);
+     p.gas=0;
+     for(let j=0;j<72;j++){
+       p.steer=j<12?-1:0;
+       tap.step(1/120,p,ve,0,world);
+     }
+     check(tap.x>1.25 && tap.x<1.65,'100 ms tap '+[model,kmh,tap.x]);
    }
    const nose=make();nose.u=40;
    rs(nose,tn(0,202.4,0,9,.1,"wall"));
@@ -94,7 +127,7 @@ script="""window.checkRoad=()=>{
    return c.v;
  });
  check(aid[0]===4&&aid[1]<2,'slider');
- return {hits,turns,drifts,followGap:280-follower.s,peak,before,aid}
+ return {hits,turns,drifts,passes,followGap:280-follower.s,peak,before,aid}
 
 };"""
 html=(Path(sys.argv[1])/'index.html').read_text().replace('KC().catch(QS);',script)
@@ -107,6 +140,7 @@ with sync_playwright() as pw:
     page.goto('http://127.0.0.1:8137/test')
     data=page.evaluate('checkRoad()')
     print({k:data[k] for k in ['followGap','peak','before','aid']})
+    print('lane changes',len(data['passes']),'max residual m/s',max(abs(r[-1]) for r in data['passes']))
     print('min speed',min(row[3] for row in data['drifts']))
     assert all(row[3]>21 for row in data['drifts'])
     assert all(row['flip']==(row['name']=='hard') for row in data['hits'])

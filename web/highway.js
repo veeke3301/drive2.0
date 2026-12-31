@@ -13,14 +13,23 @@ function weaveMenu(ui,selection,field){
     ja("Настройки «Шашек»","weave",Object.entries(weaveSliders).map(([k,label])=>field(k,label,0,100)).join("")+
       '<p class="assistNote">При 0% подавления можно свободно уйти в занос. При 100% помощь максимальная. Ручник остаётся доступен.</p>');
 }
+// Blend in above 90 km/h. Keep parking and slow cornering on the original curve.
+function weaveHighSpeedWeight(speed){
+  const t=R((speed-25)/17);
+  return t*t*(3-2*t);
+}
+function weaveLimit(speed){
+  return A0/(1+speed*speed*.0088);
+}
 function weaveSteering(c,dt,input,p,speed,lock){
   // The range at full input follows a bicycle-model lateral acceleration envelope.
   const steer=R(input.steer,-1,1), sensitivity=p.weaveTurn*.01;
   const gain=.64+.68*sensitivity;
-  const limit=A0/(1+speed*speed*.0088);
+  const limit=weaveLimit(speed);
   const target=R(steer*(.72+.28*Math.abs(steer))*limit*gain,-A0,A0);
   const returning=steer*c.steer<=0||Math.abs(c.steer)>Math.abs(target);
-  const tau=returning?.15-.00112*p.weaveReturn:.112-.062*sensitivity;
+  const response=returning ? .15-.00112*p.weaveReturn : .112-.062*sensitivity;
+  const tau=response*(1-.24*weaveHighSpeedWeight(c.u));
   const old=c.steer;
   c.steer=Qs(old,target,dt,tau);
   if(!steer&&Math.abs(c.steer)<.00004)c.steer=0;
@@ -38,11 +47,20 @@ function weaveAssist(c,dt,input,p,base){
   const desired=R(c.u*Math.tan(c.steer)/base,-allowed,allowed);
   const across=Math.abs(c.v)/Math.max(4,c.u);
   const recover=slip*R((across-.012)/.10);
-  // Damping is time based, and cannot accelerate the car or steer it to a lane.
+  // At highway speeds, damping only excess yaw leaves the old turn carrying
+  // through a reversal. Track the filtered wheel command in both directions.
+  // Never aim at a lane or the road axis. Fade out when freely drifting.
+  const fast=weaveHighSpeedWeight(c.u)*(1-(1-slip)*R((across-.03)/.08));
   const error=c.w-desired;
-  const rate=hold*(Math.abs(input.steer)<.025?8:3.4)+recover*6;
+  const rate=hold*(Math.abs(input.steer)<.025?8:3.4)*(1-fast)+recover*6;
   if(error*c.w>0)c.w-=error*(1-Math.exp(-dt*contact*rate));
-  c.v*=Math.exp(-dt*contact*slip*(4+recover*10));
+  if(fast && hold && contact){
+    const command=c.steer/weaveLimit(c.u);
+    // A front tyre on sand or wet asphalt limits the requested turn rate.
+    const goal=R(command*1.04,-1.24,1.24)*allowed;
+    c.w=Qs(c.w,goal,dt,1/(contact*hold*fast*38));
+  }
+  c.v*=Math.exp(-dt*contact*slip*(4+recover*10+fast*12));
 }
 function rollImpulse(c,side,along,lateral,kind){
   if(c.rollSpeed||Math.abs(c.rollAngle)>.1||Math.abs(side)<.48||Math.abs(along)>1.95||
