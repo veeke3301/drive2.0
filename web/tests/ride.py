@@ -55,6 +55,18 @@ with sync_playwright() as p:
     }""",args.quality)
     log('boot',info)
     if info['online'] or info['level']!=args.quality or not info['recording']:log('error','boot checks')
+    # Count actual WebGL passes including shadow and mirror work. Do not
+    # estimate device FPS from virtual time or software rendering.
+    t.evaluate("""()=>{
+        const r=qa.view.renderer,gl=r.getContext();
+        r.info.autoReset=false;
+        const invalidate=gl.invalidateFramebuffer.bind(gl);
+        window.discards=[];
+        gl.invalidateFramebuffer=(target,attachments)=>{
+            discards.push([target,...attachments]);
+            return invalidate(target,attachments);
+        };
+    }""")
     for idx,route in enumerate(args.routes):
         log('start',route)
         result=t.evaluate("""([route,record])=>{
@@ -82,12 +94,14 @@ with sync_playwright() as p:
             let simTime=performance.now();
             function tick(shot){
                render=!!shot;
+               if(render){v.renderer.info.reset();discards.length=0}
                frameTest(simTime+=125);
                if(render){
                   const gl=v.renderer.getContext(),status=gl.getError();
                   if(status||gl.isContextLost())throw Error('GPU error '+status);
                   photos[shot]=v.renderer.domElement.toDataURL('image/png').split(',')[1];
-                  samples.push({shot,x:c.x,s:c.s,u:c.u,meters:c.meters,gear:c.gear,steer:c.rim,day:q.p.day,cam:q.p.chase?'chase':'cockpit'});
+                  const {render:stats,memory}=v.renderer.info;
+                  samples.push({shot,calls:stats.calls,triangles:stats.triangles,memory:{...memory},discards:[...discards],x:c.x,s:c.s,u:c.u,meters:c.meters,gear:c.gear,steer:c.rim,day:q.p.day,cam:q.p.chase?'chase':'cockpit'});
                }
             }
             try{

@@ -1,0 +1,90 @@
+{
+  "trees": {
+    "before": 22572,
+    "after": 16462,
+    "compared": 272928,
+    "submitted": 31673,
+    "whole": 69120,
+    "disposals": 24
+  },
+  "pixels_vs_077b": {
+    "cockpit": {
+      "size": [
+        984,
+        492
+      ],
+      "changed_pixels": 3,
+      "max_diff": 1
+    },
+    "day": {
+      "size": [
+        984,
+        492
+      ],
+      "changed_pixels": 0,
+      "max_diff": 0
+    },
+    "night": {
+      "size": [
+        984,
+        492
+      ],
+      "changed_pixels": 0,
+      "max_diff": 0
+    }
+  },
+  "estimated_geometry": [
+    {
+      "level": 5,
+      "chase": false,
+      "batches": 58,
+      "original": {
+        "triangles": 2365894,
+        "calls": 757
+      },
+      "filtered": {
+        "triangles": 2012932,
+        "calls": 743
+      }
+    },
+    {
+      "level": 5,
+      "chase": true,
+      "batches": 58,
+      "original": {
+        "triangles": 1717724,
+        "calls": 572
+      },
+      "filtered": {
+        "triangles": 1477042,
+        "calls": 562
+      }
+    },
+    {
+      "level": 6,
+      "chase": false,
+      "batches": 72,
+      "original": {
+        "triangles": 4053321,
+        "calls": 868
+      },
+      "filtered": {
+        "triangles": 3570631,
+        "calls": 852
+      }
+    },
+    {
+      "level": 6,
+      "chase": true,
+      "batches": 72,
+      "original": {
+        "triangles": 2470332,
+        "calls": 639
+      },
+      "filtered": {
+        "triangles": 2112270,
+        "calls": 628
+      }
+    }
+  ]
+}
