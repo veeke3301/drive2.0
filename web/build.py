@@ -117,9 +117,9 @@ if __name__ == '__main__':
     parser.add_argument('--site', type=Path, help='Output directory for GitHub Pages')
     args = parser.parse_args()
     doc = read('main.html')
-    for src in ('flora', 'surface', 'tyres'):
+    for src in ('flora', 'surface', 'tyres', 'desert'):
         doc = doc.replace('/*' + src.upper() + '*/', read(src + '.js'))
     if args.site:
         pages(doc, args.site)
     if args.output or not args.site:
-        offline(doc, args.output or Path('Drive78.html'))
+        offline(doc, args.output or Path('Drive79.html'))

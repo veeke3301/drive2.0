@@ -3,7 +3,7 @@
 driveSite = (() => {
   const packs = /*PACKS*/;
   const root = new URL('./',location.href);
-  const routes = ['stage','airfield','rally','winter','free','pass'];
+  const routes = ['stage','airfield','rally','winter','free','pass','desert'];
   const online = ['create','createLan','join'];
   const state = {ready:false, busy:false, gate, preview};
   let storage = null;
@@ -82,6 +82,11 @@ driveSite = (() => {
   function required(action){
     const need=[];
     if(!state.ready)need.push('world','sound');
+    if(action==='desert'||action==='join'||online.includes(action)&&document.querySelector('#roomMap')?.value==='desert'){
+      if(!qe.showSubaru)need.push('Subaru');
+      if(!qe.setChaser)need.push('Chaser');
+      if(action!=='join')return need;
+    }
     if(!qe.traffic && !['stage','airfield'].includes(action))need.push('traffic');
     if(!online.includes(action)){
       if(action==='stage'||ve.volvex){
