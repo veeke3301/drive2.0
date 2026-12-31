@@ -1,0 +1,452 @@
+[
+  [
+    38.0,
+    "warning",
+    "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+  ],
+  [
+    50.6,
+    "boot",
+    {
+      "online": false,
+      "level": 3,
+      "recording": true,
+      "mode": "home",
+      "maps": [
+        "stage",
+        "pass",
+        "winter",
+        "rally",
+        "free",
+        "airfield"
+      ],
+      "stats": "Статистика · Нет сети"
+    }
+  ],
+  [
+    50.8,
+    "start",
+    "stage"
+  ],
+  [
+    100.4,
+    "stage",
+    {
+      "before": [
+        0,
+        0,
+        0
+      ],
+      "samples": [
+        {
+          "shot": "cockpit",
+          "calls": 523,
+          "triangles": 625186,
+          "memory": {
+            "geometries": 251,
+            "textures": 90
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ]
+          ],
+          "x": -0.003478238028606637,
+          "s": 14.288963762442165,
+          "u": 14.90777312728132,
+          "meters": 14.288966765364796,
+          "gear": 1,
+          "steer": 0.02156105567894107,
+          "day": 1,
+          "cam": "cockpit"
+        },
+        {
+          "shot": "day",
+          "calls": 243,
+          "triangles": 358558,
+          "memory": {
+            "geometries": 279,
+            "textures": 91
+          },
+          "discards": [],
+          "x": 1.1162933573532674,
+          "s": 39.15564158813662,
+          "u": 21.119418505480528,
+          "meters": 39.190500342104656,
+          "gear": 3,
+          "steer": 0.317319908838531,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "night",
+          "calls": 223,
+          "triangles": 376364,
+          "memory": {
+            "geometries": 281,
+            "textures": 91
+          },
+          "discards": [],
+          "x": 0.7870794789936973,
+          "s": 59.08019528595899,
+          "u": 24.6682693730823,
+          "meters": 59.12488883955669,
+          "gear": 3,
+          "steer": 0.008283399745980734,
+          "day": 3,
+          "cam": "chase"
+        }
+      ],
+      "draws": 3,
+      "chaser": false,
+      "subaru": true,
+      "mode": "drive",
+      "recorded": 0,
+      "pause": "pause"
+    }
+  ],
+  [
+    100.4,
+    "start",
+    "rally"
+  ],
+  [
+    118.8,
+    "rally",
+    {
+      "before": [
+        0,
+        0,
+        0
+      ],
+      "samples": [
+        {
+          "shot": "start",
+          "calls": 285,
+          "triangles": 487238,
+          "memory": {
+            "geometries": 421,
+            "textures": 129
+          },
+          "discards": [],
+          "x": -0.0055147540431759266,
+          "s": 5.158233276005092,
+          "u": 5.469547329855374,
+          "meters": 5.158418686614178,
+          "gear": 1,
+          "steer": -0.02452911139664936,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "day",
+          "calls": 281,
+          "triangles": 487298,
+          "memory": {
+            "geometries": 422,
+            "textures": 129
+          },
+          "discards": [],
+          "x": -0.053513300361112764,
+          "s": 15.53665571934485,
+          "u": 9.49987814788999,
+          "meters": 15.53698328576564,
+          "gear": 1,
+          "steer": -0.00038161594027800045,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "night",
+          "calls": 278,
+          "triangles": 500502,
+          "memory": {
+            "geometries": 422,
+            "textures": 129
+          },
+          "discards": [],
+          "x": -0.11644744676475094,
+          "s": 24.92415366626781,
+          "u": 11.907898241824496,
+          "meters": 24.92469220238413,
+          "gear": 1,
+          "steer": -8.424207320349163e-05,
+          "day": 3,
+          "cam": "chase"
+        }
+      ],
+      "draws": 3,
+      "chaser": true,
+      "subaru": false,
+      "mode": "drive",
+      "recorded": 0,
+      "pause": "pause"
+    }
+  ],
+  [
+    118.8,
+    "start",
+    "winter"
+  ],
+  [
+    126.1,
+    "winter",
+    {
+      "before": [
+        0,
+        0,
+        0
+      ],
+      "samples": [
+        {
+          "shot": "start",
+          "calls": 271,
+          "triangles": 389932,
+          "memory": {
+            "geometries": 428,
+            "textures": 133
+          },
+          "discards": [],
+          "x": -0.004664445205132104,
+          "s": 4.559359582407556,
+          "u": 4.7994870424885745,
+          "meters": 4.5595880537656095,
+          "gear": 1,
+          "steer": 0.07884706097558505,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "day",
+          "calls": 269,
+          "triangles": 396474,
+          "memory": {
+            "geometries": 429,
+            "textures": 133
+          },
+          "discards": [],
+          "x": -0.08514293261275692,
+          "s": 13.529303418896047,
+          "u": 8.121659094613499,
+          "meters": 13.52993973876815,
+          "gear": 1,
+          "steer": -0.0010148128465025845,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "night",
+          "calls": 267,
+          "triangles": 396856,
+          "memory": {
+            "geometries": 429,
+            "textures": 133
+          },
+          "discards": [],
+          "x": -0.18980447840383172,
+          "s": 21.501499393343035,
+          "u": 10.043118697546124,
+          "meters": 21.502822891377235,
+          "gear": 1,
+          "steer": -0.0003525155384737267,
+          "day": 3,
+          "cam": "chase"
+        }
+      ],
+      "draws": 3,
+      "chaser": true,
+      "subaru": false,
+      "mode": "drive",
+      "recorded": 0,
+      "pause": "pause"
+    }
+  ],
+  [
+    126.1,
+    "start",
+    "pass"
+  ],
+  [
+    170.7,
+    "pass",
+    {
+      "before": [
+        -1537.85,
+        -1586,
+        0
+      ],
+      "samples": [
+        {
+          "shot": "cockpit",
+          "calls": 696,
+          "triangles": 1226388,
+          "memory": {
+            "geometries": 556,
+            "textures": 167
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ]
+          ],
+          "x": -1537.858787109534,
+          "s": -1579.8043838539322,
+          "u": 6.842987496146542,
+          "meters": 6.195656388415591,
+          "gear": 1,
+          "steer": -0.07653938163349143,
+          "day": 1,
+          "cam": "cockpit"
+        },
+        {
+          "shot": "day",
+          "calls": 246,
+          "triangles": 471540,
+          "memory": {
+            "geometries": 567,
+            "textures": 168
+          },
+          "discards": [],
+          "x": -1537.8326244211157,
+          "s": -1565.9399427062433,
+          "u": 13.386845269380732,
+          "meters": 20.06015536105092,
+          "gear": 1,
+          "steer": -3.029932789408426e-05,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "night",
+          "calls": 239,
+          "triangles": 375234,
+          "memory": {
+            "geometries": 568,
+            "textures": 168
+          },
+          "discards": [],
+          "x": -1537.7997566262459,
+          "s": -1553.9516485694119,
+          "u": 14.455182423206924,
+          "meters": 32.04849455393045,
+          "gear": 2,
+          "steer": -3.3760467574525503e-09,
+          "day": 3,
+          "cam": "chase"
+        }
+      ],
+      "draws": 3,
+      "chaser": false,
+      "subaru": false,
+      "mode": "drive",
+      "recorded": 0,
+      "pause": "pause"
+    }
+  ],
+  [
+    170.7,
+    "start",
+    "free"
+  ],
+  [
+    204.5,
+    "free",
+    {
+      "before": [
+        7.181807703013137,
+        0,
+        0
+      ],
+      "samples": [
+        {
+          "shot": "cockpit",
+          "calls": 686,
+          "triangles": 1327344,
+          "memory": {
+            "geometries": 562,
+            "textures": 169
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ]
+          ],
+          "x": 10.518228808156067,
+          "s": 5.595541610361487,
+          "u": 7.193514906846039,
+          "meters": 6.514892835838699,
+          "gear": 1,
+          "steer": -0.09659263175083413,
+          "day": 1,
+          "cam": "cockpit"
+        },
+        {
+          "shot": "day",
+          "calls": 570,
+          "triangles": 1027128,
+          "memory": {
+            "geometries": 562,
+            "textures": 169
+          },
+          "discards": [],
+          "x": 17.04688272115835,
+          "s": 17.63171309454502,
+          "u": 12.563398969592845,
+          "meters": 20.21501692282103,
+          "gear": 1,
+          "steer": -0.041381393805044596,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "night",
+          "calls": 589,
+          "triangles": 1124946,
+          "memory": {
+            "geometries": 563,
+            "textures": 169
+          },
+          "discards": [],
+          "x": 21.199745879959263,
+          "s": 29.19290584655405,
+          "u": 14.941819630831333,
+          "meters": 32.51417347730003,
+          "gear": 2,
+          "steer": -0.19789801621552133,
+          "day": 3,
+          "cam": "chase"
+        }
+      ],
+      "draws": 3,
+      "chaser": true,
+      "subaru": false,
+      "mode": "drive",
+      "recorded": 255,
+      "pause": "pause"
+    }
+  ],
+  [
+    205.8,
+    "done",
+    0
+  ]
+]
