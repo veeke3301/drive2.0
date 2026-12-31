@@ -1,0 +1,599 @@
+[
+  [
+    44.7,
+    "warning",
+    "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+  ],
+  [
+    51.0,
+    "boot",
+    {
+      "online": false,
+      "level": 5,
+      "recording": true,
+      "mode": "home",
+      "maps": [
+        "stage",
+        "pass",
+        "winter",
+        "rally",
+        "free",
+        "airfield"
+      ],
+      "stats": "Статистика · Нет сети"
+    }
+  ],
+  [
+    51.1,
+    "start",
+    "stage"
+  ],
+  [
+    148.8,
+    "stage",
+    {
+      "before": [
+        0,
+        0,
+        0
+      ],
+      "samples": [
+        {
+          "shot": "cockpit",
+          "calls": 837,
+          "triangles": 2176674,
+          "memory": {
+            "geometries": 290,
+            "textures": 96
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": -0.003478238028606637,
+          "s": 14.288963762442165,
+          "u": 14.90777312728132,
+          "meters": 14.288966765364796,
+          "gear": 1,
+          "steer": 0.02156105567894107,
+          "day": 1,
+          "cam": "cockpit"
+        },
+        {
+          "shot": "day",
+          "calls": 521,
+          "triangles": 1574424,
+          "memory": {
+            "geometries": 299,
+            "textures": 97
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": 1.1162933573532674,
+          "s": 39.15564158813662,
+          "u": 21.119418505480528,
+          "meters": 39.190500342104656,
+          "gear": 3,
+          "steer": 0.317319908838531,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "night",
+          "calls": 478,
+          "triangles": 1520384,
+          "memory": {
+            "geometries": 301,
+            "textures": 98
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": 0.7870794789936973,
+          "s": 59.08019528595899,
+          "u": 24.6682693730823,
+          "meters": 59.12488883955669,
+          "gear": 3,
+          "steer": 0.008283399745980734,
+          "day": 3,
+          "cam": "chase"
+        }
+      ],
+      "draws": 3,
+      "chaser": false,
+      "subaru": true,
+      "mode": "drive",
+      "recorded": 0,
+      "pause": "pause"
+    }
+  ],
+  [
+    148.9,
+    "start",
+    "winter"
+  ],
+  [
+    217.5,
+    "winter",
+    {
+      "before": [
+        0,
+        0,
+        0
+      ],
+      "samples": [
+        {
+          "shot": "start",
+          "calls": 549,
+          "triangles": 1139898,
+          "memory": {
+            "geometries": 456,
+            "textures": 142
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": -0.004664445205132104,
+          "s": 4.559359582407556,
+          "u": 4.7994870424885745,
+          "meters": 4.5595880537656095,
+          "gear": 1,
+          "steer": 0.07884706097558505,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "day",
+          "calls": 552,
+          "triangles": 1148210,
+          "memory": {
+            "geometries": 459,
+            "textures": 142
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": -0.08511267774812287,
+          "s": 13.531936238161784,
+          "u": 8.125645315142444,
+          "meters": 13.532572038408576,
+          "gear": 1,
+          "steer": -0.001007159788038224,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "night",
+          "calls": 550,
+          "triangles": 1135606,
+          "memory": {
+            "geometries": 459,
+            "textures": 142
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": -0.1896549528885941,
+          "s": 21.50872567538802,
+          "u": 10.049731920770116,
+          "meters": 21.510046691060364,
+          "gear": 1,
+          "steer": -0.0003488667212178404,
+          "day": 3,
+          "cam": "chase"
+        }
+      ],
+      "draws": 3,
+      "chaser": true,
+      "subaru": false,
+      "mode": "drive",
+      "recorded": 0,
+      "pause": "pause"
+    }
+  ],
+  [
+    217.5,
+    "start",
+    "rally"
+  ],
+  [
+    275.0,
+    "rally",
+    {
+      "before": [
+        0,
+        0,
+        0
+      ],
+      "samples": [
+        {
+          "shot": "start",
+          "calls": 593,
+          "triangles": 1788420,
+          "memory": {
+            "geometries": 464,
+            "textures": 144
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": -0.004355744229057603,
+          "s": 4.333713554995618,
+          "u": 4.545536282417479,
+          "meters": 4.333894137447622,
+          "gear": 1,
+          "steer": 0.07944294956824001,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "day",
+          "calls": 597,
+          "triangles": 1803398,
+          "memory": {
+            "geometries": 466,
+            "textures": 144
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": -0.06880659536336563,
+          "s": 13.377455697629777,
+          "u": 8.522935665433259,
+          "meters": 13.377885969685668,
+          "gear": 1,
+          "steer": -8.378419189141615e-05,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "night",
+          "calls": 594,
+          "triangles": 1840156,
+          "memory": {
+            "geometries": 466,
+            "textures": 144
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": -0.14235371331618596,
+          "s": 21.921154286872994,
+          "u": 10.942034848801088,
+          "meters": 21.921901113595567,
+          "gear": 1,
+          "steer": -1.495246340431738e-05,
+          "day": 3,
+          "cam": "chase"
+        }
+      ],
+      "draws": 3,
+      "chaser": true,
+      "subaru": false,
+      "mode": "drive",
+      "recorded": 0,
+      "pause": "pause"
+    }
+  ],
+  [
+    275.0,
+    "start",
+    "pass"
+  ],
+  [
+    329.3,
+    "pass",
+    {
+      "before": [
+        -1537.85,
+        -1586,
+        0
+      ],
+      "samples": [
+        {
+          "shot": "cockpit",
+          "calls": 1136,
+          "triangles": 2274544,
+          "memory": {
+            "geometries": 601,
+            "textures": 175
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": -1537.8603662187538,
+          "s": -1579.8044172047594,
+          "u": 6.842829672876056,
+          "meters": 6.19563795731084,
+          "gear": 1,
+          "steer": -0.09860901456541643,
+          "day": 1,
+          "cam": "cockpit"
+        },
+        {
+          "shot": "day",
+          "calls": 469,
+          "triangles": 872841,
+          "memory": {
+            "geometries": 606,
+            "textures": 175
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": -1537.8161762387533,
+          "s": -1565.9406770228059,
+          "u": 13.386444237946037,
+          "meters": 20.059494339682107,
+          "gear": 1,
+          "steer": -3.308258757509301e-05,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "night",
+          "calls": 465,
+          "triangles": 653093,
+          "memory": {
+            "geometries": 609,
+            "textures": 175
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": -1537.7663149289535,
+          "s": -1553.9527378762907,
+          "u": 14.454867766958488,
+          "meters": 32.04753717958106,
+          "gear": 2,
+          "steer": -3.6880407213135036e-09,
+          "day": 3,
+          "cam": "chase"
+        }
+      ],
+      "draws": 3,
+      "chaser": false,
+      "subaru": false,
+      "mode": "drive",
+      "recorded": 0,
+      "pause": "pause"
+    }
+  ],
+  [
+    329.4,
+    "start",
+    "free"
+  ],
+  [
+    424.2,
+    "free",
+    {
+      "before": [
+        7.181807703013137,
+        0,
+        0
+      ],
+      "samples": [
+        {
+          "shot": "cockpit",
+          "calls": 1097,
+          "triangles": 3612344,
+          "memory": {
+            "geometries": 604,
+            "textures": 175
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ],
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": 10.518228808156067,
+          "s": 5.595541610361487,
+          "u": 7.193514906846039,
+          "meters": 6.514892835838699,
+          "gear": 1,
+          "steer": -0.09659263175083413,
+          "day": 1,
+          "cam": "cockpit"
+        },
+        {
+          "shot": "day",
+          "calls": 1295,
+          "triangles": 3550442,
+          "memory": {
+            "geometries": 675,
+            "textures": 193
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": 17.04688272115835,
+          "s": 17.63171309454502,
+          "u": 12.563398969592845,
+          "meters": 20.21501692282103,
+          "gear": 1,
+          "steer": -0.041381393805044596,
+          "day": 1,
+          "cam": "chase"
+        },
+        {
+          "shot": "night",
+          "calls": 1320,
+          "triangles": 3673880,
+          "memory": {
+            "geometries": 679,
+            "textures": 194
+          },
+          "discards": [
+            [
+              36009,
+              36096
+            ],
+            [
+              36008,
+              36064,
+              36096
+            ]
+          ],
+          "x": 21.199745879959263,
+          "s": 29.19290584655405,
+          "u": 14.941819630831333,
+          "meters": 32.51417347730003,
+          "gear": 2,
+          "steer": -0.19789801621552133,
+          "day": 3,
+          "cam": "chase"
+        }
+      ],
+      "draws": 3,
+      "chaser": true,
+      "subaru": false,
+      "mode": "drive",
+      "recorded": 255,
+      "pause": "pause"
+    }
+  ],
+  [
+    425.7,
+    "done",
+    0
+  ]
+]
