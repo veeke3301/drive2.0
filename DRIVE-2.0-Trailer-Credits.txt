@@ -1,0 +1,38 @@
+DRIVE 2.0  /  ТРЕЙЛЕР  /  01:02
+
+Игра veeke3301 • HTML 0.7.8
+https://veeke3301.github.io/drive2.0/
+
+Постановочные заезды на картах DRIVE 2.0. Для ролика отдельно настроены движение машин, камеры и свет. Кадры прошли цветокоррекцию.
+
+МУЗЫКА И ЗВУК
+
+prodnosleep — Hear Me Now X HARDTEKK (по метаданным предоставленного MP3). Фрагмент трека смонтирован и сведён со звуками машин и окружения. В банке эффектов DRIVE 2.0 использованы звуки, созданные с OpenAI Sound.
+
+АВТОМОБИЛИ
+
+Toyota Chaser Tourer V (JZX100) — GT Cars: Hyperspeed
+https://sketchfab.com/3d-models/toyota-chaser-tourer-v-jzx100-d52227ff4f034942a86dfcefe44deeac
+В игре изменены масштаб и ориентация модели, оси колёс и руля, свет, материалы и окраска.
+
+1987 BMW E34 (LP) — KrStolorz (Krzysztof Stolorz)
+https://sketchfab.com/3d-models/1987-bmw-e34-lp-1baa016f2c814cd7ace8ea86a927fa4a
+Использована архивная версия AllenAI Objaverse 1.0 под CC BY. У текущей страницы модели другая лицензия. В игре переработаны геометрия, колёса, номера, материалы и освещение.
+https://huggingface.co/datasets/allenai/objaverse
+
+Лицензия обеих исходных моделей — CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+[Dirt 2] Subaru Impreza WRX STI Spec-C — VuckyZ
+https://sketchfab.com/3d-models/dirt-2-subaru-impreza-wrx-sti-spec-c-bde12bafb9a744a58d0973d76e4ab6cc
+В игре адаптированы колёса, свет, зеркала, материалы и салон. Для модели и её адаптации указана CC BY-NC-SA 4.0 — некоммерческое использование с указанием авторства и сохранением лицензии.
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+ОКРУЖЕНИЕ
+
+Текстуры и освещение — Poly Haven и TextureCan (CC0).
+Листва и кора — @dgreenheck/ez-tree 1.1.0, © 2024 Daniel Greenheck (MIT).
+Полные уведомления и источники ресурсов игры
+https://github.com/veeke3301/drive2.0/blob/934c08f400baf5480e4daec8d63202d66327e808/web/main.html#L58904
+
+Независимый фанатский проект. Товарные знаки принадлежат их владельцам. Права на публикацию музыки в составе видео и на исходные материалы Subaru из DiRT 2 требуют отдельного подтверждения.
