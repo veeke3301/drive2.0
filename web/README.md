@@ -1,4 +1,4 @@
-# DRIVE 2.0 · HTML 0.7.7c LIVE
+# DRIVE 2.0 · HTML 0.7.8
 
 Продолжение приложенного Drive74.html. Эта ветка разработки независима от APK и старых файлов в legacy. Одиночная игра, графика, звук и машины встроены в один HTML. Для статистики и сетевой игры нужен интернет либо совместимый локальный сервер для режима Wi-Fi.
 
@@ -7,13 +7,13 @@
 Из корня репозитория запустите в Python 3.9 или новее
 
 ```sh
-python3 web/build.py Drive77c.html --site site
+python3 web/build.py Drive78.html --site site
 ```
 
 Сторонние модули для сборки не нужны. Откройте готовый файл в актуальном Chrome. Нужны WebGL 2 и DecompressionStream. Ограничение 40 МиБ проверяется только для автономного файла. Можно указать только --site site или только имя HTML.
 
 * main.html содержит игровую логику, интерфейс, библиотеки, лицензии и ссылки на файлы из assets.
-* flora.js и surface.js подставляются при сборке. Изменения окружения процедурные, новых внешних загрузок нет.
+* flora.js, surface.js и tyres.js подставляются при сборке. Изменения окружения процедурные, новых внешних загрузок нет.
 * wrapper.html распаковывает клиент и две модели. В assets сохранены исходные медиафайлы.
 * Для публикации на Pages собрать в чистую папку site и перенести её содержимое в корень gh-pages. Нужны index.html, worker.js, packs/ и .nojekyll. После сборки Pages запустить Check published DRIVE HTML в Actions. Сохранить предыдущий коммит для отката.
 * stream.js подставляется только для сайта. В меню уже есть карточки и шрифты. Полный фон загружается по выбору. Карты процедурные, общие текстуры и базовая геометрия BMW входят в world. В первом заезде загружаются world, sound, выбранная дополнительная модель и при необходимости traffic. На Лесном рубеже и Аэродроме пакет traffic не нужен. Он содержит также неподвижные разбитые машины для других маршрутов.
@@ -32,12 +32,12 @@ python3 web/build.py Drive77c.html --site site
 
 ```sh
 python3 web/tests/site.py site web-frames
-python3 web/tests/ride.py Drive77c.html frames
-python3 web/tests/presets.py Drive77c.html
-python3 web/tests/bench.py Drive77c.html bench --quality 6
+python3 web/tests/ride.py Drive78.html frames
+python3 web/tests/presets.py Drive78.html
+python3 web/tests/bench.py Drive78.html bench --quality 6
 cd web/tests
-python3 drive.py max ../../Drive77c.html
-python3 extreme.py plus ../../Drive77c.html stage free winter pass
+python3 drive.py max ../../Drive78.html
+python3 extreme.py plus ../../Drive78.html stage free winter pass
 ```
 
 bench.py проверяет сохранение настроек и проходы рендера в салоне Subaru, снимает кадры и измеряет затраты на геометрию. Проверка планировщика использует виртуальные 144 кадра за секунду. Время с синхронным чтением из WebGL на SwiftShader не характеризует производительность Astra.
@@ -50,7 +50,17 @@ ride.py запускает игру с отключённой сетью чер�
 
 Авторство и лицензии исходных моделей и медиа перечислены в шаблоне credits внутри main.html. Атрибуцию сохранять. Для модели Subaru от VuckyZ указана CC BY-NC-SA 4.0. Происхождение из DiRT 2 требует отдельной проверки прав перед дальнейшим распространением. Соответствующие ограничения сохраняются для адаптации этой модели.
 
-Для проверки двух вкладок с тестовым ретранслятором Wi-Fi запустите в web/tests команду `python3 lan_test.py ../../Drive77c.html`. Нужен Playwright с route_web_socket. Внешний сервер PeerJS в этом тесте не участвует.
+Для проверки двух вкладок с тестовым ретранслятором Wi-Fi запустите в web/tests команду `python3 lan_test.py ../../Drive78.html`. Нужен Playwright с route_web_socket. Внешний сервер PeerJS в этом тесте не участвует.
+
+### Проверка 0.7.8
+
+```sh
+python3 web/tests/tyre-check.py site
+python3 web/tests/mud-ride.py Drive78.html mud --quality 3
+python3 web/tests/ride.py Drive78.html frames stage rally winter pass free --quality 3 --width 540 --height 270
+```
+
+Первый тест проверяет компоненты, второй использует 120 шагов физики и 30 обновлений следов в секунду с выборочным рендером. Третий выполняет короткие заезды с виртуальными часами. Файлы проверок старых версий оставлены для сравнения.
 
 ### Проверка 0.7.7c
 
