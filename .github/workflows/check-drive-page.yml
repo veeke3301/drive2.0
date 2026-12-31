@@ -20,12 +20,18 @@ jobs:
         run: |
           set -eu
           url='https://veeke3301.github.io/drive2.0/'
-          for delay in 0 10 20 30; do
-            sleep "$delay"
-            if curl -fsSL --max-time 25 -w 'HTTP %{http_code} received %{size_download} bytes\n' "$url" -o "$RUNNER_TEMP/drive.html" &&
-               cmp index.html "$RUNNER_TEMP/drive.html"; then
-              sha256sum index.html "$RUNNER_TEMP/drive.html"
-              exit 0
-            fi
+          for file in index.html worker.js packs/*.bin; do
+            path="$file"
+            if [[ "$file" == index.html ]]; then path=""; fi
+            ok=0
+            for delay in 0 10 20 30; do
+              sleep "$delay"
+              if curl -fsSL --max-time 25 -w 'HTTP %{http_code} received %{size_download} bytes\n' "$url$path" -o "$RUNNER_TEMP/drive-asset" &&
+                 cmp "$file" "$RUNNER_TEMP/drive-asset"; then
+                sha256sum "$file"
+                ok=1
+                break
+              fi
+            done
+            [[ "$ok" == 1 ]] || exit 1
           done
-          exit 1
