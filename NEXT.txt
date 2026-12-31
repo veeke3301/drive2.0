@@ -1,3 +1,4 @@
+DRIVE 2.0 0.7.7a, этап 9 частично. Код 11d1fb5, gh-pages c78ab23. Сборка python3 web/build.py Drive77a.html --site site. Снижены повторы вычислений трафика, HUD и частиц. Лесной рубеж пройден в коротком тесте. Проверить завершение Actions, остальные карты и память на Astra. Далее история.
 DRIVE 2.0 · HTML 0.7.7 LIVE
 План https://github.com/veeke3301/drive2.0/blob/main/PLAN-HTML.md
 Игра https://veeke3301.github.io/drive2.0/
