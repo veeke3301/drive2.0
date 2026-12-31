@@ -98,7 +98,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),LocalGame) as server,sync_playwright() 
         };
         q.fire('rideStop');return [tape.length,q.state.mode,tape.vehicle];
     }'''))
-    t.wait_for_function('''window.continueExport||qa.rec.url||document.querySelector('.rideModal button[data-next]')''',timeout=650000)
+    t.wait_for_function('''!!window.continueExport||qa.rec.url||document.querySelector('.rideModal button[data-next]')''',timeout=650000)
     if t.evaluate('!!window.continueExport'):
         try:
             log('preview',t.evaluate('document.querySelector(".rideMonitor")?.innerText'))
