@@ -36801,6 +36801,7 @@ void main() {
       ((this.rain.needsUpdate = !0), (this.trails.needsUpdate = !0));
     }
   };
+  /*HIGHWAY*/
   function ou(n) {
     ((n.damage = 0),
       (n.crush = [0, 0, 0, 0]),
@@ -36811,7 +36812,7 @@ void main() {
       (n.rollAngle = n.rollSpeed = n.lift = n.launchSpeed = 0),
       (n.overturned = !1));
   }
-  function Cf(n, e, t, i, s) {
+  function Cf(n, e, t, i, s, lateral=0) {
     if (!n.crush || i < 1.6) return;
     let r = R(0.5 + t * 0.46),
       a = R(0.5 + e * 0.78);
@@ -36824,6 +36825,7 @@ void main() {
     ((n.lightsOut = n.crush.slice(0, 2).map((l) => l > 0.41)),
       (n.shattered = Math.max(n.shattered, R((o - 0.27) * 1.52))));
     for (let l = 0; l < 2; l++) Math.max(...n.crush.slice(l * 2, l * 2 + 2)) > 0.67 && (n.bumper[l] = !0);
+    if(!Bt)return rollImpulse(n,e,t,lateral,s);
     s !== "post" &&
       s !== "sign" &&
       Math.abs(e) > 0.51 &&
@@ -36929,16 +36931,17 @@ void main() {
       d = n.u * h + n.v * c + u * n.w,
       p = R(o - 6e-4, 0, 0.68);
     if (((n.x += r * p), (n.s += a * p), d >= 0 && s <= 0)) return;
-    let g = Math.max(0, -d) / (1 + u * u * rg);
-    ((n.u += h * g), (n.v += c * g), (n.w += u * g * rg));
+    const yawRatio=Bt?rg:n.chaser?1480/2350:n.volvex||he?1050/1510:rg;
+    let g = Math.max(0, -d) / (1 + u * u * yawRatio);
+    ((n.u += h * g), (n.v += c * g), (n.w += u * g * yawRatio));
     let _ = a,
       m = -r,
       b = _ * e.rx + m * e.rs,
       v = _ * e.fx + m * e.fs,
       U = f * _ - l * m,
       M = n.u * v + n.v * b + U * n.w,
-      y = R(-M / (1 + U * U * rg), -0.22 * g, 0.22 * g);
-    if (((n.u += v * y), (n.v += b * y), (n.w += U * y * rg), g > 1.3)) {
+      y = R(-M / (1 + U * U * yawRatio), -0.22 * g, 0.22 * g);
+    if (((n.u += v * y), (n.v += b * y), (n.w += U * y * yawRatio), g > 1.3)) {
       n.w = R(n.w * 0.68, -2.5, 2.5);
       for (let T = 0; T < 4; T++) n.omega[T] = (n.u - n.w * (T % 2 ? 0.74 : -0.74)) / 0.316;
       Math.hypot(n.u, n.v) < 0.45 && ((n.u = 0), (n.v = 0), (n.w = 0), n.omega.fill(0));
@@ -36952,7 +36955,7 @@ void main() {
       (n.hitStrength = x),
       (n.hitKind = i),
       (n.damage = R(n.damage + 0.009 * (x - 1.55))),
-      Cf(n, l * e.rx + f * e.rs, l * e.fx + f * e.fs, x, i),
+      Cf(n, l * e.rx + f * e.rs, l * e.fx + f * e.fs, x, i,(c*g+b*y)*(i==="player"?.5:1)),
       (n.reverseHold = 0),
       (n.blockReverse = !0));
   }
@@ -36960,7 +36963,16 @@ void main() {
     if (e.broken || Math.abs(n.s - e.s) > 2.51 + e.bound || Math.abs(n.x - e.x) > 2.51 + e.bound) return !1;
     let i = tn(n.x, n.s, n.yaw, lb, ag),
       s = e.r ? p$(i, e) : m$(i, e);
-    return s ? (e.strike?.(n, i, s) || uT(n, i, s, e.kind, t), !0) : !1;
+    if(!s)return false;
+    if(e.strike?.(n,i,s))return true;
+    if(!Bt && t && e.kind==="traffic"){
+      // Solve in the moving obstacle's frame, not with its full speed added to every hit.
+      const along=t*(e.fx*i.fx+e.fs*i.fs),side=t*(e.fx*i.rx+e.fs*i.rs);
+      n.u-=along;n.v-=side;
+      uT(n,i,s,e.kind);
+      n.u+=along;n.v+=side;
+    }else uT(n,i,s,e.kind,t);
+    return true;
   }
   function fb(n, e) {
     if (Ie) {
@@ -37092,7 +37104,7 @@ void main() {
       ((r.x = we(r.s) + ai - f * 1.03),
         (r.yaw = ft(r.s)),
         Math.abs(r.s - n.s) < 10 &&
-          rs(n, tn(r.x, r.s, r.yaw, r.w, r.l, "traffic")) &&
+          rs(n, tn(r.x, r.s, r.yaw, r.w, r.l, "traffic"), r.speed) &&
           ((r.stopped = !0), (r.speed = 0)));
     }
   }
@@ -37154,7 +37166,7 @@ void main() {
       }
       // rs rejects beyond 2.51 + hypot(.90, 2.24) < 5 on either axis.
       if(Math.abs(n.s-r.s)>5 || Math.abs(n.x-r.x)>5)continue;
-      rs(n, tn(r.x, r.s, r.yaw, 0.9, 2.24, "traffic"), Math.max(0, -r.speed * Math.cos(n.yaw - r.yaw))) &&
+      rs(n, tn(r.x, r.s, r.yaw, 0.9, 2.24, "traffic"), r.speed) &&
         ((r.speed = 0), (r.braking = r.stopped = !0));
     }
   }
@@ -41497,7 +41509,7 @@ a=extmap-allow-mixed`) !== -1
           ? ((n.pitch = R(n.pitch - R(n.airTime * (he ? 0.56 : 1.3), 0, he ? 0.15 : 0.24) * e, -0.34, 0.34)),
             (n.roll = kg(n.roll, 0, e, 0.58)))
           : ((n.pitch = kg(n.pitch, R(M + (0.0028 * R(n.ax, -10, 10)) / Z, -0.34, 0.34), e, 0.073 / Math.sqrt(Z))),
-            (n.roll = kg(n.roll, R(y + (0.0053 * R(n.ay, -11, 11)) / Z, -0.32, 0.32), e, 0.094 / Math.sqrt(Z)))));
+            (n.roll = kg(n.roll, R(y + ((n.weaving?.0035:.0053) * R(n.ay, -11, 11)) / Z, -0.32, 0.32), e, 0.094 / Math.sqrt(Z)))));
     }
     n.plane = U;
     let T = Math.cos(n.pitch),
@@ -43349,7 +43361,9 @@ function usingR3(){return he || !!de?.volvex}
         ((this.frontAngles[0] = Ex(this.steer, -Se)), (this.frontAngles[1] = Ex(this.steer, Se)));
       }
       step(e, t, i, s, r) {
-        if(this.previousStyle!==i.classicDrift){
+        const assisted=+i.weave===1 && !!weaveRoute();
+        if(this.weaving!==assisted || this.previousStyle!==i.classicDrift){
+          this.weaving=assisted;
           Lw(this);this.arc=null;this.previousStyle=i.classicDrift;
         }
         let a = this.chaser ? 1480 : usingR3() ? 1050 : 1520,
@@ -43395,7 +43409,7 @@ function usingR3(){return he || !!de?.volvex}
         if (
           (g < 0.15 && (this.blockReverse = !1),
           !i.manual &&
-            (this.gear > 0 && c < 0.45 && g > 0.5 && !p && !this.park && !this.blockReverse
+            (this.gear > 0 && c < 0.45 && (Bt || Math.hypot(c,this.v)<.45) && g > 0.5 && !p && !this.park && !this.blockReverse
               ? ((this.reverseHold += e), this.reverseHold > 0.52 && this.requestGear(-1))
               : (this.reverseHold = 0),
             // Keep braking in R until the clutch delay has ended and first is engaged.
@@ -43416,7 +43430,7 @@ function usingR3(){return he || !!de?.volvex}
         if (
           (_ && (m > 4.1 || (Math.abs(t.steer) > 0.51 && c < 12)) && (this.explore = !0),
           (!_ || (m < 3.5 && Math.abs(Math.sin(this.yaw)) < 0.13 && Math.abs(t.steer) < 0.1)) && (this.explore = !1),
-          this.explore && r?.enhanced
+          assisted || this.explore && r?.enhanced
             ? (this.aim = null)
             : this.handPulse > 0 || this.driftSide
               ? (this.aim = null)
@@ -43451,14 +43465,14 @@ function usingR3(){return he || !!de?.volvex}
           v = b ? (0.067 + 0.031 * R(1 - c / 6)) / Math.sqrt(this.boost) : 0.063,
           U = (this.throttle = Qs(this.throttle, p, e, He(v, b ? 0.058 : 0.079, this.slide))),
           M = Pw(this.gear,this.chaser),
-          classic = i.classicDrift && i.easyDrift, gain = classic ? 1 : driftStrength(i,t),
+          classic = !assisted && i.classicDrift && i.easyDrift, gain = assisted?0:classic ? 1 : driftStrength(i,t),
           y = gain > 0 && this.u > (this.handModulated ? 4 : 7) && !this.park && this.gear > 0,
           x = (this.slip = Math.atan2(this.v, Math.max(3, c)));
         ((this.handModulated = y && (t.hand || this.handPressure > 0.01 || !!this.driftSide)),
           Nx(this, t, e, y, x, gain),
           gain ? Ox(this, t, i, e, s) : (this.arc = null),
           (g = Math.max(g, (this.arc?.braking || 0) * gain * (classic ? 1 : .35))));
-        let T = (this.brake = Qs(this.brake, g, e, g > this.brake ? 0.073 : 0.046)),
+        let T = (this.brake = Qs(this.brake, g, e, assisted?(g>this.brake?.086:.062):g > this.brake ? 0.073 : 0.046)),
           w = this.park || (t.hand && !y),
           S = (this.clutchLead>0 && this.clutchLead<.063) || this.shiftTime > 0.09 || t.clutch || !M || w || this.handPressure > 0.56 ? 0 : 1;
         this.engagement = S ? Math.min(1, this.engagement + e * 6.2) : 0;
@@ -43502,7 +43516,7 @@ function usingR3(){return he || !!de?.volvex}
           Je = Math.max(0, Math.abs(Se) - Ue * 0.972),
           Pe = this.bogged ? Se : Se - Math.sign(Se) * Je * Math.max(ge, R(1 - c / 12)) * R(i.assist / 30),
           Ve = (i.esp === !1 ? 0 : i.assist / 100) * R((this.u - 4) / 8);
-        this.steering(e, t, i, c, Ve);
+        if(assisted)weaveSteering(this,e,t,i,c,Q$(i));else this.steering(e, t, i, c, Ve);
         let bt = 0,
           Ut = 0,
           J = 0,
@@ -43537,6 +43551,7 @@ function usingR3(){return he || !!de?.volvex}
               ));
           Ae += desert ? (desertPad(Ke,$t)?0:.25*R((Math.abs($t)-4)/.55)) : Gn(Ke) && pl($t, It(Ke)) ? 0 : R((Es(Ke, $t) - (Bt ? Ns : Mt) + 0.04) / 0.54) * 0.25;
           let on = Gc(Ke, $t, s, c) * (1 - (Ce ? 0.18 : 0.09) * (u - 1) ** 2) * (this.bogged && !Me ? 0.42 : 1);
+          if(assisted)on*=1+.0025*i.weaveGrip;
           if(!Bt && this.sink[pe]>0)on*=1-1.42*this.sink[pe];
           this.grip[pe] = Qs(this.grip[pe] || on, on, e, 0.07);
           let ls = Un * this.grip[pe] * R(1.09 - (0.09 * Un) / 3728, 0.91, 1.06),
@@ -43638,8 +43653,8 @@ function usingR3(){return he || !!de?.volvex}
           ((this.w += pe * e), (this.v = Qs(this.v, 0, e, 0.19)));
         }
         if (
-          (c < 0.35 &&
-            (g > 0.1 || t.hand || this.park || (c < 0.025 && !this.towX && !this.towS)) &&
+          (c < 0.35 && (Bt || Math.hypot(c,this.v)<.35 && Math.abs(this.w)<.5) &&
+            (g > 0.1 || t.hand || this.park || (c < 0.025 && (Bt || Math.abs(this.v)<.025) && !this.towX && !this.towS)) &&
             (!p || t.clutch || !M || t.hand || this.park || !this.engagement) &&
             ((this.u = this.v = this.w = 0), this.omega.fill(0)),
           this.u > 0)
@@ -43647,6 +43662,7 @@ function usingR3(){return he || !!de?.volvex}
           let pe = Math.hypot(this.u, this.v);
           pe > Rw && ((this.u *= Rw / pe), (this.v *= Rw / pe));
         }
+        if(assisted)weaveAssist(this,e,t,i,l);
         ((this.yaw += this.w * e),
           (this.s += (this.u * se - this.v * ce) * e),
           (this.x += (this.u * ce + this.v * se) * e),
@@ -44040,6 +44056,7 @@ function usingR3(){return he || !!de?.volvex}
       score: !0,
       traffic: !0,
       desertDensity: 2,
+      weave:0,weaveSlip:80,weaveBalance:75,weaveTurn:58,weaveReturn:72,weaveGrip:52,
       fuel: !0,
       smoke: !0,
       head: 72,
@@ -56826,7 +56843,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       scale: (n) => n + "%",
       view: (n) => n + " м",
     },
-    G2 = (n, e) => (IS[n] ? IS[n](e) : e);
+    G2 = (n, e) => (IS[n] ? IS[n](e) : Object.hasOwn(weaveSliders,n)?e+"%":e);
 
   function IC(n, e, t, i, s) {
     let r = n[e],
@@ -56994,7 +57011,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
             i("score", "Очки дрифта") +
             i("smoke", "Действие \xABЗакурить\xBB");
         return (
-          n.rec.settings() +
+          n.rec.settings() + weaveMenu(n,s,i) +
           (a ? "" : i("manual", "Коробка передач", ["Автомат", "Механика"])) +
           i("easyDrift", "Помощник дрифта") + i("classicDrift","Стиль помощи",["Плавный","Классический · 0.6.0"]) + i("driftPower", "Сила помощи, %", 0, 100) +
           (r || a ? "" : i("magic", "Magic \xB7 помощь рулём")) +
@@ -57075,10 +57092,16 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
     let e = n.p,
       t = n.root;
     if (n.tab === "Заезд") {
-      t.querySelector("[data-setting=driftPower]").disabled = !e.easyDrift;
+      const active=!!(t.querySelector("[data-setting=weave]")&&+e.weave);
+      for(const key in weaveSliders){
+        const field=t.querySelector("[data-setting="+key+"]");
+        if(field)field.disabled=!active;
+      }
+      t.querySelector("[data-setting=easyDrift]").disabled=active;
+      t.querySelector("[data-setting=driftPower]").disabled = active||!e.easyDrift;
       t.querySelector("[data-setting=driftPower]").closest("label").hidden=!!e.classicDrift;
-      t.querySelector("[data-setting=classicDrift]").disabled=!e.easyDrift;
-      let i = e.easyDrift && (e.classicDrift || e.driftPower > 0)
+      t.querySelector("[data-setting=classicDrift]").disabled=active||!e.easyDrift;
+      let i = active?"Помощник дрифта доступен с обычной физикой":e.easyDrift && (e.classicDrift || e.driftPower > 0)
         ? e.cornerHelp
           ? e.magic && t.querySelector("[data-setting=magic]")
             ? "Выключи Magic"
@@ -57086,8 +57109,8 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
           : "Включи \xABПомощь в поворотах\xBB"
         : "Включи помощь и задай силу выше нуля";
       for (let r of ["fastRally", "driftAngle"]) t.querySelector('[data-setting="' + r + '"]').disabled = !!i;
-      let s = t.querySelector(".assistNote");
-      ((s.hidden = !i), (s.textContent = i ? i + ", чтобы менять скорость прохождения поворотов и угол." : ""));
+      let s = t.querySelector("[data-fold=aids] .assistNote");
+      ((s.hidden = !i), (s.textContent = active ? i : i ? i + ", чтобы менять скорость прохождения поворотов и угол." : ""));
     }
     if (n.tab === "Графика") {
       for(const key of ["sideMirrors","rearMirror"])
