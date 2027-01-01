@@ -62,6 +62,11 @@ function desertAssets(world){
   for(const [mat,start,end] of [[scrub,268,380],[stone,320,460],[box,585,830]]){
     mat.customProgramCacheKey=()=>'dry'+start;
     mat.onBeforeCompile=shader=>{
+      // Thin billboard leaves shouldn't turn solid white inside a headlight.
+      if(mat===scrub)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+        outgoingLight/=1.+max(0.,peak-.4)*.82;
+        #include <opaque_fragment>`);
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
         #ifdef USE_INSTANCING
@@ -303,6 +308,7 @@ function desertVehicle(view,kind){
     if(paints.has(m))paint.push(copy);
     if(m===view.body.glass){copy.opacity=.81;copy.color.set(0x243442)}
     if(m===view.body.red)copy.emissiveIntensity=.47;
+    if(m===view.body.fogLens)copy.emissiveIntensity=0;
     if(m===view.body.indicators)copy.emissiveIntensity=0;
     if(!m.transparent){
       copy.onBeforeCompile=shader=>{
@@ -349,7 +355,9 @@ function desertVehicle(view,kind){
     }
     return group;
   };
-  return {root,shell,joints:new Set(model?.hubs.map(w=>parts.get(w.joint))),shadow,paint,rubber,stop:lamp(0xff2112,false),head:lamp(0xfff6d5,true),
+  const lenses=[];
+  if(kind===0)shell.traverse(m=>{if(Array.isArray(m.material))lenses.push(...m.material)});
+  return {root,shell,lenses,joints:new Set(model?.hubs.map(w=>parts.get(w.joint))),shadow,paint,rubber,stop:lamp(0xff2112,false),head:lamp(0xfff6d5,true),
     amber:lamp(0xff9a22,false),frontAmber:lamp(0xff9a22,true)};
 }
 const desertColors=[0xd4c9bd,0x243d56,0x9b2622,0x34615b,0x463648,0xc38932,0xc5cbd6,0x343338];
@@ -368,7 +376,10 @@ function desertDrawCars(view,car,origin,active){
     const {root,shadow,paint,rubber,stop,head,amber,frontAmber}=vehicle;
     const near=Math.abs(other.s-car.s)<160;
     stop.visible=near&&!!other.braking;
-    head.visible=near&&(view.weather.wet>.12||view.p.day>1||view.p.day===0);
+    const hour=view.p.day===4?(view.weather.time/165)%4:view.p.day;
+    const lit=view.weather.wet>.12||hour>=2||hour<.35;
+    head.visible=near&&lit&&other.kind!==0;
+    for(const lens of vehicle.lenses)lens.emissiveIntensity=lit?1.18:0;
     amber.visible=frontAmber.visible=near&&!!other.hazard&&(car.clock%1.1<.52);
     root.visible=true;
     const {s,x,h,yaw,dir}=other;

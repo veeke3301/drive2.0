@@ -184,3 +184,49 @@ function renderPatrols(view,car,origin,active){
     on&&car.police.officer?(car.police.siren?2:1):0,
     g=>on&&g.officer?(g.siren?2:1):0);
 }
+
+// Only an explicit local pause action or the host's own crew panel can set
+// warrants. Never route a guest packet through this path.
+function starsControl(slot,level){
+  let buttons="";
+  for(let i=0;i<=5;i++){
+    const label=i?"Розыск "+i+" из 5":"Снять розыск";
+    buttons+='<button type="button" aria-label="'+label+'" aria-pressed="'+(level===i)+
+      '" data-act="stars:'+slot+':'+i+'" class="'+(i&&i<=level?'lit':'')+'">'+(i?'★':'0')+'</button>';
+  }
+  return '<div class="wantedStars" role="group" aria-label="Уровень розыска"><strong>Розыск</strong>'+buttons+'</div>';
+}
+function setWantedLevel(state,slot,level,frame){
+  const wanted=state.wanted??=new Map(),id=String(slot),old=wanted.get(id);
+  if(!Number.isInteger(level)||level<0||level>5||old?.caught>0||!frame)return;
+  const w=pursuitRecord();
+  w.level=level;w.heat=Math.max(0,level-1)*10;
+  w.damage=frame.damage||0;w.impact=frame.impact||0;
+  w.dir=Math.cos(frame.yaw-ft(frame.s))>=0?1:-1;
+  if(level){w.cause=pursuitCauses[5];w.search=2}
+  else w.cooldown=9;
+  wanted.set(id,w);
+  // Let dismissed units drive away instead of disappearing on camera.
+  for(const n of state.units||[]){
+    if(n.target!==id)continue;
+    if(n.slot<(level>=4?4:level>=2?2:level?1:0))continue;
+    n.target=null;n.flashing=false;n.type='patrol';n.age=0;
+  }
+  return w;
+}
+function changeStars(action){
+  const match=/^stars:([0-3]):([0-5])$/.exec(action);
+  if(!match||!desert)return;
+  const slot=+match[1],level=+match[2];
+  if(ue.online){
+    if(ue.mode!=='crew'||!st?.host||!policeSession(st))return;
+    const player=st.players.get(slot);
+    if(!player||player.officer)return;
+    const w=setWantedLevel(st.pursuit??={},slot,level,player.frame);
+    if(w){player.warrant=w;Vg(ze.root,st)}
+  }else if(ue.mode==='pause'&&ve.police&&slot===0){
+    const w=setWantedLevel(de.pursuit??={},0,level,de);
+    if(!w)return;
+    ze.root.querySelector('.wantedStars').outerHTML=starsControl(0,level);
+  }
+}

@@ -1,6 +1,6 @@
 // Dry Wells dispatch. Only the single-player sim or the room host advances it.
 // All positions are in world metres. Neither a driver nor a traffic frame is mutated.
-const pursuitCauses=['','Скорость','Встречная полоса','ДТП','Требование полиции'];
+const pursuitCauses=['','Скорость','Встречная полоса','ДТП','Требование полиции','Назначен розыск'];
 function pursuitRecord(){
   return {level:0,cause:'',caught:0,escaped:0,escape:0,arrest:0,heat:0,cooldown:0,
     fast:0,wrong:0,signal:0,crash:0,damage:0,impact:0,dispatch:0,block:0,dir:1,search:0};

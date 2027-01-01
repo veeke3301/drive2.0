@@ -1,4 +1,4 @@
-"""Two clients, in-game Wi-Fi mode and a loopback relay. Usage: desert-room.py Drive80.html frames [--police]"""
+"""Two clients, in-game Wi-Fi mode and a loopback relay. Usage: desert-room.py Drive81.html frames [--police]"""
 import base64, json, sys, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -111,7 +111,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),Serve) as server,sync_playwright() as p
         for tab in (a,b):
             assert tab.evaluate('qa.room.stage.police'),"police disabled"
             tab.evaluate("""()=>{qa.fire('crew');document.querySelector('[data-act=patrolRole]').getBoundingClientRect()}""")
+        a.add_style_tag(content='#ui{display:block!important}')
         b.add_style_tag(content='#ui{display:block!important}')
+        for tab in (a,b):tab.evaluate('window.frameTest(performance.now()+100)')
+        assert not b.locator('.wantedStars').count()
+        for level in (5,2,0):
+            a.locator(f'[data-act="stars:1:{level}"]').tap(timeout=15000)
+            b.wait_for_function(f'qa.room.me.warrant?.level==={level}',timeout=5000)
+            assert not a.evaluate("qa.room.me.warrant?.level")
+        b.evaluate("qa.fire('stars:0:5')")
+        assert not a.evaluate("qa.room.me.warrant?.level")
+        print('Host-only wanted levels OK',flush=True)
         b.locator('[data-act=patrolRole]').tap(timeout=14000)
         for tab in (a,b):
             tab.wait_for_function("qa.room.players.get(1).officer",timeout=5500)
