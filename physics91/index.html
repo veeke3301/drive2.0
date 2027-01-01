@@ -17,8 +17,8 @@ svg{display:block;width:100%;background:#121920;border-radius:10px}#legend{font-
 <small>DRIVE 2.0　/　0.9.1</small><h1>Physics Reborn</h1>
 <p>580 заездов в Chromium. Сравните результат одинаковых нажатий в пяти режимах. Виртуальное время, без замера FPS на планшете.</p>
 <nav><a href="../?v=91">Играть</a><a href="../download.html?v=91">Скачать игру</a><a href="results.json" download>Все замеры</a></nav>
-<figure><a href="change.jpg"><img src="change.jpg" alt="BMW E34 перестраивается на пустынном шоссе"></a><figcaption>Перестроение с кнопками на экране. Кадры сняты в облачном Chromium с программным WebGL. Производительность Astra здесь не измерялась.</figcaption></figure>
-<h2>Сравнение с 0.8.6a</h2>
+<figure><a href="garage.jpg"><img src="garage.jpg" alt="Гараж с BMW X5 E53"></a><figcaption>Кадры сняты в облачном Chromium с программным WebGL. Производительность Astra здесь не измерялась.</figcaption></figure>
+<h2>Сравнение с режимом «Классика»</h2>
 <section>
 <div class="pick">
 <label>Автомобиль<select id="car"><option>BMW E34</option><option>Toyota Chaser</option><option>Subaru Impreza</option><option>BMW X5 E53</option></select></label>
@@ -64,6 +64,6 @@ function update(data){
  document.querySelector('tbody').innerHTML=values.map(([k,f])=>'<tr><td>'+k+'</td><td>'+fmt(f(old))+'</td><td>'+fmt(f(next))+'</td></tr>').join('');
  graph('old',old);graph('next',next);
 }
-document.querySelector('.gallery').innerHTML=Object.entries({garage:'Гараж',rear:'BMW X5 E53',cockpit:'Салон X5',night:'Стоп-сигналы ночью'}).map(([k,v])=>'<figure><a href="'+k+'.jpg"><img loading="lazy" src="'+k+'.jpg" alt="'+v+'"></a><figcaption>'+v+'</figcaption></figure>').join('');
+document.querySelector('.gallery').innerHTML=Object.entries({rear:'BMW X5 E53',cockpit:'Салон X5',night:'Стоп-сигналы ночью'}).map(([k,v])=>'<figure><a href="'+k+'.jpg"><img loading="lazy" src="'+k+'.jpg" alt="'+v+'"></a><figcaption>'+v+'</figcaption></figure>').join('');
 fetch('results.json').then(r=>r.json()).then(data=>{update(data);document.querySelector('.pick').onchange=()=>update(data)}).catch(()=>{el('current').textContent='Ошибка загрузки'});
 </script></html>
