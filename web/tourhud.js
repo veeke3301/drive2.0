@@ -72,6 +72,15 @@ function tourCreate(ui,settings){
 #tourDeck [data-hold=hand] :is(path,circle){stroke:currentColor}
 #ui #tourDeck .tourFoot [data-hold=hand]:active{color:#6de3ff}
 #tourDeck [data-hold=hand]:after,#tourDeck [data-hold=hand]:before{display:none!important}
+#tourDeck .tourCruise{position:absolute;display:flex;bottom:max(.7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:linear-gradient(100deg,#10161ecc,#1219219e);border:1px solid #ffffff47;border-radius:calc(var(--btn)*.36);font-variant-numeric:tabular-nums}
+#tourDeck .tourCruise button{width:var(--btn);height:var(--btn);font:500 calc(var(--btn)*.53)/1 system-ui}
+#tourDeck .tourCruise button:active{color:#7df6ca}
+#tourDeck .tourCruise button:disabled{opacity:.33}
+#tourDeck .tourCruise [data-cc="0"]{width:calc(var(--btn)*1.85);font:700 calc(var(--btn)*.43)/1 system-ui;gap:1px;align-content:center;border-inline:1px solid #fff3}
+#tourDeck .tourCruise small{font:650 clamp(8px,1.3vh,12px)/1.1 system-ui;letter-spacing:.08em}
+#tourDeck .tourCruise [aria-pressed=true]{color:#8cfbd4;background:#055e4b85}
+#tourDeck .tourManeuver{position:absolute;bottom:calc(max(.7vh,env(safe-area-inset-bottom)) + var(--btn) + 8px);left:50%;transform:translateX(-50%);color:#afffe2;font:650 clamp(10px,1.8vh,16px)/1.3 system-ui;background:#081318bc;white-space:nowrap;border-radius:9px;padding:.42em .86em}
+@media(max-aspect-ratio:11/10){#tourDeck .tourCruise{left:auto;transform:none;right:var(--edge);--btn:clamp(28px,9vw,50px)}}
 </style>
 <div class="tourRead"><div class="tourNumbers"><i>N</i><small>${settings.manual?'MT':'AT'}</small><b>0</b><span>КМ/Ч</span></div><div class="tourDials">${tourDial(8,8,"RPM × 1000")}${tourDial(300,6,"КМ/Ч")}</div></div>
 <canvas class="tourMap" width="300" height="300"></canvas>
@@ -83,10 +92,25 @@ function tourCreate(ui,settings){
 <circle cx="60" cy="60" r="15" fill="#1e1d22" stroke="#ffffff3a"/><path d="M53 59H65L62 63H57M55 56H67" fill="none" stroke="#d4d7db" stroke-width="1.5"/>
 <path d="M57 6H63" stroke="#ef4951" stroke-width="8"/></svg></button>
 <div class="tourFoot">${pad("hand",'<svg viewBox="0 0 95 60"><path d="M4 54V34L10 26 21 24 48 10 87 2Q96 2 92 14L52 22 27 34H45L50 40V55Z" fill="#0b0c11ce" stroke="#ccc9"/><circle cx="16" cy="40" r="4" fill="none" stroke="#eee9"/></svg>')}${pad("up","+")}${pad("brake","")}${pad("gas","")}${pad("down","−")}${settings.manual?pad("clutch","СЦ"):""}</div>
+<div class="tourCruise" role="group" aria-label="Круиз-контроль" hidden>
+<button data-cc="-10" aria-label="Снизить на 10 км/ч">−</button>
+<button data-cc="0" aria-label="Включить круиз" aria-pressed="false"><small>КРУИЗ</small><span></span></button>
+<button data-cc="10" aria-label="Добавить 10 км/ч">+</button></div><div class="tourManeuver" hidden></div>
 <div class="tourShortcuts">${["lights","fogLights","wiper","hazard","chase"].map(key=>'<button aria-label="'+Jf[key][1]+'" data-act="'+key+'">'+K2(key)+'</button>').join("")}</div>`;
   if(!pi)for(const part of host.querySelectorAll(".tourFoot,.tourWheel,.tourArrows,.tourShortcuts"))part.style.display="none";
   ui.root.append(host);
   const el=s=>host.querySelector(s),wheel=el(".tourWheel"),input=ui.input;
+  const cruise=el(".tourCruise"),set=el('[data-cc="0"]'),maneuver=el(".tourManeuver");
+  cruise.onclick=e=>{
+    const button=e.target.closest("[data-cc]");
+    if(!button||!de||ue.mode!=="drive"||!settings.aidMode||settings.legacyAids)return;
+    e.stopPropagation();
+    const delta=+button.dataset.cc;
+    if(delta){settings.cruiseKmh=R(settings.cruiseKmh+delta,20,250);Ro(mi?{...settings,...mi}:settings)}
+    else if(!de.cruise&&(de.park||!de.running||de.gear<=0||de.ada?.spin||de.u<-.5))ui.message("Круиз доступен при движении вперёд");
+    else de.cruise=!de.cruise;
+    tourAssist(cruise,set,maneuver,de,settings);
+  };
   const cleanup=[];
   function hold(target,start,drag,release){
     let id=null;
@@ -126,7 +150,7 @@ function tourCreate(ui,settings){
       input.held[key]=v;button.style.setProperty("--force",v*100+"%");
     }:null,()=>{input.held[key]=false;button.style.removeProperty("--force")});
   }
-  return {host,steering:settings.tourSteering,dispose(){for(const f of cleanup)f();host.remove()},read:el(".tourRead"),map:el(".tourMap"),gear:el(".tourNumbers i"),speed:el(".tourNumbers b"),wheel:wheel.firstElementChild,needles:host.querySelectorAll(".tourPointer"),keys:host.querySelectorAll(".tourShortcuts button"),next:0};
+  return {host,cruise,set,maneuver,steering:settings.tourSteering,dispose(){for(const f of cleanup)f();host.remove()},read:el(".tourRead"),map:el(".tourMap"),gear:el(".tourNumbers i"),speed:el(".tourNumbers b"),wheel:wheel.firstElementChild,needles:host.querySelectorAll(".tourPointer"),keys:host.querySelectorAll(".tourShortcuts button"),next:0};
 }
 function tourMapDraw(canvas,car){
   const g=canvas.getContext("2d");
@@ -143,6 +167,24 @@ function tourMapDraw(canvas,car){
   g.beginPath();g.moveTo(150,134);g.lineTo(161,162);g.lineTo(150,157);g.lineTo(139,162);
   g.closePath();g.fillStyle="#ff3457";g.fill();g.strokeStyle="#190913";g.lineWidth=3;g.stroke();
 }
+function tourAssist(panel,button,note,c,p){
+  const show=p.aidMode!==0&&!p.legacyAids&&(p.hud||pi);
+  if(panel.hidden===show)panel.hidden=!show;
+  if(!show){if(!note.hidden){note.hidden=true;note.textContent=""}return}
+  if(panel.targetSpeed!==p.cruiseKmh||panel.on!==!!c.cruise){
+    panel.targetSpeed=p.cruiseKmh;panel.on=!!c.cruise;
+    button.setAttribute("aria-pressed",String(panel.on));
+    button.setAttribute("aria-label",(panel.on?"Отключить":"Включить")+" круиз "+panel.targetSpeed+" км/ч");
+    button.lastElementChild.textContent=panel.targetSpeed;
+    button.firstElementChild.textContent=panel.on?"КМ/Ч":"КРУИЗ";
+    panel.firstElementChild.disabled=panel.targetSpeed<=20;
+    panel.lastElementChild.disabled=panel.targetSpeed>=250;
+  }
+  const a=c.ada;
+  const text=a?.spin?(a.reverse?"ВЫХОД":"360°")+" · "+(a.spin>0?"↻":"↺")+" "+Math.round(a.progress*180/Math.PI)+"°":
+    a?.manual&&c.u< -5?"ВЫХОД · РУЧНИК + ПОВОРОТ":a?.slow?"360° · ОТ "+adaSpinKmh+" КМ/Ч":"";
+  if(note.textContent!==text){note.textContent=text;note.hidden=!text}
+}
 function tourHud(ui,car,controls,settings){
   if(!car){
     if(tourDeck){tourDeck.dispose();tourDeck=null}
@@ -150,6 +192,7 @@ function tourHud(ui,car,controls,settings){
   }
   if(!tourDeck?.host.isConnected||tourDeck.steering!==settings.tourSteering){tourDeck?.dispose();tourDeck=tourCreate(ui,settings)}
   const d=tourDeck;
+  tourAssist(d.cruise,d.set,d.maneuver,car,settings);
   d.read.hidden=!settings.hud;
   d.map.hidden=!settings.hud||Ie||dmCity||Bt;
   const tilt=settings.tourSteering===2&&ui.input.tilt?.state==="ready";

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.5 Audio</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.6 Adaptive Drive Assist</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -36427,6 +36427,7 @@ void main() {
   };
   /*HIGHWAY*/
   /*PHYSICS*/
+  /*ASSIST*/
   /*DAMAGE*/
   /*FLOW*/
   /*PURSUIT*/
@@ -42934,6 +42935,7 @@ function usingR3(){return he || !!de?.volvex}
           this.reset(e));
       }
       reset(e = this.s) {
+        adaCancel(this);
         this.weaveHeading=null;
         this.district=this.cityFlow=this.dmFleet=this.stream=this.highway=null;
         this.pursuit=this.patrols=this.police=this.remotePatrols=null;
@@ -43096,7 +43098,8 @@ function usingR3(){return he || !!de?.volvex}
       }
       step(e, t, i, s, r) {
         flexPanels(this,e);
-        const reborn=rbConfigure(this,i);
+        const reborn=rbConfigure(this,i), driver=adaState(this,i);
+        i=driver.prefs;
         const touring=!!i.tourHandling&&!Bt;
         if(touring!==this.touring)this.tourPitchRate=this.tourRollRate=0;
         this.touring=touring;
@@ -43117,7 +43120,7 @@ function usingR3(){return he || !!de?.volvex}
           (this.shiftTime = Math.max(0, this.shiftTime - e)),
           this.rollAngle || this.rollSpeed)
         ) {
-          (Lw(this),
+          (adaCancel(this), Lw(this),
             (this.arc = null),
             cT(this, e),
             desert && desertPhysics(this,e),
@@ -43145,12 +43148,13 @@ function usingR3(){return he || !!de?.volvex}
           u = (i.pressure ?? 22) / 22,
           d = (i.diff ?? 58) / 58;
         this.boost = i.boost === 3 ? 3 : i.boost === 2 ? 2 : 1;
+        t=adaUpdate(this,driver,e,t,a,o,l,radius);
         let p = t.gas,
           g = t.brake;
         if (
           (g < 0.15 && (this.blockReverse = !1),
           !i.manual &&
-            (this.gear > 0 && c < 0.45 && (Bt || Math.hypot(c,this.v)<.45) && g > 0.5 && !p && !this.park && !this.blockReverse
+            (this.gear > 0 && c < 0.45 && (Bt && driver.legacy || Math.hypot(c,this.v)<.45) && g > 0.5 && !p && !this.park && !this.blockReverse
               ? ((this.reverseHold += e), this.reverseHold > 0.52 && this.requestGear(-1))
               : (this.reverseHold = 0),
             // Keep braking in R until the clutch delay has ended and first is engaged.
@@ -43247,7 +43251,7 @@ function usingR3(){return he || !!de?.volvex}
           oe = this.x5 ? 1+.30*R(1-c/18) : reborn||this.chaser ? 1 : usingR3() ? 1.46 : 1 + 2.32 * Q * Q * (3 - 2 * Q),
           // Optional x2/x3 belongs upstream of tyre contact on the new chassis.
           power = reborn && this.gear>0 && !this.bogged && !t.hand && !t.clutch && g<.06 ? this.boost : 1,
-          Se = (Z * oe * power * I * (1 - ((this.arc?.cut || 0) * gain * (classic ? 1 : .5))) - A) * M * this.engagement * 0.9 * (1 - 0.28 * this.damage),
+          Se = (Z * oe * power * I * (1-driver.cut) * (1 - ((this.arc?.cut || 0) * gain * (classic ? 1 : .5))) - A) * M * this.engagement * 0.9 * (1 - 0.28 * this.damage),
           Ee = this.grip[2] * this.load[2],
           z = this.grip[3] * this.load[3],
           ge = pn ? R((16 - c) / 4) * R(1 - Math.abs(this.steer) * 28) : 0,
@@ -43260,7 +43264,7 @@ function usingR3(){return he || !!de?.volvex}
           Je = Math.max(0, Math.abs(Se) - Ue * 0.972),
           Pe = this.bogged ? Se : Se - Math.sign(Se) * Je * Math.max(ge, R(1 - c / 12)) * R(i.assist / 30),
           Ve = (i.esp === !1 ? 0 : i.assist / 100) * R((this.u - 4) / 8);
-        if(reborn)rbSteer(this,e,t,i,c,l,gain);else if(assisted)weaveSteering(this,e,t,i,c,Q$(i));else this.steering(e, t, i, c, Ve);
+        if(reborn||driver.active)rbSteer(this,e,t,i,c,l,gain);else if(assisted)weaveSteering(this,e,t,i,c,Q$(i));else this.steering(e, t, i, c, Ve);
         let bt = 0,
           Ut = 0,
           J = 0,
@@ -43311,7 +43315,7 @@ function usingR3(){return he || !!de?.volvex}
             sc = (this.v + this.w * Re) * Zo - (this.u - this.w * ye) * Os,
             Wa = !Me && w,
             na = Me ? Pe * O * 0.5 : Pe * (1 - O) * 0.5 + (pe === 2 ? -lt : lt),
-            rc = Me && Qe * this.w < 0 ? pt * 1350 : 0,
+            rc = Me && Qe * this.w < 0 ? pt * 1350 + driver.esc : 0,
             et, Rt;
           if(reborn){
             const bias=this.x5?.64:usingR3()?.68:.66;
@@ -43423,7 +43427,7 @@ function usingR3(){return he || !!de?.volvex}
           ((this.w += pe * e), (this.v = Qs(this.v, 0, e, 0.19)));
         }
         if (
-          (c < 0.35 && (Bt || Math.hypot(c,this.v)<.35 && Math.abs(this.w)<.5) &&
+          (c < 0.35 && (Bt && driver.legacy || Math.hypot(c,this.v)<.35 && Math.abs(this.w)<.5) &&
             (g > 0.1 || t.hand || this.park || (c < 0.025 && (Bt || Math.abs(this.v)<.025) && !this.towX && !this.towS)) &&
             (!p || t.clutch || !M || t.hand || this.park || !this.engagement) &&
             ((this.u = this.v = this.w = 0), this.omega.fill(0)),
@@ -43432,7 +43436,7 @@ function usingR3(){return he || !!de?.volvex}
           let pe = Math.hypot(this.u, this.v);
           pe > Rw && ((this.u *= Rw / pe), (this.v *= Rw / pe));
         }
-        if(!reborn&&assisted)weaveAssist(this,e,t,i,l);
+        if(!reborn&&assisted&&driver.legacy)weaveAssist(this,e,t,i,l);
         // Taper yaw support away as the driver enters a slide.
         if(!reborn && touring && i.esp!==false && this.u>10 && !t.hand && this.support){
           const limit=9.5/this.u, target=R(this.u*Math.tan(this.steer)/l,-limit,limit);
@@ -43781,6 +43785,8 @@ function usingR3(){return he || !!de?.volvex}
       vsync: !1,
       day: 0,
       hud: !0,
+      aidMode:2,legacyAids:false,adaPower:75,adaCounter:90,adaDrift:90,adaAngle:32,
+      adaTraction:45,adaStability:60,adaSurface:true,cruiseKmh:40,
       assist: 46,
       sensitivity: 60,
       lock: 720,
@@ -43827,6 +43833,8 @@ function usingR3(){return he || !!de?.volvex}
     if (["atmosphere","sprint"].includes(n.lastTour)) n.lastTour = "stage";
     // 0 wheel, 1 buttons, 2 motion. Preserve old mobile layouts once.
     n.chase=n.chase===2?2:+!!n.chase;
+    if(![0,1,2].includes(n.aidMode))n.aidMode=2;
+    n.cruiseKmh=R(Math.round(+n.cruiseKmh/10)||4,2,25)*10;
     if(n.tilt)n.tourSteering=2;
     else if(n.tourHud===false||![0,1,2].includes(n.tourSteering))n.tourSteering=1;
     delete n.tourHud;
@@ -43923,6 +43931,7 @@ function usingR3(){return he || !!de?.volvex}
         horn: !!c.horn,
         clutch: !!c.clutch,
         steer: e && Number.isFinite(c.tourAxis) ? c.tourAxis : c.left ? -1 : c.right ? 1 : e && c.turnTap ? c.turnTap : h ? this.tilt.axis() : f,
+        rimTouch:e && Number.isFinite(c.tourAxis),
         digital: !!(c.left || c.right || (e && c.turnTap)) && !(e && Number.isFinite(c.tourAxis)),
         wheel: !h && !!i && (t.throttleAxis >= 0 || t.brakeAxis >= 0),
       };
@@ -56601,7 +56610,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.5 AUDIO</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.6 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -56706,6 +56715,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       camDistance:n=>(n/10).toFixed(1)+" м", camHeight:n=>n+" см",
       camSmooth:n=>n+"%", camSwing:n=>n+"%", camLevel:n=>n+"%",
       pressure: (n) => (n / 10).toFixed(1),
+      adaPower:n=>n+"%", adaCounter:n=>n+"%", adaStability:n=>n+"%", adaTraction:n=>n+"%", adaDrift:n=>n+"%", adaAngle:n=>n+"°",
       driftAngle: (n) => n + "\xB0",
       tiltAngle: (n) => n + "\xB0",
       tiltDead: (n) => n + "\xB0",
@@ -56877,6 +56887,18 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
                   : i("weather", "Погода", ["Динамическая", "Солнце", "Пасмурно", "Морось", "Дождь", "Гроза"])) +
                 (n.lastRide ? "" : i("day", "Время суток", ["Утро", "День", "Вечер", "Ночь", "Смена суток"])),
           l =
+            '<p class="assistNote" data-ada-note></p>' +
+            i("legacyAids","Прежняя помощь · 0.6.0 / 0.9.5") +
+            i("adaPower","Общая сила помощи",0,100) +
+            i("adaDrift","Помощь в дрифте",0,100) +
+            i("adaAngle","Желаемый угол",12,42) +
+            i("adaCounter","Автоконтрруление",0,100) +
+            i("adaTraction","Контроль тяги",0,100) +
+            i("adaStability","Стабилизация",0,100) +
+            i("adaSurface","Адаптация к покрытию") +
+            '<p class="assistNote" data-ada-controls>Круиз · выбери скорость кнопками − и +. Нажми на число для включения. Тормоз отключает круиз.<br>360° · от '+adaSpinKmh+' км/ч на широкой площадке. Удерживай ручник 0,4 с вместе со стрелкой или с рулём, вывернутым до упора. Для дрифта коснись ручника коротко. Тормоз прерывает манёвр. Если катишься назад, повтори жест для выхода.</p>' +
+          i("easyDrift", "Помощник дрифта") + i("classicDrift","Стиль помощи",["Плавный","Классический · 0.6.0"]) + i("driftPower", "Сила помощи, %", 0, 100) +
+          (r || a ? "" : i("magic", "Magic \xB7 помощь рулём")) +
             i("cornerHelp", "Помощь в поворотах") +
             i("fastRally", "Скоростное ралли") +
             i("driftAngle", "Угол дрифта", 16, 40) +
@@ -56894,8 +56916,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
           ((n.backdrop.hidden?desert&&!ridgeActive:s==="desert")&&!n.online ? i("police","Полицейские погони")+
             '<p class="assistNote">Патруль реагирует на скорость выше 120 км/ч, встречную полосу и ДТП. Оторвись на 150 м и продержись 6 секунд.</p>' : "") +
           (a ? "" : i("manual", "Коробка передач", ["Автомат", "Механика"])) +
-          i("easyDrift", "Помощник дрифта") + i("classicDrift","Стиль помощи",["Плавный","Классический · 0.6.0"]) + i("driftPower", "Сила помощи, %", 0, 100) +
-          (r || a ? "" : i("magic", "Magic \xB7 помощь рулём")) +
+          i("aidMode","Помощь в управлении",["Выключено","Спортивный","Адаптивный"]) +
           ((n.backdrop.hidden?dmCity:s==="dimitrov")&&!n.online ? i("cityDensity","Трафик",["Выкл.","Редкий","Обычный","Плотный"]) : (desert||s==="desert"||s==="ridge")&&!n.online ? i("desertDensity","Трафик",["Выкл.","Редкий","Обычный","Плотный"]) : r || n.online ? "" : i("traffic", "Трафик")) +
           (o ? ja("Погода и время", "weather", o) : "") +
           ja("Автомобиль", "car", zC(t, i, s === "stage" || t.volvex || he)) +
@@ -57012,8 +57033,31 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
           : "Включи \xABПомощь в поворотах\xBB"
         : "Включи помощь и задай силу выше нуля";
       for (let r of ["fastRally", "driftAngle"]) t.querySelector('[data-setting="' + r + '"]').disabled = !!i;
-      let s = t.querySelector("[data-fold=aids] .assistNote");
+      let s = t.querySelector("[data-setting=driftAngle]").closest("label").nextElementSibling;
       ((s.hidden = !i), (s.textContent = active ? i : i ? i + ", чтобы менять скорость прохождения поворотов и угол." : ""));
+      const enabled=!!e.aidMode, old=enabled&&e.legacyAids, modern=enabled&&!old;
+      const show=(keys,on)=>{for(const key of keys){
+        const field=t.querySelector("[data-setting="+key+"]");
+        if(field)field.closest("label").hidden=!on;
+      }};
+      show(["legacyAids","abs"],enabled);
+      show(["adaPower","adaDrift","adaAngle","adaCounter","adaTraction","adaStability","adaSurface"],modern);
+      show(["classicDrift","easyDrift","assist","esp","magic","cornerHelp","fastRally","driftAngle"],old);
+      show(["driftPower"],old&&!e.classicDrift);
+      show(["weaveGrip","weaveBalance","weaveSlip"],old);
+      const profile=t.querySelector("[data-setting=weave]");
+      if(profile){
+        profile.disabled=!enabled;
+        const note=t.querySelector("[data-fold=weave] .assistNote");
+        note.textContent=old?"При 0% подавления можно свободно уйти в занос. При 100% помощь максимальная. Ручник остаётся доступен.":
+          "Профиль меняет чувствительность и возврат руля. Тяга и стабилизация регулируются в разделе «Помощники и дрифт».";
+      }
+      s.hidden=!old||s.hidden;
+      t.querySelector("[data-ada-controls]").hidden=!modern;
+      t.querySelector("[data-ada-note]").textContent=old?"Прежняя система активна вместо ADA. Выбери классический стиль для версии 0.6.0.":
+        !enabled?"Ручное управление. Выключены также ABS, круиз, 360° и помощь профиля «Шашки».":
+        e.aidMode===1?"ADA 2.0 · Спортивный. Позже вмешивается, больше свободы для скольжения.":
+        "Adaptive Drive Assist 2.0 · Учитывает скорость, скольжение и нагрузку на колёса.";
     }
     if (n.tab === "Графика") {
       for(const key of ["sideMirrors","rearMirror"])
@@ -57350,6 +57394,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
               a = r.dataset.setting;
             a &&
               ((e[a] = r.type === "checkbox" ? r.checked : r.hasAttribute("data-bool") ? !!+r.value : +r.value),
+              a==="legacyAids" && e[a] && (e.classicDrift=e.easyDrift=true,this.root.querySelector("[data-setting=classicDrift]").value="1",this.root.querySelector("[data-setting=easyDrift]").checked=true),
               a==="tourSteering" && chooseSteering(e[a]),
               a==="chase" && canTuneView() && !r.closest(".viewTune") && openViewTune(this),
               r.closest(".viewTune") && refreshViewTune(this,a),
@@ -58135,7 +58180,7 @@ setTimeout(() => {
       Ro(mi ? { ...ve, ...mi } : ve));
   }
   function Ft(n) {
-    if(n!=="drive"){updateDispatch(null,ve);tourHud(ze,null,Tt,ve)}
+    if(n!=="drive"){adaCancel(de);updateDispatch(null,ve);tourHud(ze,null,Tt,ve)}
     ((ze.refit = null), (ze.root.dataset.screen = n));
     let e = n === "settings" ? tv : n;
     ((ze.backdrop.hidden = !["home", "snow", "online", "connecting"].includes(e)),
@@ -58819,7 +58864,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.5 Audio / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.6 Adaptive Drive Assist / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 

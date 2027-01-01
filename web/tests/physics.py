@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 script="""window.runCar=({mode,model,kmh,route='strip',wet=0,steps,options={},trace=false})=>{
  jo(true,0,false,route==='strip'); desert=route==='desert';
- Object.assign(ve,{physicsMode:mode,x5:model===3,volvex:model===2,chaser:model===1,magic:false,esp:false,
+ Object.assign(ve,{aidMode:2,legacyAids:true,physicsMode:mode,x5:model===3,volvex:model===2,chaser:model===1,magic:false,esp:false,
   assist:0,easyDrift:false,classicDrift:false,cornerHelp:false,abs:false,tourHandling:false,
   weave:0,traffic:false,police:false,desertDensity:0,boost:1,manual:false},options);
  const world={tiles:new Map()},c=de=new Ja(200),p=Ri.pad(false);

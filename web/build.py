@@ -122,7 +122,7 @@ if __name__ == '__main__':
     parser.add_argument('--site', type=Path, help='Output directory for GitHub Pages')
     args = parser.parse_args()
     doc = read('main.html').replace('/*RIDGE_PACK*/',read('ridge-pack.js'))
-    for src in ('flora', 'surface', 'tyres', 'desert', 'highway', 'physics', 'damage', 'flow', 'pursuit', 'patrol', 'police', 'dispatch', 'lighting', 'ridge', 'drift-camera', 'tourhud', 'garage', 'x5', 'net-link', 'net-motion', 'net-car'):
+    for src in ('flora', 'surface', 'tyres', 'desert', 'highway', 'physics', 'assist', 'damage', 'flow', 'pursuit', 'patrol', 'police', 'dispatch', 'lighting', 'ridge', 'drift-camera', 'tourhud', 'garage', 'x5', 'net-link', 'net-motion', 'net-car'):
         doc = doc.replace('/*' + src.upper() + '*/', read(src + '.js'))
     doc = doc.replace('/*MOTOR-CREDITS*/',read('audio/CREDITS.txt')+'\n'+read('audio/vendor/LICENSE'))
     for src in ('powertrain','scene','road','mixer'):
@@ -134,4 +134,4 @@ if __name__ == '__main__':
     if args.site:
         pages(doc, args.site)
     if args.output or not args.site:
-        offline(doc, args.output or Path('Drive95.html'))
+        offline(doc, args.output or Path('Drive96.html'))

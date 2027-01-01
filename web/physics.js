@@ -31,7 +31,7 @@ function rbConfigure(c,p){
 }
 
 function rbSteer(c,dt,input,p,speed,base,gain){
-  const mode=c.rb, car=c.chassis, weave=c.weaving;
+  const mode=c.rb||rbModes[0], car=c.chassis||rbFleet[c.x5?3:usingR3()?2:c.chaser?1:0], weave=c.weaving;
   c.rbWeave=1+.0014*p.weaveBalance;
   const raw=R(input.steer,-1,1), magnitude=Math.abs(raw), sign=Math.sign(raw);
   const feel=R((weave?p.weaveTurn:p.sensitivity)*.01);
@@ -58,6 +58,7 @@ function rbSteer(c,dt,input,p,speed,base,gain){
   if(input.wheel&&!digital)target=raw*A0;
   if(c.aim!=null)target=c.aim;
   else if(gain)target=p.classicDrift?Dx(c,$x(c,input,target)):counterSteer(c,input,target,gain,dt);
+  if(c.ada?.active)target=adaSteer(c,target);
   target=R(target,-A0,A0);
   const old=c.steer, returning=!sign||old*target<0||Math.abs(old)>Math.abs(target);
   const release=weave?.15-.00114*p.weaveReturn:mode.release*(1.55-.01*(p.steerReturn??55));
