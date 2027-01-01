@@ -84,6 +84,12 @@ driveSite = (() => {
     if(ve.x5&&action!=="stage"&&!online.includes(action)&&!qe.showX5)need.push("X5");
     if(action==="ridge"&&!ridgeImages.road)need.push("ridge");
     if(!state.ready)need.push('world','sound');
+    const cars=online.includes(action)?['e34','sti','chaser']:
+      [action==='stage'?'sti':ve.x5?'x5':ve.volvex?'sti':ve.chaser?'chaser':'e34'];
+    for(const key of cars){
+      const pack=motorPacks[key];
+      if(!pack.data())need.push('motor'+pack.asset.slice(3));
+    }
     if(['desert','ridge','dimitrov','join'].includes(action)||online.includes(action)&&['desert','ridge','dimitrov'].includes(document.querySelector('#roomMap')?.value)){
       if(!qe.showSubaru)need.push('Subaru');
       if(!qe.setChaser)need.push('Chaser');
@@ -99,13 +105,14 @@ driveSite = (() => {
   }
 
   async function install(data,report){
+    pcmE34??=data.pcmE34;pcmJZX??=data.pcmJZX;pcmSTI??=data.pcmSTI;pcmX5??=data.pcmX5;
     if(!state.ready){
       for(const group of ['world','sound']){
         for(const [key,,mime] of packs[group].entries){
           if(mime)data[key]=URL.createObjectURL(new Blob([data[key]],{type:mime}));
         }
       }
-      ({g5,US,bS,wS,vS,yS,MS,TS,xS,SS,LS,OS,RS,PS,DS,Bd,v4,y4,M4,T4,x4,Zx}=data);
+      ({g5,US,bS,wS,vS,yS,MS,TS,xS,SS,LS,OS,RS,PS,DS,Bd,v4,y4,M4,T4,x4,Zx,pcmRubber}=data);
       await qe.init(ve,(n,msg)=>report(.74+n*.0016,msg),E1);
       for(const [key,,mime] of packs.world.entries)if(mime)URL.revokeObjectURL(data[key]);
       g5=null;

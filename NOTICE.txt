@@ -245,3 +245,8 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+DRIVE 2.0 HTML 0.9.5
+Edited Freesound recordings and the MIT Engine Sound Generator model.
+See web/audio/CREDITS.txt, web/audio/vendor/LICENSE and web/audio/SOURCES.json.
+Both HTML builds contain these recording credits and the MIT notice.

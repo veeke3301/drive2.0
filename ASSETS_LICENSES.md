@@ -1,5 +1,11 @@
 # DRIVE 2.0 · источники ресурсов
 
+## Звук машин и шин в HTML 0.9.5
+
+[Авторы, исходные записи и лицензии](web/audio/CREDITS.txt) · [Файлы и контрольные суммы](web/audio/SOURCES.json) · [Engine Sound Generator, MIT](web/audio/vendor/LICENSE)
+
+Десять записей Freesound по CC0 1.0 и CC BY 3.0/4.0 использованы фрагментами. При обработке изменены тон, фильтры, фаза и границы циклов, добавлена модель двигателя. Подробности в [описании звука](web/audio/README.md). При распространении сохраняйте авторство, ссылки на лицензии и описание изменений. Сборщик добавляет их в титры HTML. Эти условия относятся к указанным материалам.
+
 ## BMW X5 E53 и гараж 0.9.1
 
 * [BMW X5 E53 RESTYLING | High Quality](https://sketchfab.com/3d-models/bmw-x5-e53-restyling-high-quality-1dfdb422f05d44b287e332bec4311c50) — [takeover](https://sketchfab.com/takeoverteam), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Чёрная машина, салон и колёса.

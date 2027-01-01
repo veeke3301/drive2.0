@@ -13,7 +13,8 @@ TOKEN = re.compile(r'@@([\w.-]+)@@')
 DECL = re.compile(r'  var (\w+) = (?:Ur\("|"data:([^;]+);base64,)@@([\w.-]+)@@"\)?;')
 GROUPS = {
     'world': 'g5 US bS wS vS yS MS TS xS SS LS OS RS PS DS',
-    'sound': 'Bd v4 y4 M4 T4 x4 Zx',
+    'sound': 'Bd v4 y4 M4 T4 x4 Zx pcmRubber',
+    'motorE34':'pcmE34','motorJZX':'pcmJZX','motorSTI':'pcmSTI','motorX5':'pcmX5',
     'traffic': 'U5 _5',
     'Subaru': 'Subaru',
     'Chaser': 'Chaser', 'X5': 'X5',
@@ -105,7 +106,7 @@ def pages(doc, out):
         raise ValueError(f'Unassigned assets: {inputs}')
     # Only prune our own generated bundles when rebuilding in the same folder.
     for file in folder.glob('*.bin'):
-        if file not in keep and re.fullmatch(r'(?:world|sound|traffic|ridge|Subaru|Chaser|X5|preview-[a-z]+)-[a-f0-9]{20}\.bin', file.name):
+        if file not in keep and re.fullmatch(r'(?:world|sound|motorE34|motorJZX|motorSTI|motorX5|traffic|ridge|Subaru|Chaser|X5|preview-[a-z]+)-[a-f0-9]{20}\.bin', file.name):
             file.unlink()
     loader = read('stream.js').replace('/*PACKS*/', json.dumps(manifest, separators=(',', ':')))
     shell = embed(doc.replace('/*STREAM*/', loader)).encode()
@@ -123,6 +124,9 @@ if __name__ == '__main__':
     doc = read('main.html').replace('/*RIDGE_PACK*/',read('ridge-pack.js'))
     for src in ('flora', 'surface', 'tyres', 'desert', 'highway', 'physics', 'damage', 'flow', 'pursuit', 'patrol', 'police', 'dispatch', 'lighting', 'ridge', 'drift-camera', 'tourhud', 'garage', 'x5', 'net-link', 'net-motion', 'net-car'):
         doc = doc.replace('/*' + src.upper() + '*/', read(src + '.js'))
+    doc = doc.replace('/*MOTOR-CREDITS*/',read('audio/CREDITS.txt')+'\n'+read('audio/vendor/LICENSE'))
+    for src in ('powertrain','scene','road','mixer'):
+        doc = doc.replace('/*AUDIO-' + src.upper() + '*/',read('audio/'+src+'.js'))
     doc = doc.replace('/*CITY*/', read('city.js'))
     for name in ('city-flow', 'district', 'city-asphalt', 'city-map'):
         doc = doc.replace('/*' + name.upper() + '*/', read(name + '.js'))
@@ -130,4 +134,4 @@ if __name__ == '__main__':
     if args.site:
         pages(doc, args.site)
     if args.output or not args.site:
-        offline(doc, args.output or Path('Drive94.html'))
+        offline(doc, args.output or Path('Drive95.html'))

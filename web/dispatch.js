@@ -1,58 +1,5 @@
-// One localised voice for the most audible police car. The HUD is transient
-// (#ui is rebuilt on every menu transition), the game owns the audio context.
-let dispatchPanel, dispatchVoice;
-
-function dispatchSound(unit,car,settings,range){
-  const ctx=Li.ctx;
-  const audible=unit && range<235 && settings.ambient>0 && !document.hidden &&
-      Li.master && ctx?.state==='running';
-  if(!audible || dispatchVoice && dispatchVoice.ctx!==ctx){
-    if(dispatchVoice){
-      const {ctx,gain,tone,sweep}=dispatchVoice, t=ctx.currentTime;
-      gain.gain.setTargetAtTime(0,t,.016);
-      sweep.stop(t+.09);tone.stop(t+.09);
-      dispatchVoice=null;
-    }
-    if(!audible)return;
-  }
-  const time=ctx.currentTime;
-  if(!dispatchVoice){
-    const tone=ctx.createOscillator(), sweep=ctx.createOscillator();
-    const depth=ctx.createGain(),gain=ctx.createGain(),low=ctx.createBiquadFilter();
-    const pan=ctx.createStereoPanner();
-    // A rising and falling horn sweep with a slightly brassy third harmonic.
-    tone.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(6),new Float32Array([0,1,.23,.33,.06,.12])));
-    tone.frequency.value=945;
-    depth.gain.value=326;sweep.frequency.value=.31;
-    sweep.connect(depth).connect(tone.frequency);
-    gain.gain.value=0;
-    tone.connect(low).connect(pan).connect(gain).connect(Li.master);
-    tone.onended=()=>{
-      for(const node of [tone,sweep,depth,low,pan,gain])node.disconnect();
-    };
-    sweep.start();tone.start();
-    dispatchVoice={ctx,tone,sweep,depth,gain,low,pan,next:0};
-  }
-  const v=dispatchVoice;
-  if(time<v.next)return;
-  v.next=time+.05;
-  const own=unit===car;
-  const dx=unit.x-car.x,ds=unit.s-car.s;
-  const side=dx*Math.cos(car.yaw)-ds*Math.sin(car.yaw);
-  // Only derive Doppler motion from consecutive observations of one unit.
-  const closing=unit.id===v.id && v.last && time>v.last ? (v.range-range)/(time-v.last) : 0;
-  v.last=time;v.id=unit.id;v.range=range;
-  const shift=1+R(closing/343,-.15,.18);
-  const weight=own ? .54 : R((235-range)/85)/(1+range/41);
-  const amp=.103*weight*settings.ambient*.01*(settings.chase?1 : .74);
-  v.gain.gain.setTargetAtTime(amp,time,.055);
-  v.tone.frequency.setTargetAtTime(945*shift,time,.095);
-  v.depth.gain.setTargetAtTime(326*shift,time,.095);
-  v.pan.pan.setTargetAtTime(.8*side/Math.max(6,range),time,.09);
-  v.low.frequency.setTargetAtTime((settings.chase?5100:2050)/(1+range/170),time,.12);
-  const yelp=(own||range<45) && time%7.5>4.8;
-  v.sweep.frequency.setTargetAtTime(yelp?2.9:.31,time,.09);
-}
+// Visual alerts and settings. The spatial mixer also uses this selection during replay.
+let dispatchPanel;
 
 function makeDispatchPanel(){
   const el=document.createElement("section");
@@ -87,7 +34,7 @@ function makeDispatchPanel(){
     text:find(".dispatchText"),bar:find(".dispatchBar"),stars:el.querySelectorAll(".dispatchTop path")};
 }
 
-function updateDispatch(car,settings){
+function nearestSiren(car){
   const p=car?.police;
   let unit=null, range=Infinity;
   if(p){
@@ -100,7 +47,18 @@ function updateDispatch(car,settings){
       }
     }
   }
-  if(unit || dispatchVoice)dispatchSound(unit,car,settings,range);
+  if(p&&car.friends)for(const peer of car.friends){
+    const n=peer.visual;
+    if(!peer.officer||!peer.siren||!n||n.active===false)continue;
+    const d=Math.hypot(n.s-car.s,n.x-car.x);
+    if(d<range){unit=n;range=d}
+  }
+  return {unit,range};
+}
+
+function updateDispatch(car,settings){
+  const p=car?.police;
+  const {unit}=nearestSiren(car);
 
   // The siren switch remains operable even when the gauges have been hidden.
   if(!p || !p.officer && (!settings.hud || !(p.level||p.caught||p.escaped))){

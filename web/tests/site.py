@@ -84,7 +84,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     t.screenshot(path=str(shots/'menu.png'))
     choose('stage',1)
     check('stage',1,'stage')
-    assert sorted(requested())==['Subaru','sound','world']
+    assert sorted(requested())==['Subaru','motorSTI','sound','world']
     t.close()
     Files.changed=True
     t=menu()
@@ -102,12 +102,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     t.locator('#drivePacks button:first-child').click()
     choose('stage',1)
     check('stage',1,'cached-stage')
-    assert sorted(requested())==['Subaru','sound','world']
+    assert sorted(requested())==['Subaru','motorSTI','sound','world']
     ctx.set_offline(False)
     for route,car in [('free',2),('pass',0),('winter',1),('airfield',0),('rally',2)]:
         choose(route,car)
         check(route,car,route)
-    assert sorted(requested())==['Chaser','Subaru','sound','traffic','world']
+    assert sorted(requested())==['Chaser','Subaru','motorE34','motorJZX','motorSTI','sound','traffic','world']
     t.close()
     server.shutdown()
     server.server_close()

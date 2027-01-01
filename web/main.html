@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.4 Drive</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.5 Audio</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -7120,20 +7120,20 @@ t=0 0\r
   }
   var hd = (n) => n.split(" "),
     d3 = hd(
-      "s x h plane yaw pitch roll rollAngle rollSpeed lift snowDepth u v w ax ay heave airborne shock rush steer steerRate rim lastRim unwind gear shiftId shiftTime clutchLead rpm throttle brake engagement tractionCut slip skid clock meters temp fuel damage dirt mudCoat shattered hitSide kick kickAt kickSide kickFront wetAudio impact hitStrength rough resetId running park bogged overturned strikeId brokenParts shards",
+      "s x h plane yaw pitch roll rollAngle rollSpeed lift snowDepth u v w ax ay heave airborne shock rush steer steerRate rim lastRim unwind gear shiftId shiftTime clutchLead rpm throttle brake engagement tractionCut slip skid clock meters temp fuel damage dirt mudCoat shattered hitSide kick kickAt kickSide kickFront wetAudio splash impact hitStrength rough resetId running park bogged overturned strikeId brokenParts shards",
     ),
     p3 = hd(
       "lights fogLights cabin heater window opening wiper hazard flash wash smoking smokeTime throwTime finishing lastRide radio rainfall wipeTick thunder skyTime",
     ),
     m3 = hd("gas brake clutch steer hand horn wheel"),
     g3 = hd(
-      "boost speedFX chase camDistance camHeight camSmooth camSwing camLevel manual gloves stageGloves fov head seat height horizon shake paint x5Paint rims ride tint weather day traffic exhaust engine ambient rain assist nature tyres cabin impacts ui",
+      "boost speedFX chase camDistance camHeight camSmooth camSwing camLevel manual gloves stageGloves fov head seat height horizon shake paint x5Paint rims ride tint weather day traffic exhaust engine ambient rain assist nature tyres cabin impacts ui blockVol intakeVol pipeVol gearVol turboVol roadVol windVol suspVol trafficVol hornVol echoVol sirenVol binaural",
     ),
-    Qo = { contacts:4, panels:7, sink:4, contact:4, omega: 4, spring: 4, rotation: 4, frontAngles: 2, bumper: 2, crush: 4, lightsOut: 2 },
-    h3 = 2 + d3.length + p3.length + m3.length + g3.length + Object.values(Qo).reduce((n, e) => n + e, 0),
+    Qo = { load:4, tyreSlip:4, contacts:4, panels:7, sink:4, contact:4, omega: 4, spring: 4, rotation: 4, frontAngles: 2, bumper: 2, crush: 4, lightsOut: 2 },
+    h3 = 9 + d3.length + p3.length + m3.length + g3.length + Object.values(Qo).reduce((n, e) => n + e, 0),
     fd = 240,
     u3 = (n) =>
-      n && { x: n.x, s: n.s, yaw: n.yaw, model: n.model, active: n.active, braking: n.braking, stopped: n.stopped };
+      n && { x: n.x, s: n.s, yaw: n.yaw, speed:n.speed, u:n.u, id:n.id, model: n.model, active: n.active, braking: n.braking, stopped: n.stopped };
   function U9(n) {
     return n?.connected
       ? {
@@ -7198,6 +7198,10 @@ t=0 0\r
       for (let h of p3) f[c++] = t[h] || 0;
       for (let h of m3) f[c++] = i[h] || 0;
       for (let h of g3) f[c++] = s[h] || 0;
+      const ears=earPose(e,s,r,null);
+      if(!this.walls||o%5===0)this.walls=sideWalls(e,r.world);
+      for(const value of ears)f[c++]=value;
+      f[c++]=this.walls[0];f[c++]=this.walls[1];
       if (
         ((f[c++] = r.look[0]),
         (f[c] = r.look[1]),
@@ -7220,6 +7224,8 @@ t=0 0\r
         for (let a of p3) e.v[a] = i[s++];
         for (let a of m3) e.input[a] = i[s++];
         for (let a of g3) e.p[a] = i[s++];
+        e.car.audioPose=i.subarray(s,s+5);s+=5;
+        e.car.audioWall=i.subarray(s,s+2);s+=2;
         ((e.look[0] = i[s++]), (e.look[1] = i[s]), (e.car.audioHits = this.hits.get(t)));
         let r = this.traffic[t];
         const road=this.roadTape[Math.floor(t/3)];
@@ -7235,6 +7241,7 @@ t=0 0\r
           (e.car.flow = r?.flow),
           (e.car.event = r?.event),
           (e.room = r?.room),
+          (e.car.friends=e.room?.peers),
           e
         );
       };
@@ -10073,52 +10080,6 @@ If you want to offset all timestamps of a track such that the first one is zero,
     qc = Wd * WL,
     N4 = 2 * kr.length + 4;
   var Il = (n) => ((n = R(n)), n * n * (3 - 2 * n));
-  function w_(n) {
-    let e = 0;
-    for (; e < kr.length - 2 && n > kr[e + 1]; ) e++;
-    let t = R((n - kr[e]) / (kr[e + 1] - kr[e])),
-      i = 1 + 0.38 * t * (1 - t);
-    return { low: e, a: (1 - t) * i, b: t * i };
-  }
-  function $4(n, e, t) {
-    let i = R((80 - n.temp) / 66),
-      s = n.clock,
-      r = 1 - Il((n.rpm - 850) / 450),
-      a = r * (8 + 9 * i) * (Math.sin(s * 4.8) + 0.42 * Math.sin(s * 13.9) + 0.24 * Math.sin(s * 21.81)),
-      o = R(n.rpm + a, 680, 6860),
-      l = Il((o - 950) / 5200),
-      f = n.shiftTime > 0 ? 1 - Il((n.shiftTime - 0.035) / 0.135) : 1,
-      c = 1 - n.tractionCut * R(t.assist / 52, 0, 0.98),
-      h = R(n.engagement),
-      u = 1 - 0.93 * Il((o - 6460) / 320),
-      d = R(n.throttle * f),
-      p = R(d * (0.66 + 0.34 * h) * He(1, c, h) * u),
-      g = (1 - d) ** 2 * h * Il((o - 1040) / 1500),
-      _ = t.chase ? 1 : R(e.opening || 0),
-      m = Zl(n.s),
-      b = t.exhaust === 1,
-      v = Il(p * 0.92 + 0.08 * d),
-      U = v * (0.087 + 0.13 * l),
-      M = (0.232 + 0.149 * l + 0.405 * Math.sqrt(p) + 0.098 * g + 0.034 * i * r) * (t.chase ? 1.12 : 1);
-    return {
-      rpm: o,
-      pair: w_(o),
-      load: p,
-      throttle: d,
-      coast: g,
-      high: l,
-      tunnel: m,
-      window: _,
-      sport: b,
-      dry: M * (1 - v),
-      pull: M * v * (b ? 1.09 : 1),
-      valve: (0.017 + 0.006 * i) * (0.82 + 0.18 * r) + 0.017 * l,
-      air: U,
-      cutoff: 1540 + 2310 * l + 1580 * v + _ * 4700 + (b ? 740 : 0),
-      reflection: (0.035 + m * 0.46) * (1 + 0.42 * _),
-      volume: R(t.engine / 100),
-    };
-  }
   function QL(n) {
     let e = new DataView(Bd.buffer, Bd.byteOffset, Bd.byteLength);
     if (
@@ -10140,208 +10101,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       );
     };
   }
-  function er(n, e, t = 0) {
-    let i = n.createGain();
-    return ((i.gain.value = t), i.connect(e), i);
-  }
-  function ao(n, e, t, i, s = 0) {
-    let r = n.createBiquadFilter();
-    return ((r.type = e), (r.frequency.value = t), (r.Q.value = i), (r.gain.value = s), r);
-  }
-  function v_(n, e) {
-    let t = n.createBufferSource();
-    return ((t.buffer = e), (t.loop = !0), t);
-  }
-  var Bn = (n, e, t, i = 0.023) => n.setTargetAtTime(e, t, i),
-    Qd = class {
-      constructor(e, t) {
-        this.ctx = e;
-        let i = QL(e);
-        ((this.pan = e.createStereoPanner()),
-          this.pan.connect(t),
-          (this.master = er(e, this.pan)),
-          (this.low = ao(e, "lowshelf", 178, 0.67)),
-          (this.body = ao(e, "peaking", 290, 0.92)),
-          (this.throat = ao(e, "peaking", 760, 1.42)),
-          (this.cabin = ao(e, "lowpass", 2200, -2.8)),
-          (this.muffle = ao(e, "highshelf", 1240, 0.7, -6)),
-          (this.tail = ao(e, "lowpass", 550, -1)),
-          (this.pipe = ao(e, "peaking", 102, 1.4, 3)));
-        let s = e.createDelay(0.025),
-          r = e.createStereoPanner();
-        ((r.pan.value = 0.21),
-          (s.delayTime.value = 0.0084),
-          this.tail.connect(this.pipe).connect(s).connect(r).connect(this.cabin),
-          (this.inlet = ao(e, "bandpass", 820, 1.04)));
-        let a = e.createStereoPanner();
-        ((a.pan.value = -0.23),
-          this.inlet.connect(a).connect(this.muffle),
-          this.low
-            .connect(this.body)
-            .connect(this.throat)
-            .connect(this.muffle)
-            .connect(this.cabin)
-            .connect(this.master),
-          (this.pull = er(e, this.low)),
-          (this.coast = er(e, this.low)),
-          (this.valve = er(e, this.cabin)),
-          (this.air = er(e, this.muffle)),
-          (this.exhaust = er(e, this.tail)),
-          (this.rasp = er(e, this.inlet)),
-          this.pull.connect(this.exhaust),
-          this.coast.connect(this.exhaust),
-          this.pull.connect(this.rasp),
-          (this.echo = e.createGain()),
-          (this.echo.gain.value = 0),
-          this.cabin.connect(this.echo));
-        for (let [f, c, h] of [
-          [0.013, -0.6, 0.41],
-          [0.021, 0.56, 0.34],
-          [0.064, -0.6, 0.52],
-          [0.107, 0.66, 0.33],
-          [0.169, 0.1, 0.18],
-        ]) {
-          let u = e.createDelay(0.2);
-          u.delayTime.value = f;
-          let d = e.createStereoPanner();
-          ((d.pan.value = c),
-            this.echo
-              .connect(u)
-              .connect(d)
-              .connect(er(e, this.master, h)));
-        }
-        this.bands = kr.map((f, c) => {
-          let h = v_(e, i(c, c + kr.length)),
-            u = e.createChannelSplitter(2),
-            d = er(e, this.coast),
-            p = er(e, this.pull);
-          return (
-            h.connect(u),
-            u.connect(d, 0),
-            u.connect(p, 1),
-            { src: h, base: f, dry: d.gain, wet: p.gain, level: 0 }
-          );
-        });
-        let o = 2 * kr.length;
-        ((this.tappets = v_(e, i(o))),
-          this.tappets.connect(this.valve),
-          (this.induction = v_(e, i(o + 1))),
-          this.induction.connect(this.air),
-          (this.startClip = i(o + 2)),
-          (this.stopClip = i(o + 3)));
-        let l = e.currentTime + 0.008;
-        for (let f of this.bands) ((f.src.playbackRate.value = 840 / f.base), f.src.start(l));
-        (this.tappets.start(l),
-          this.induction.start(l),
-          (this.startTime = -10),
-          (this.lastLoad = 0),
-          (this.lastThrottle = 0));
-      }
-      stopEffect(e) {
-        if (!this.event) return;
-        let { node: t, env: i } = this.event;
-        (i.gain.setTargetAtTime(0, e, 0.008), t.stop(e + 0.06), (this.event = null));
-      }
-      contact(e, t) {
-        this.stopEffect(t);
-        let i = this.ctx.createBufferSource();
-        i.buffer = e ? this.startClip : this.stopClip;
-        let s = er(this.ctx, this.cabin, e ? 0.46 : 0.59);
-        (i.connect(s), i.start(t), (this.event = { node: i, env: s }), (this.startTime = e ? t : -10));
-      }
-      update(e, t, i, s, r = this.ctx.currentTime, a = null) {
-        let o = e !== this.car || this.serial !== e.resetId || !this.active;
-        ((this.serial = e.resetId),
-          (this.active = s),
-          o || !s
-            ? (this.stopEffect(r),
-              (this.startTime = -10),
-              (this.lastThrottle = this.lastLoad = 0),
-              (this.intake = 0),
-              (this.lift = 0))
-            : e.running !== this.running && this.contact(e.running, r),
-          (this.car = e),
-          (this.running = e.running));
-        let l = $4(a ? { ...e, rpm: 835, throttle: 0, clock: r } : e, t, i),
-          f = 0,
-          c = 0;
-        if (a) {
-          let v = a.x - e.x,
-            U = a.s - e.s,
-            M = Math.max(0.5, Math.hypot(v, U));
-          ((c = (v * Math.sin(e.yaw) + U * Math.cos(e.yaw)) / M),
-            (f = -(v * Math.cos(a.yaw) + U * Math.sin(a.yaw)) / M),
-            (l.volume *= 1.44 / (1 + Math.max(0, M - 1.6) * 0.32)),
-            (l.cutoff = 9100 + c * 2200),
-            (l.valve *= 2.6 + 1.5 * c),
-            (l.window = 1),
-            (l.reflection *= 0.44));
-        }
-        if ((Bn(this.pan.pan, R(f, -1, 1) * 0.84, r, 0.04), Bn(this.master.gain, s ? l.volume : 0, r, 0.014), !s))
-          return;
-        let h = R(r - (this.lastTime ?? r), 0, 0.15);
-        ((this.lastTime = r),
-          (this.intake = R(this.intake * Math.exp(-h * 12) + Math.max(0, l.throttle - this.lastThrottle))),
-          (this.lift = R(this.lift * Math.exp(-h * 6.8) + Math.max(0, this.lastLoad - l.load))),
-          (this.lastLoad = l.load),
-          (this.lastThrottle = l.throttle));
-        let u = r - this.startTime,
-          d = R((u - 0.64) / 0.36),
-          p = e.running ? Math.max(d, l.throttle) : 0,
-          g = e.running ? l.rpm : 520;
-        for (let v = 0; v < this.bands.length; v++) {
-          let U = this.bands[v],
-            M = v - l.pair.low,
-            y = M === 0 ? l.pair.a : M === 1 ? l.pair.b : 0;
-          (Bn(U.src.playbackRate, ((he ? 2 / 3 : 1) * g) / U.base, r, e.running ? 0.021 : 0.092),
-            U.level !== y && (Bn(U.dry, y, r), Bn(U.wet, y, r), (U.level = y)));
-        }
-        (Bn(this.tappets.playbackRate, 0.82 + 216e-6 * g, r, 0.05),
-          Bn(this.induction.playbackRate, (e.chaser?.81:.67) + (e.chaser?102e-6:77e-6) * g, r, 0.06));
-        let _ = a || i.chase ? 1 : l.window * 0.61,
-          m = this.lift * (0.42 + 0.58 * l.high),
-          b = 1 - R((l.rpm - 6470) / 255) * (0.31 + 0.29 * Math.sin(e.clock * 72));
-        (Bn(this.exhaust.gain, (e.x5 ? .295 : he ? 0.31 : e.chaser?.237:.187) + 0.22 * _ + 0.21 * m + (l.sport ? 0.23 : 0), r, 0.038),
-          Bn(this.pipe.frequency, (e.x5?67:e.chaser?82:92) + l.high * 81, r, 0.061),
-          Bn(this.tail.frequency, (e.x5?265:375) + 570 * _ + 165 * l.load, r, 0.055),
-          Bn(this.rasp.gain, 0.12 + 0.38 * l.load + 0.19 * this.intake, r, 0.027),
-          Bn(this.inlet.frequency, (e.x5 ? 306 : he ? 530 : e.chaser?465:372) + 978 * l.high + 165 * l.load, r, 0.036),
-          Bn(this.pull.gain, l.pull * p * b, r, 0.019),
-          Bn(this.coast.gain, (l.dry + 0.14 * m) * p, r, 0.028),
-          Bn(
-            this.air.gain,
-            (l.air + (he ? 0.26 : e.chaser?.245:.16) * this.intake + (he ? 0.115 : e.chaser?.175:.043) * this.lift) * p,
-            r,
-            0.019,
-          ),
-          Bn(this.valve.gain, l.valve * p, r, 0.035),
-          Bn(this.low.gain, (l.sport ? 3.5 : 0.6) + l.coast * 1.25 - c * 4, r, 0.09),
-          Bn(this.body.gain, (l.sport ? 2.45 : 0.24) + l.window * 1.3 - l.high * 2.35, r, 0.065),
-          Bn(this.throat.gain, -2.5 + l.load * 2.35 + (l.sport ? 2.4 : 0) + l.window * 1.55, r, 0.045),
-          Bn(this.throat.frequency, 540 + l.high * 490, r, 0.047),
-          Bn(this.muffle.gain, -5.7 + l.window * 4.9 + (l.sport ? 1.4 : 0), r, 0.07),
-          Bn(this.cabin.frequency, l.cutoff, r, 0.055),
-          Bn(this.echo.gain, l.reflection, r, 0.11));
-      }
-    };
-  var y_ = (n) => R(n) ** 2 * (3 - 2 * R(n));
-  function XL(n) {
-    let e = 0.158 * ((n.omega?.[2] || 0) + (n.omega?.[3] || 0));
-    return Math.max(0, Math.abs(e) - Math.abs(n.u)) / Math.max(1.45, Math.abs(n.u));
-  }
-  function k4(n, e = !1) {
-    let t = XL(n),
-      s =
-        !n.airborne &&
-        !n.park &&
-        n.running &&
-        n.gear !== 0 &&
-        n.throttle > 0.26 &&
-        t > (e ? 0.021 : 0.048) &&
-        (e || n.throttle > 0.65),
-      r = s ? y_((t - 0.018) / 0.066) * y_((n.throttle - 0.26) / 0.54) : 0;
-    return { bite: s, spin: r };
-  }
+  var Bn = (n,e,t,i=.023)=>n.setTargetAtTime(e,t,i);
   function C4(n, e, t, i, s = !1) {
     let r = Math.hypot(n.u, n.v),
       a = n.x - we(n.s),
@@ -10358,7 +10118,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       m = n.airborne ? 0 : Math.sqrt(p),
       b = R(n.rough || 0),
       v = e.day === 4 ? (t.skyTime ?? n.clock / 165) % 4 : e.day,
-      U = y_(1 - Math.abs(3 - v)),
+      U = Il(1 - Math.abs(3 - v)),
       M = R(t.rainfall ?? i),
       y = Ce || h > 0.5 ? 0 : R(i * (0.8 + qs(n.s, a) * 0.78)),
       x = (1 - f) * (o ? 0.29 : Bt ? 0.4 : 1) * (1 - 0.77 * p);
@@ -10532,9 +10292,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       ((this.handReady = -1),
         (this.birdAt = 0),
         (this.nextStone = -1),
-        (this.nextCreak = -1),
-        (this.bumpAt = -1),
-        (this.passes = new Map()));
+        (this.nextCreak = -1));
     }
     update(e, t, i, s, r, a = e.clock) {
       let o = !!t.hand || !!e.park,
@@ -10553,13 +10311,11 @@ If you want to offset all timestamps of a track such that the first one is zero,
           (this.wiper = i.wipeTick || 0),
           (this.turn = i.flash),
           (this.window = i.window),
-          (this.nextStone = this.nextCreak = this.bumpAt = a),
+          (this.nextStone = this.nextCreak = a),
           (this.birdAt = a + 1.5),
-          this.passes.clear(),
           (this.running = c),
           (this.coolTo = -1),
           (this.thunder = i.thunder),
-          (this.inAir = !1),
           (this.pulls = 0)),
         (this.time = a),
         this.hand !== o)
@@ -10587,14 +10343,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       for (let u of e.audioHits || [])
         if (!(u.id <= this.serial) && ((this.serial = u.id), e.clock - u.at < 0.33))
           for (let d of GL(u)) r(...d, "impact");
-      if (((this.inAir && !e.airborne) || e.shock > 0.49) && a >= this.bumpAt) {
-        let u = this.inAir ? 0.41 : 0.1 + 0.14 * R(e.shock);
-        (r("bump", u, 0.82, 0, -0.23, "road"),
-          r("thump", u * 0.58, 1.33, Math.min(0.19, 2.76 / Math.max(5, s.speed)), 0.24, "road"),
-          (this.bumpAt = a + 0.25));
-      }
-      ((this.inAir = !!e.airborne),
-        s.roll > 0 &&
+      (s.roll > 0 &&
           (e.shock > 0.24 || s.rough > 0.38) &&
           a > this.nextCreak &&
           (r("creak", 0.46 + s.rough, 0.94 + 0.15 * Math.sin(a * 7), 0, -0.29),
@@ -10635,30 +10384,6 @@ If you want to offset all timestamps of a track such that the first one is zero,
             "nature",
           ),
           (this.birdAt = a + 9.4 + 4.1 * Math.sin(a * 0.51))));
-      let h = (u, d) => {
-        if (!u || u.active === !1) return;
-        let p = u.x - e.x,
-          g = u.s - e.s,
-          _ = Ie ? g * Math.cos(e.yaw) + p * Math.sin(e.yaw) : g,
-          m = Ie ? p * Math.cos(e.yaw) - g * Math.sin(e.yaw) : p,
-          b = s.speed + (u.stopped ? 0 : Math.cos(u.yaw - e.yaw) < 0 ? 13 : -12);
-        b > 5 &&
-          Math.abs(m) < 9 &&
-          _ > -0.3 &&
-          _ < b * 0.44 &&
-          a > (this.passes.get(d) ?? -1) &&
-          (r(
-            "pass",
-            (0.11 + 0.38 * s.outside) * R(b / 42) * R(1 - Math.abs(m) / 13),
-            1.05 + R(b / 82) * 0.63,
-            0,
-            R(m / 4, -0.92, 0.92),
-            "road",
-          ),
-          this.passes.set(d, a + 1.65));
-      };
-      (h(e.traffic, -1), e.flow?.forEach(h));
-      if(desert)passingSound(e,s,r,this.passes,a);
     }
   };
   var Kc = {
@@ -10727,9 +10452,9 @@ If you want to offset all timestamps of a track such that the first one is zero,
   }
   function qd(n, e) {
     let t = n.createDynamicsCompressor();
-    ((t.threshold.value = -11),
+    ((t.threshold.value = -16),
       (t.knee.value = 11),
-      (t.ratio.value = 5),
+      (t.ratio.value = 4),
       (t.attack.value = 0.003),
       (t.release.value = 0.165));
     let i = n.createWaveShaper();
@@ -10737,190 +10462,16 @@ If you want to offset all timestamps of a track such that the first one is zero,
       (i.curve = Float32Array.from({ length: 2049 }, (s, r) => {
         let a = r / 1024 - 1,
           o = Math.abs(a);
-        return o < 0.81 ? a : Math.sign(a) * (0.81 + 0.18 * Math.tanh((o - 0.81) / 0.18));
+        return o < 0.68 ? a : Math.sign(a) * (0.68 + 0.22 * Math.tanh((o - 0.68) / 0.22));
       })),
       t.connect(i).connect(e),
       t
     );
   }
-  var Hl = class {
-    constructor(e, t) {
-      let i = (this.a = e);
-      ((this.engine = new Qd(i, t)), (this.events = new Xd()), (this.gain = oo(i, t)));
-      let s = (this.channels = {});
-      for (let c of ["road", "impact", "cabin", "nature", "weather", "horn"]) s[c] = oo(i, this.gain);
-      ((this.tyres = Yl(i, s.road, 2840)),
-        (this.breeze = Yl(i, s.nature, 1860)),
-        (this.metal = Yl(i, s.impact, 5100)),
-        (this.room = oo(i, this.gain)));
-      for (let [c, h, u] of [
-        [0.031, -0.69, 0.42],
-        [0.052, 0.74, 0.36],
-        [0.105, -0.18, 0.25],
-        [0.152, 0.58, 0.16],
-      ]) {
-        let d = i.createDelay(0.2),
-          p = i.createStereoPanner();
-        ((d.delayTime.value = c),
-          (p.pan.value = h),
-          s.impact.connect(d),
-          s.road.connect(d),
-          d.connect(p).connect(oo(i, this.room, u)));
-      }
-      for (let c of [335, 402]) {
-        let h = i.createOscillator();
-        ((h.frequency.value = c), (h.type = "triangle"), h.connect(s.horn), h.start());
-      }
-      let r = (this.noise = i.createBuffer(2, Math.round(i.sampleRate * 2.7), i.sampleRate)),
-        a = ct(84715);
-      for (let c = 0; c < 2; c++) {
-        let h = r.getChannelData(c);
-        for (let u = 0; u < h.length; u++) h[u] = 2 * a() - 1;
-      }
-      let o = oo(i, s.road),
-        l = oo(i, s.road);
-      ((this.wind = o.gain), (this.buffet = l.gain), (this.windFilter = Yl(i, o, 760)));
-      let f = Yl(i, l, 186, "bandpass", 1.14);
-      ((this.air = x_(i, this.windFilter, r)),
-        this.air.connect(f),
-        (this.air.loop = !0),
-        this.air.start(),
-        (this.loops = {}));
-    }
-    install(e, t = 0) {
-      this.fx = e;
-      let i = this.a,
-        s = (r, a, o = 1) => {
-          let l = r === "rain" ? e.rain : e.library;
-          if (!l) return;
-          let f = oo(i, a),
-            c = x_(i, f, l),
-            [h, u] = Kc[r] || [0, l.duration];
-          ((c.loop = !0),
-            (c.loopStart = h),
-            (c.loopEnd = h + u),
-            (c.playbackRate.value = o),
-            c.start(i.currentTime, h + (((t + i.currentTime) * o) % u)),
-            (this.loops[r] = { src: c, level: f.gain }));
-        };
-      for (let r of ["rumble", "grit", "spray", "scrub", "powder"]) s(r, this.tyres);
-      for (let r of ["woods", "gust", "dusk"]) s(r, this.breeze);
-      s("rain", this.channels.weather);
-    }
-    play(e, t, i, s = 0, r = 0, a = "cabin") {
-      if (!this.fx || t < 0.001) return;
-      let o = this.a,
-        l = this.time + s,
-        f =
-          a === "road" ? this.tyres : a === "nature" ? this.breeze : a === "impact" ? this.metal : this.channels.cabin,
-        c = this.fx.library,
-        h = Kc[e],
-        u = Math.abs(Math.sin(this.clock * 19.173));
-      if (
-        (e === "cool" && ((c = this.fx.cool), (h = [[0.08, 1.43, 2.52, 3.8, 4.92][Math.floor(u * 4.99)], 0.55])),
-        e === "chips" && ((c = this.fx.chips), (h = [1.54 + u * 1.83, 0.38])),
-        e === "creak" && ((c = this.fx.creak), (h = [[0.006, 1.22, 2.31][Math.floor(u * 2.99)], 0.75])),
-        e === "wiper" || e === "thunder")
-      ) {
-        let d = e === "thunder";
-        ((c = this.noise), (h = [0, d ? 1.19 : 0.32]));
-        let p = Yl(o, f, d ? 97 : 1030, d ? "lowpass" : "bandpass", d ? 2 : 1.75);
-        return (d || p.frequency.exponentialRampToValueAtTime(380, l + 0.27), this.one(c, h, p, t, i, r, l, !0));
-      }
-      (e === "powder" && (h = [h[0] + u * 2, 0.68]),
-        c && h && this.one(c, h, f, t, i, r, l, e === "chips" || e === "creak" || e === "powder"));
-    }
-    one(e, [t, i], s, r, a, o, l, f) {
-      let c = this.a,
-        h = Math.min(i, e.duration - t) / a;
-      if (!(h > 0.02)) return;
-      let u = c.createStereoPanner();
-      ((u.pan.value = o), u.connect(s));
-      let d = oo(c, u),
-        p = x_(c, d, e);
-      ((p.playbackRate.value = a),
-        d.gain.setValueAtTime(0, l),
-        d.gain.linearRampToValueAtTime(r, l + (f ? h * 0.15 : 0.001)),
-        d.gain.setValueAtTime(r, l + h * (f ? 0.35 : 0.81)),
-        d.gain.linearRampToValueAtTime(0, l + h),
-        p.start(l, t),
-        p.stop(l + h));
-    }
-    update(e, t, i, s, r, a, o, l = this.a.currentTime) {
-      let f = a === "drive",
-        c = a === "walk",
-        h = f || c;
-      if (((this.time = l), this.engine.update(e, i, s, h, l, c ? o : null), !h)) {
-        this.live !== !1 && (Zs(this.gain.gain, 0, l, 0.009), (this.events.paused = !0), (this.live = !1));
-        return;
-      }
-      (!this.live || e !== this.owner || e.resetId !== this.reset) &&
-        ((this.owner = e),
-        (this.reset = e.resetId),
-        (this.spin = !1),
-        (this.live = !0),
-        Zs(this.gain.gain, 1, l, 0.015));
-      let u = C4(e, s, i, r, c);
-      ((this.clock = e.clock), c && (this.clock = l));
-      let d = s.ambient * 0.01,
-        p = u.outside,
-        g = (w, S) => Zs(this.channels[w].gain, S, l, 0.027);
-      (g("nature", (d * (s.nature ?? 75)) / 75),
-        g("road", (d * (s.tyres ?? 78)) / 78),
-        g("cabin", ((d * (s.cabin ?? 78)) / 78) * (s.chase && !c ? 0.32 : 1)),
-        g("impact", (0.8 * d * (s.impacts ?? 79)) / 79),
-        g("weather", s.rain * 0.01),
-        g("horn", f && t.horn ? 0.108 : 0),
-        Zs(this.room.gain, 0.38 * u.tunnel, l, 0.092),
-        Zs(this.metal.frequency, 4600 + 10400 * p, l, 0.055),
-        Zs(this.tyres.frequency, 1600 + 9500 * p, l, 0.065),
-        Zs(this.breeze.frequency, 1150 + 11800 * p, l, 0.068),
-        Zs(this.windFilter.frequency, 270 + u.air * 660 + p * 550, l, 0.06));
-      let _ = (s.speedFX && e.rush) || 0;
-      (Zs(
-        this.wind,
-        c ? 0 : (0.027 + 0.34 * u.air ** 1.45 + 0.118 * _) * (0.48 + p * 0.8) * (1 - u.tunnel * 0.39),
-        l,
-        0.095,
-      ),
-        Zs(
-          this.buffet,
-          c ? 0 : u.air ** 1.17 * (0.1 + 0.33 * u.open) * (1 + 0.12 * Math.sin(e.clock * 7.7)),
-          l,
-          0.073,
-        ));
-      let m = u.roll * (c ? 0 : 1),
-        b = m * (0.66 + 0.48 * p),
-        v = (w, S, L, O = 0.065) => {
-          let P = this.loops[w];
-          P && (Zs(P.level, S, l, O), L && Zs(P.src.playbackRate, L, l, 0.083));
-        };
-      (v(
-        "rumble",
-        b * (u.hard ? 0.446 : u.snow ? 0.18 : 0.316) * (0.86 + 0.31 * u.air),
-        0.59 + 0.69 * u.move + 0.21 * u.air,
-      ),
-        v("grit", b * (u.loose * (0.36 + 0.19 * u.soil) + 0.24 * u.rough), 0.67 + 0.55 * u.move),
-        v("spray", b * u.spray * 0.61, 0.75 + 0.51 * u.move),
-        v("powder", b * u.snow * (0.63 - 0.23 * u.ice), 0.59 + 0.64 * u.move));
-      let U = k4(e, this.spin);
-      this.spin = U.bite;
-      let M = e.airborne || c ? 0 : R((e.skid - 0.032) * 1.24),
-        y = 0.69 + M * 0.22 + U.spin * 0.18 + 0.035 * Math.sin(e.clock * 7) + 0.12 * u.move,
-        x = u.hard && !c ? Math.max(M * 0.69, U.spin * 0.64) * (1 - 0.55 * u.spray) : 0;
-      (v("scrub", x * (0.63 + 0.52 * p), y, x > 0.08 ? 0.035 : 0.105),
-        !c &&
-          U.spin > 0 &&
-          (u.loose && v("grit", 0.31 * U.spin + b * 0.4, 0.92 + U.spin * 0.38),
-          u.snow && v("powder", 0.36 * U.spin + b * 0.48, 0.86 + U.spin * 0.33)));
-      let T = u.forest * p * (1 - u.rain * 0.67);
-      (v("woods", T * 0.225 * (1 - u.dusk) * (1 - u.snow)),
-        v("gust", T * (0.135 + 0.11 * u.snow + 0.035 * Math.sin(e.clock * 0.4))),
-        v("dusk", T * 0.132 * u.dusk * (1 - u.snow)),
-        v("rain", u.rain * (0.65 + 0.54 * p), null, 0.12),
-        this.events.update(e, t, i, u, (...w) => this.play(...w), l));
-    }
-  };
+  /*AUDIO-POWERTRAIN*/
+  /*AUDIO-SCENE*/
+  /*AUDIO-ROAD*/
+  /*AUDIO-MIXER*/
   var E4 = 48e3,
     zl = E4 / 60,
     S_ = 900,
@@ -10938,6 +10489,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       e?.throwIfAborted();
       let u = new Hl(c, qd(c, c.destination));
       u.install(h, l / 60);
+      await u.prepare(motorKey(n.vehicle));
       for (let p = l; p < f; p++) {
         let { car: g, v: _, p: m, input: b } = t(p);
         u.update(g, b, _, m, g.wetAudio, "drive", null, (p - l) / 60);
@@ -43925,54 +43477,6 @@ function usingR3(){return he || !!de?.volvex}
           (this.temp = Dw(this.temp, this.running ? 88 + U * 5 : 12, e * 0.012)));
       }
     };
-  function Vx(n, e, t, i, s) {
-    let r = n.ctx,
-      a = r.currentTime,
-      o = (f) => {
-        let c = r.createGain();
-        return ((c.gain.value = 0), c.connect(f), c);
-      },
-      l = (f, c) => f.setTargetAtTime(c, a, 0.045);
-    for (n.others ??= []; n.others.length < t.length; ) {
-      let f = r.createStereoPanner();
-      f.connect(n.master);
-      let c = o(f),
-        h = o(f),
-        u = n.engine.bands.map((d) => {
-          let p = r.createBufferSource(),
-            g = o(c);
-          return ((p.buffer = d.src.buffer), (p.loop = !0), p.connect(g), p.start(), { src: p, g, base: d.base });
-        });
-      for (let d of [336, 401]) {
-        let p = r.createOscillator();
-        ((p.type = "triangle"), (p.frequency.value = d), p.connect(h), p.start());
-      }
-      n.others.push({ pan: f, motor: c, horn: h, bands: u });
-    }
-    n.others.forEach(({ pan: f, motor: c, horn: h, bands: u }, d) => {
-      let p = t[d]?.visual;
-      if (!p) {
-        (l(c.gain, 0), l(h.gain, 0));
-        return;
-      }
-      let g = p.x - e.x,
-        _ = p.s - e.s,
-        m = Math.max(0.1, Math.hypot(g, _)),
-        b = ((0.54 + s * 0.46) * R(1 - m / 87)) / (1 + m * 0.16),
-        v = w_(p.rev);
-      const radial=car=>((g*Math.sin(car.yaw)+_*Math.cos(car.yaw))*car.u+
-        (g*Math.cos(car.yaw)-_*Math.sin(car.yaw))*car.v)/m;
-      const doppler=R(343/(343+radial(p)-radial(e)),.8,1.23);
-      (l(f.pan, R((g * Math.cos(e.yaw) - _ * Math.sin(e.yaw)) / m, -1, 1) * 0.92),
-        l(c.gain, p.rev ? ((b * i.engine) / 100) * (0.32 + p.rev / 1e4) : 0),
-        l(h.gain, p.horn ? ((b * i.ambient) / 100) * 0.26 : 0),
-        u.forEach(({ src: U, g: M, base: y }, x) => {
-          let T = x === v.low ? v.a : x === v.low + 1 ? v.b : 0;
-          (T && l(U.playbackRate, R(doppler*p.rev / y, 0.4, 2)), l(M.gain, T));
-        }));
-    });
-  }
-
   var Ag = class {
     constructor(e, t) {
       ((this.tracks = []), (this.index = 0), (this.failures = 0));
@@ -44047,17 +43551,24 @@ function usingR3(){return he || !!de?.volvex}
   var Zx = "data:application/ogg;base64,@@37e1cc7bf1c161.ogg@@";
   var Wg = class {
     silence() {
-      this.ctx && (this.playlist?.sync(!1), (this.output.gain.value = 0), this.ctx.suspend().catch(() => {}));
+      if(!this.ctx)return;
+      this.playlist?.sync(false);
+      const c=this.ctx, gain=this.output.gain;
+      clearTimeout(this.suspendTimer);
+      gain.cancelScheduledValues(c.currentTime);
+      gain.setTargetAtTime(0,c.currentTime,.005);
+      this.suspendTimer=setTimeout(()=>c.suspend().catch(()=>{}),45);
     }
     unlock() {
       if (!document.hidden) {
         if (!this.ctx) {
           let e = window.AudioContext || window.webkitAudioContext;
           if (!e) return;
-          ((this.ctx = new e()), (this.output = this.ctx.createGain()), this.output.connect(this.ctx.destination));
+          ((this.ctx = new e()), (this.output = this.ctx.createGain()), this.output.connect(this.ctx.destination),prepareMotor(this.ctx));
         }
         return (
-          (this.output.gain.value = 1),
+          clearTimeout(this.suspendTimer),
+          (this.output.gain.setTargetAtTime(1,this.ctx.currentTime,.009)),
           this.ctx.state !== "running" && this.ctx.resume().catch(() => {}),
           this.ctx
         );
@@ -44124,7 +43635,7 @@ function usingR3(){return he || !!de?.volvex}
         f = a === "drive",
         c = this.playlist.tracks.length > 0;
       (this.playlist.sync(f && i.radio && c),
-        (e.friends || this.others) && Vx(this, e, f ? e.friends || [] : [], s, i.opening || 0),
+        (this.mix.view=qe),
         this.mix.update(e, t, i, s, r, a, o),
         this.buses.tracks.gain.setTargetAtTime(f && i.radio && c ? s.music * 0.0037 : 0, l.currentTime, 0.042),
         this.buses.radio.gain.setTargetAtTime(f && i.radio && !c ? s.music * 0.0054 : 0, l.currentTime, 0.042));
@@ -44217,6 +43728,7 @@ function usingR3(){return he || !!de?.volvex}
     $w = {
       stageGloves: !0,
       ultra: !1,
+      ...rideVolumes, binaural:false,
       nature: 75,
       cabin: 78,
       impacts: 79,
@@ -57089,7 +56601,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.4 DRIVE</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.5 AUDIO</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -57203,7 +56715,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       scale: (n) => n + "%",
       view: (n) => n + " м",
     },
-    G2 = (n, e) => (IS[n] ? IS[n](e) : Object.hasOwn(weaveSliders,n)?e+"%":e);
+    G2 = (n, e) => (n in rideVolumes || ["ui","engine","ambient","music","tyres","cabin","impacts","nature","rain"].includes(n) ? e+"%" : IS[n] ? IS[n](e) : Object.hasOwn(weaveSliders,n)?e+"%":e);
 
   function IC(n, e, t, i, s) {
     let r = n[e],
@@ -57440,18 +56952,30 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       case "Звук":
         return (
           i("ui", "Кнопки и меню", 0, 100) +
-          i("engine", "Двигатель", 0, 100) +
+          i("engine", "Силовой агрегат", 0, 100) +
+          ja("Двигатель и трансмиссия","powerSound",
+            i("blockVol","Двигатель",0,100)+i("intakeVol","Впуск",0,100)+
+            i("pipeVol","Выхлоп и прострелы",0,100)+i("turboVol","Турбина",0,100)+
+            i("gearVol","Трансмиссия",0,100)) +
           i("ambient", "Окружение", 0, 100) +
           i("music", "Музыка", 0, 100) +
           ja(
             "Звуки поездки",
             "volume",
-            i("tyres", "Дорога и шины", 0, 100) +
+            i("roadVol","Дорожное покрытие",0,100) +
+              i("tyres", "Скольжение шин", 0, 100) +
+              i("suspVol","Подвеска",0,100) +
+              i("windVol","Ветер",0,100) +
+              i("trafficVol","Трафик и другие игроки",0,100) +
+              i("sirenVol","Сирена",0,100) +
+              i("hornVol","Клаксон",0,100) +
               i("cabin", "Салон", 0, 100) +
               i("impacts", "Столкновения", 0, 100) +
               i("nature", "Природа", 0, 100) +
               i("rain", "Дождь", 0, 100),
           ) +
+          ja("Пространственный звук","spaceSound",
+             i("echoVol","Отражения и эхо",0,100)+i("binaural","Наушники · HRTF"))+
           '<div class="soundChoices">' +
           ju("music", "Своя музыка") +
           ju("builtin", "Встроенное радио") +
@@ -59082,7 +58606,7 @@ setTimeout(() => {
   function KS(n) {
     if(frameMeter && (!ve.frameStats||ue.mode!=="drive"))frameMeter.el.hidden=true;
     if ((requestAnimationFrame(KS), Fu || document.hidden || Oi.busy)){
-      if(dispatchVoice)updateDispatch(null,ve);
+      if(dispatchPanel)updateDispatch(null,ve);
       return;
     }
     if(driveSite && (!driveSite.ready || driveSite.busy)){
@@ -59295,7 +58819,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.4 Drive / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.5 Audio / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 
@@ -59351,7 +58875,9 @@ Birch texture, TextureCan, CC0
 https://www.texturecan.com/details/221/
 
 Radio, rain and engine source effects generated with OpenAI Sound for this project.
-M50 audio bank edited and phase-aligned for the game. No original BMW recording included.
+Original M50 bank retained for the shutdown effect.
+
+/*MOTOR-CREDITS*/
 
 Tree foliage maps and bark distributed with @dgreenheck/ez-tree 1.1.0
 MIT License

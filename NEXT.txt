@@ -1,3 +1,10 @@
+DRIVE HTML 0.9.5 · Звук
+Играть https://veeke3301.github.io/drive2.0/?v=95
+База main 89669c8, gh-pages 97e6af3. Сборка python3 web/build.py Drive95.html --site site. Автономный HTML 57,85 МиБ.
+Настройки → Звук. Пакеты E34, Chaser, STI и X5, семь диапазонов оборотов, записи Freesound и расчётная модель, AudioWorklet и резервный Web Audio, общий микшер для игры и повтора. Камеры, окна, шины, подвеска, салон, дождь, ветер, трафик, сирена, Доплер, отражения и наушники. Подробнее в web/audio/README.md. Важно сохранить web/audio/CREDITS.txt, SOURCES.json и MIT. Реальные записи использованы как исходный материал, точных записей всех четырёх моторов нет.
+В облачном Chromium проверены четыре 24-секундных сценария и четыре разгона Ja.step с заносом, 12 отдельных каналов и тишина, смена машин, резервный путь, пауза, стык 15 с аудио повтора Chaser, игровой кадр на горном серпантине. Пики по FFmpeg от −4,5 до −3,6 дБ в тестовых сценариях. Прошли 580 прогонов physics.py, export-check, highway-check, desert-check, damage-check, tyre-check, drift-camera, net-motion, net-room и direct. Сеть проверялась локально.
+На Astra проверить длительный заезд, нагрев, звук в динамиках и наушниках с HRTF, фоновый режим Android, экспорт целого видео и комнату через интернет. На 10% лимита автору выдать ссылки. Не начинать новые этапы без команды.
+
 DRIVE HTML 0.9.4 · DRIFT CAM
 Играть https://veeke3301.github.io/drive2.0/?v=94
 База main 2e7fb9b, gh-pages b0cb2f5. Сборка python3 web/build.py Drive94.html --site site

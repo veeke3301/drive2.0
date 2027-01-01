@@ -1,0 +1,49 @@
+DRIVE HTML 0.9.5 • Freesound vehicle recordings
+These are excerpts of field recordings, edited for interactive playback.
+Changes include cuts, EQ, resampling, pitch and phase alignment, looping and
+blending with engine modelling. The recordists do not endorse this project.
+The game profiles approximate the cars. They are not factory measurements.
+
+BMWM3_02.wav — ikbenraar
+https://freesound.org/people/ikbenraar/sounds/415275/
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+engine start BMW 320 VG91.wav — joanfelipsound
+https://freesound.org/people/joanfelipsound/sounds/57939/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Import car revs on Chassis Dyno with Turbo.wav — editboy23
+https://freesound.org/people/editboy23/sounds/496171/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Subaru Impreza STI idling — MilanKovanda
+https://freesound.org/people/MilanKovanda/sounds/625702/
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+WRX - Exhaust sounds — ulose2piranha
+https://freesound.org/people/ulose2piranha/sounds/273334/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+subaru impreza start up-idle-launch limiter.wav — t33kno
+https://freesound.org/people/t33kno/sounds/369797/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Car, BMW M6, Start, Idle, Accelerate — Kinoton
+https://freesound.org/people/Kinoton/sounds/478597/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Acceleration sounds of Ford V8 5 Liter engine — noiseloop
+https://freesound.org/people/noiseloop/sounds/455926/
+CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+
+Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch — myeclecticself
+https://freesound.org/people/myeclecticself/sounds/585215/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Chrysler LHS tire squeal 03 (04-25-2009).wav — audible-edge
+https://freesound.org/people/audible-edge/sounds/71738/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Engine Sound Generator • build-time waveguide model
+https://github.com/Antonio-R1/engine-sound-generator
+The renderer adjusts tube lengths, ignition jitter and pressure summation.
