@@ -237,7 +237,7 @@ function makePanel(view,root,m){
         const ids=pieces[j+1];
         if(!ids.length)continue;
         if(!(lost&(1<<j))){for(const k of ids)keep.push(k);continue}
-        if(j>=6 || (mask&(1<<j)))continue;
+        if(!bodies || j>=6 || (mask&(1<<j)))continue;
         // A compact, detached copy no longer shares vertex buffers with the shell.
         const part=new ht(),unique=Array.from(new Set(ids)),reindex=new Map(unique.map((id,k)=>[id,k]));
         part.setIndex(ids.map(id=>reindex.get(id)));

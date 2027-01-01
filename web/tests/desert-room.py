@@ -1,4 +1,4 @@
-"""Two clients, in-game Wi-Fi mode and a loopback relay. Usage: desert-room.py Drive84.html frames [--police | --city]"""
+"""Two clients, in-game Wi-Fi mode and a loopback relay. Usage: desert-room.py Drive86.html frames [--police | --city | --network]"""
 import base64, json, sys, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -104,6 +104,86 @@ with ThreadingHTTPServer(('127.0.0.1',0),Serve) as server,sync_playwright() as p
             }
           };
         }""",[i,city])
+    if '--network' in sys.argv:
+        # Keep the real game timers. Only perturb snapshot delivery, as on
+        # WebRTC. The loopback server above still forwards control messages.
+        for tab in (a,b):
+            tab.evaluate("""()=>{
+              const r=qa.room;
+              const receive=r.receive.bind(r);let k=0;
+              r.receive=(from,p)=>{
+                if(!['world','frame'].includes(p.op))return receive(from,p);
+                k++;
+                if(k%11)setTimeout(()=>receive(from,p),[125,36,47,78,10][k%5]);
+              };
+              window.startS=qa.car.s;window.t0=performance.now();
+              window.followTest=setInterval(()=>{
+                let elapsed=(performance.now()-t0)/1000;
+                qa.car.s=startS+elapsed*45;
+                qa.car.u=45;r.update();
+              },16);
+            }""")
+        a.wait_for_timeout(2200)
+        for tab in (a,b):
+            stats=tab.evaluate("""()=>{
+              clearInterval(followTest);const p=qa.room.peers[0];
+              return [p.samples.length,p.delay,p.visual.u,p.frame.s-p.visual.s,p.visual.axles.length]
+            }""")
+            print('lag and losses',stats,flush=True)
+            assert 5<=stats[0]<=22 and .092<=stats[1]<=.225 and stats[2]>40 and stats[4]==10
+        for i,tab in enumerate((a,b)):
+            tab.evaluate("""i=>{
+              const c=qa.car;
+              c.x=14+i*6;c.s=0;c.u=c.v=0;c.yaw=0;
+              qa.room.teleport();
+            }""",i)
+        a.wait_for_timeout(600)
+        a.evaluate("qa.fire('crew');qa.fire('carContact');qa.fire('nameTags')")
+        assert a.evaluate("qa.room.hideNames && !qa.room.contact")
+        b.wait_for_function('qa.room.contact===false')
+        a.evaluate("qa.room.command('tow',1)")
+        b.wait_for_function('qa.room.request?.ids[1]===1')
+        b.evaluate("qa.room.command('tow',0)")
+        a.wait_for_function('qa.room.rope?.ids[1]===1')
+        a.evaluate("qa.fire('carContact');qa.fire('crew')")
+        b.wait_for_function('qa.room.contact===true')
+        b.evaluate("window.original=qa.car; window.seat=qa.room.me.seat")
+        clients[code,'guest'].close(code=1001,reason='test')
+        b.wait_for_function("qa.room?.recovering")
+        b.wait_for_function("qa.room?.connected&&!qa.room.recovering",timeout=12000)
+        assert b.evaluate("qa.car===original&&seat===qa.room.me.seat&&qa.room.players.size===2")
+        assert a.evaluate("qa.room.players.size===2")
+        b.evaluate("""()=>{
+          qa.car.panels[0]=.6;qa.car.brokenParts=1;qa.controls.fogLights=true;
+          qa.car.spring[0]=.032;
+        }""")
+        a.wait_for_function('qa.room.players.get(1)?.frame?.dents?.[0]===1')
+        a.wait_for_timeout(500)
+        # Exercise the actual remote mesh builder and repair, without GPU
+        # readback blocking the test timers on software renderers.
+        a.evaluate("""()=>{
+          const r=qa.room,v=qa.view;
+          window.checkMesh=()=>{
+            r.update();
+            const render=v.renderer.render;
+            try{
+              v.renderer.render=()=>{};
+              v.update(1/30,qa.car,qa.controls,qa.input.pad(false),'drive',false,null,1);
+            }finally{v.renderer.render=render}
+            return r.peers[0].visual;
+          };
+          const f=checkMesh();
+          if(f.dents[0]!==1||!f.fog||f.axles[0]!==32)throw Error('Chassis');
+        }""")
+        b.evaluate("qa.car.panels.fill(0);qa.car.brokenParts=0")
+        a.wait_for_function('!qa.room.players.get(1).frame.dents')
+        a.wait_for_timeout(400)
+        assert a.evaluate("!checkMesh().dents")
+        assert not errors,errors
+        print("Network OK",counts)
+        browser.close()
+        server.shutdown()
+        sys.exit(0)
     print('Driving',flush=True)
     for _ in range(7):
         for tab in (a,b):tab.evaluate('runPart()')

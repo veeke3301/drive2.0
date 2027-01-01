@@ -1,6 +1,24 @@
-# DRIVE 2.0 · HTML 0.8.5
+# DRIVE 2.0 · HTML 0.8.6
 
 Продолжение приложенного Drive74.html. Эта ветка разработки независима от APK и старых файлов в legacy. Одиночная игра, графика, звук и машины встроены в один HTML. Для статистики и сетевой игры нужен интернет либо совместимый локальный сервер для режима Wi-Fi.
+
+## Мультиплеер · 0.8.6
+
+Откройте у обоих участников [версию 0.8.6](https://veeke3301.github.io/drive2.0/?v=86). Ведущий создаёт комнату и передаёт шесть символов. Гость вводит их в «Войти по коду». Во время поездки кнопка с кодом открывает комнату. Можно выключить столкновения игроков у ведущего и скрыть имена локально. Пинг виден в комнате. Это сглаженная оценка с учётом времени до следующего сетевого обновления.
+
+При кратком обрыве не обновляйте страницу. Гость автоматически пробует вернуться. Закрытие комнаты, перезагрузка страницы или истечение срока возврата требуют нового входа. Для подключения по интернету нужны PeerJS и доступный маршрут WebRTC. «Комната найдена» означает успешный обмен сигналами, при этом оператор может блокировать канал данных. Попробуйте другую сеть или браузер. Режим Wi-Fi требует отдельного совместимого сервера.
+
+Проверки из корня проекта после сборки
+
+```sh
+node web/tests/net-motion.cjs
+# Только для теста WebRTC нужен Node 22+ и @roamhq/wrtc
+npm install --prefix /tmp/drive-rtc @roamhq/wrtc@0.10.0
+NODE_PATH=/tmp/drive-rtc/node_modules node web/tests/net-room.cjs site/index.html
+python3 web/tests/desert-room.py Drive86.html frames --network
+```
+
+Первый тест имитирует задержки, пропуски и перестановки. Для сравнения ему можно передать путь к main.html из 0.8.5. Второй использует сетевой код сборки, до четырёх локальных WebRTC-участников и проверку отказа пятому и тестовую сигнализацию без облачных сервисов. Третий запускает полные клиенты Chromium через локальный ретранслятор, проверяет возврат, буксировку, включение и отключение контакта, состояние кузова и ремонт. Для кадров повторите последнюю команду без --network.
 
 ## Горный серпантин · 0.8.5
 
@@ -15,7 +33,7 @@
 Из корня репозитория запустите в Python 3.9 или новее
 
 ```sh
-python3 web/build.py Drive85.html --site site
+python3 web/build.py Drive86.html --site site
 ```
 
 Сторонние модули для сборки не нужны. Откройте готовый файл в актуальном Chrome. Нужны WebGL 2 и DecompressionStream. Ограничение 40 МиБ проверяется только для автономного файла. Можно указать только --site site или только имя HTML.
@@ -43,7 +61,7 @@ python3 web/build.py Drive85.html --site site
 ```sh
 python3 web/tests/city-check.py site
 python3 web/tests/city.py site frames spawn drive driver night plaque surface yard signal
-python3 web/tests/desert-room.py Drive85.html room --city
+python3 web/tests/desert-room.py Drive86.html room --city
 ```
 
 Эти проверки не дают данных о частоте кадров на планшете. В комнате у всех игроков должна быть актуальная версия.
@@ -70,7 +88,7 @@ python3 web/tests/desert-room.py Drive85.html room --city
 
 ```sh
 python3 web/tests/police-check.py site
-python3 web/tests/desert-room.py Drive85.html frames --police
+python3 web/tests/desert-room.py Drive86.html frames --police
 python3 web/tests/highway-check.py site
 python3 web/tests/desert-check.py site
 ```
