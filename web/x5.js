@@ -25,7 +25,10 @@ async function loadX5(view,bytes) {
   for(let k=0;k<4;k++){
     const x=k%2?.765:-.765,y=k<2?.370:.375,z=k<2?-1.435:1.435;
     const joint=be(root,x,y,z),roll=be(joint);
-    hubs.push({joint,roll,anchor:be(roll,-x,-y,-z),y});
+    // Axle normals from the GLB disc faces, including baked camber.
+    const tilt=(k%2?1:-1)*(k<2?.8:2)*Math.PI/180;
+    const axis=W(Math.cos(tilt),Math.sin(tilt),0);
+    hubs.push({joint,roll,anchor:be(roll,-x,-y,-z),y,axis});
   }
   function pivot(x,y,z,angle){
     const mount=be(root,x,y,z),drum=be(mount),anchor=be(drum);
@@ -81,9 +84,9 @@ async function loadX5(view,bytes) {
     for(const [k,h] of hubs.entries()){
       h.joint.position.y=h.y+car.spring[k]-p.ride*.001;
       h.joint.rotation.y=k<2?-car.frontAngles[k]:0;
-      h.roll.rotation.x=-car.rotation[k];
+      h.roll.quaternion.setFromAxisAngle(h.axis,-car.rotation[k]);
     }
-    paint.color.set(0x15171b).lerp(tyreEarth,(car.mudCoat||0)*.62);
+    paint.color.set(Mk[p.x5Paint]??Mk[3]).lerp(tyreEarth,(car.mudCoat||0)*.62);
     paint.roughness=(p.realism?.295:.236)+car.dirt*.36-.046*view.weather.wet;
     paint.envMapIntensity=p.reflection/(p.realism?125:100);
     for(const m of rims)m.color.set([0xffffff,0x64666a,0xd1a775][p.rims]).lerp(tyreEarth,(car.mudCoat||0)*.72);

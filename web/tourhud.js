@@ -61,10 +61,20 @@ function tourCreate(ui,settings){
 #tourDeck .tourShortcuts [aria-pressed=true]{color:#64f6ae}
 #tourDeck .tourShortcuts [data-act=hazard][aria-pressed=true]{color:#ff7152}
 @media(orientation:portrait){#ui #tourDeck{--dial:24vw;--wheel:32vw}#tourDeck .tourFoot{grid-template-columns:repeat(2,12vw)}#tourDeck .tourFoot button{height:27vw}#tourDeck .tourWheel{bottom:15vh;left:var(--edge)}#tourDeck .tourRead{right:13vw}}
+#tourDeck .tourArrows{position:absolute;display:flex;gap:2vw;bottom:13vh;left:var(--edge)}
+#tourDeck .tourArrows button{width:min(16vw,20vh);height:min(19vw,24vh);border-radius:29%;background:#10182085;border:1px solid #fff6}
+#tourDeck .tourArrows svg{width:44%;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#tourDeck .tourArrows button:active{color:#7eeaff;background:#214861bd}
+#ui #tourDeck .tourFoot [data-hold=hand]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;filter:none!important;opacity:1;color:#eef6ff}
+#tourDeck [data-hold=hand] svg{width:100%;height:100%;filter:none;stroke-width:2}
+#tourDeck [data-hold=hand] :is(path,circle){stroke:currentColor}
+#ui #tourDeck .tourFoot [data-hold=hand]:active{color:#6de3ff}
+#tourDeck [data-hold=hand]:after,#tourDeck [data-hold=hand]:before{display:none!important}
 </style>
 <div class="tourRead"><div class="tourNumbers"><i>N</i><small>${settings.manual?'MT':'AT'}</small><b>0</b><span>КМ/Ч</span></div><div class="tourDials">${tourDial(8,8,"RPM × 1000")}${tourDial(300,6,"КМ/Ч")}</div></div>
 <canvas class="tourMap" width="300" height="300"></canvas>
-<button class="tourWheel" aria-label="Руль"><svg viewBox="0 0 120 120">
+<div class="tourArrows" ${settings.tourSteering===1?"":"hidden"}>${pad("left",'<svg viewBox="0 0 24 24"><path d="M16 3 7 12l9 9"/></svg>')}${pad("right",'<svg viewBox="0 0 24 24"><path d="m8 3 9 9-9 9"/></svg>')}</div>
+<button ${settings.tourSteering===1?"hidden":""} class="tourWheel" aria-label="Руль"><svg viewBox="0 0 120 120">
 <circle cx="60" cy="60" r="54" stroke="#c3c4c963" stroke-width="10" fill="#14182040"/>
 <circle cx="60" cy="60" r="54" stroke="#090b11" stroke-width="8" fill="none"/>
 <path d="M5 53Q60 46 115 53V64C86 61 66 64 66 114H54C54 64 34 61 5 64Z" fill="#141518" stroke="#9997"/>
@@ -113,7 +123,7 @@ function tourCreate(ui,settings){
       input.held[key]=v;button.style.setProperty("--force",v*100+"%");
     }:null,()=>{input.held[key]=false;button.style.removeProperty("--force")});
   }
-  return {host,dispose(){for(const f of cleanup)f();host.remove()},read:el(".tourRead"),map:el(".tourMap"),gear:el(".tourNumbers i"),speed:el(".tourNumbers b"),wheel:wheel.firstElementChild,needles:host.querySelectorAll(".tourPointer"),keys:host.querySelectorAll(".tourShortcuts button"),next:0};
+  return {host,steering:settings.tourSteering,dispose(){for(const f of cleanup)f();host.remove()},read:el(".tourRead"),map:el(".tourMap"),gear:el(".tourNumbers i"),speed:el(".tourNumbers b"),wheel:wheel.firstElementChild,needles:host.querySelectorAll(".tourPointer"),keys:host.querySelectorAll(".tourShortcuts button"),next:0};
 }
 function tourMapDraw(canvas,car){
   const g=canvas.getContext("2d");
@@ -135,7 +145,7 @@ function tourHud(ui,car,controls,settings){
     if(tourDeck){tourDeck.dispose();tourDeck=null}
     return;
   }
-  if(!tourDeck?.host.isConnected){tourDeck?.dispose();tourDeck=tourCreate(ui,settings)}
+  if(!tourDeck?.host.isConnected||tourDeck.steering!==settings.tourSteering){tourDeck?.dispose();tourDeck=tourCreate(ui,settings)}
   const d=tourDeck;
   d.read.hidden=!settings.hud;
   d.map.hidden=!settings.hud||Ie||dmCity;
