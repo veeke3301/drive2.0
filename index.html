@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.1 Garage</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.2 Garage</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -7333,7 +7333,7 @@ t=0 0\r
     ),
     m3 = hd("gas brake clutch steer hand horn wheel"),
     g3 = hd(
-      "boost speedFX chase manual gloves stageGloves fov head seat height horizon shake paint rims ride tint weather day traffic exhaust engine ambient rain assist nature tyres cabin impacts ui",
+      "boost speedFX chase manual gloves stageGloves fov head seat height horizon shake paint x5Paint rims ride tint weather day traffic exhaust engine ambient rain assist nature tyres cabin impacts ui",
     ),
     Qo = { contacts:4, panels:7, sink:4, contact:4, omega: 4, spring: 4, rotation: 4, frontAngles: 2, bumper: 2, crush: 4, lightsOut: 2 },
     h3 = 2 + d3.length + p3.length + m3.length + g3.length + Object.values(Qo).reduce((n, e) => n + e, 0),
@@ -36926,6 +36926,8 @@ void main() {
         }
       if (
         ((this.root.visible = s),
+        // The SUV has a higher cowl. Align rain, dotted border and wipers together.
+        this.root.position.y=t.x5?.246:0,
         (this.crack.visible = t.damage > 0.23 || t.shattered > 0.04),
         (this.crack.material.opacity = R(Math.max(t.damage * 2, t.shattered || 0))),
         !s || !e)
@@ -46987,7 +46989,7 @@ function usingR3(){return he || !!de?.volvex}
       esp: !0,
       weather: 0,
       tint: 18,
-      paint: 0,
+      paint: 0, x5Paint: 3,
       rims: 0,
       ride: 0,
       exhaust: 0,
@@ -47030,7 +47032,7 @@ function usingR3(){return he || !!de?.volvex}
       driftAngle: xw,
       score: !0,
       traffic: !0,
-      physicsMode:0,steerReturn:55,tourHandling:false,tourHud:false,cityDensity:2,desertDensity: 2, police:true,
+      physicsMode:0,steerReturn:55,tourHandling:false,tourHud:false,tourSteering:0,cityDensity:2,desertDensity: 2, police:true,
       weave:0,weaveSlip:80,weaveBalance:75,weaveTurn:58,weaveReturn:72,weaveGrip:52,
       fuel: !0,
       smoke: !0,
@@ -48498,10 +48500,20 @@ function tourCreate(ui,settings){
 #tourDeck .tourShortcuts [aria-pressed=true]{color:#64f6ae}
 #tourDeck .tourShortcuts [data-act=hazard][aria-pressed=true]{color:#ff7152}
 @media(orientation:portrait){#ui #tourDeck{--dial:24vw;--wheel:32vw}#tourDeck .tourFoot{grid-template-columns:repeat(2,12vw)}#tourDeck .tourFoot button{height:27vw}#tourDeck .tourWheel{bottom:15vh;left:var(--edge)}#tourDeck .tourRead{right:13vw}}
+#tourDeck .tourArrows{position:absolute;display:flex;gap:2vw;bottom:13vh;left:var(--edge)}
+#tourDeck .tourArrows button{width:min(16vw,20vh);height:min(19vw,24vh);border-radius:29%;background:#10182085;border:1px solid #fff6}
+#tourDeck .tourArrows svg{width:44%;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#tourDeck .tourArrows button:active{color:#7eeaff;background:#214861bd}
+#ui #tourDeck .tourFoot [data-hold=hand]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;filter:none!important;opacity:1;color:#eef6ff}
+#tourDeck [data-hold=hand] svg{width:100%;height:100%;filter:none;stroke-width:2}
+#tourDeck [data-hold=hand] :is(path,circle){stroke:currentColor}
+#ui #tourDeck .tourFoot [data-hold=hand]:active{color:#6de3ff}
+#tourDeck [data-hold=hand]:after,#tourDeck [data-hold=hand]:before{display:none!important}
 </style>
 <div class="tourRead"><div class="tourNumbers"><i>N</i><small>${settings.manual?'MT':'AT'}</small><b>0</b><span>КМ/Ч</span></div><div class="tourDials">${tourDial(8,8,"RPM × 1000")}${tourDial(300,6,"КМ/Ч")}</div></div>
 <canvas class="tourMap" width="300" height="300"></canvas>
-<button class="tourWheel" aria-label="Руль"><svg viewBox="0 0 120 120">
+<div class="tourArrows" ${settings.tourSteering===1?"":"hidden"}>${pad("left",'<svg viewBox="0 0 24 24"><path d="M16 3 7 12l9 9"/></svg>')}${pad("right",'<svg viewBox="0 0 24 24"><path d="m8 3 9 9-9 9"/></svg>')}</div>
+<button ${settings.tourSteering===1?"hidden":""} class="tourWheel" aria-label="Руль"><svg viewBox="0 0 120 120">
 <circle cx="60" cy="60" r="54" stroke="#c3c4c963" stroke-width="10" fill="#14182040"/>
 <circle cx="60" cy="60" r="54" stroke="#090b11" stroke-width="8" fill="none"/>
 <path d="M5 53Q60 46 115 53V64C86 61 66 64 66 114H54C54 64 34 61 5 64Z" fill="#141518" stroke="#9997"/>
@@ -48550,7 +48562,7 @@ function tourCreate(ui,settings){
       input.held[key]=v;button.style.setProperty("--force",v*100+"%");
     }:null,()=>{input.held[key]=false;button.style.removeProperty("--force")});
   }
-  return {host,dispose(){for(const f of cleanup)f();host.remove()},read:el(".tourRead"),map:el(".tourMap"),gear:el(".tourNumbers i"),speed:el(".tourNumbers b"),wheel:wheel.firstElementChild,needles:host.querySelectorAll(".tourPointer"),keys:host.querySelectorAll(".tourShortcuts button"),next:0};
+  return {host,steering:settings.tourSteering,dispose(){for(const f of cleanup)f();host.remove()},read:el(".tourRead"),map:el(".tourMap"),gear:el(".tourNumbers i"),speed:el(".tourNumbers b"),wheel:wheel.firstElementChild,needles:host.querySelectorAll(".tourPointer"),keys:host.querySelectorAll(".tourShortcuts button"),next:0};
 }
 function tourMapDraw(canvas,car){
   const g=canvas.getContext("2d");
@@ -48572,7 +48584,7 @@ function tourHud(ui,car,controls,settings){
     if(tourDeck){tourDeck.dispose();tourDeck=null}
     return;
   }
-  if(!tourDeck?.host.isConnected){tourDeck?.dispose();tourDeck=tourCreate(ui,settings)}
+  if(!tourDeck?.host.isConnected||tourDeck.steering!==settings.tourSteering){tourDeck?.dispose();tourDeck=tourCreate(ui,settings)}
   const d=tourDeck;
   d.read.hidden=!settings.hud;
   d.map.hidden=!settings.hud||Ie||dmCity;
@@ -48765,7 +48777,10 @@ async function loadX5(view,bytes) {
   for(let k=0;k<4;k++){
     const x=k%2?.765:-.765,y=k<2?.370:.375,z=k<2?-1.435:1.435;
     const joint=be(root,x,y,z),roll=be(joint);
-    hubs.push({joint,roll,anchor:be(roll,-x,-y,-z),y});
+    // Axle normals from the GLB disc faces, including baked camber.
+    const tilt=(k%2?1:-1)*(k<2?.8:2)*Math.PI/180;
+    const axis=W(Math.cos(tilt),Math.sin(tilt),0);
+    hubs.push({joint,roll,anchor:be(roll,-x,-y,-z),y,axis});
   }
   function pivot(x,y,z,angle){
     const mount=be(root,x,y,z),drum=be(mount),anchor=be(drum);
@@ -48821,9 +48836,9 @@ async function loadX5(view,bytes) {
     for(const [k,h] of hubs.entries()){
       h.joint.position.y=h.y+car.spring[k]-p.ride*.001;
       h.joint.rotation.y=k<2?-car.frontAngles[k]:0;
-      h.roll.rotation.x=-car.rotation[k];
+      h.roll.quaternion.setFromAxisAngle(h.axis,-car.rotation[k]);
     }
-    paint.color.set(0x15171b).lerp(tyreEarth,(car.mudCoat||0)*.62);
+    paint.color.set(Mk[p.x5Paint]??Mk[3]).lerp(tyreEarth,(car.mudCoat||0)*.62);
     paint.roughness=(p.realism?.295:.236)+car.dirt*.36-.046*view.weather.wet;
     paint.envMapIntensity=p.reflection/(p.realism?125:100);
     for(const m of rims)m.color.set([0xffffff,0x64666a,0xd1a775][p.rims]).lerp(tyreEarth,(car.mudCoat||0)*.72);
@@ -63588,7 +63603,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.1 GARAGE</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.2 GARAGE</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -63811,7 +63826,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       JC(n) +
       (t
         ? "<p>Subaru Impreza WRX STI Spec-C · AWD<br>Модель VuckyZ \xB7 DiRT 2 \xB7 CC BY-NC-SA 4.0</p>"
-        : e("paint", "Кузов", [
+        : e(n.x5&&!n.volvex&&!ue.online?"x5Paint":"paint", "Кузов", [
             "Синий графит",
             "Бордовый",
             "Серебро",
@@ -63870,7 +63885,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         return (
           i("physicsMode","Физика",["Комфорт","Спорт","Симулятор","Дрифт","Классика"]) +
           '<p class="assistNote" data-physics-note></p>' +
-          n.rec.settings() + i("tourHandling","Горная физика") + i("tourHud","Интерфейс с рулём") + weaveMenu(n,s,i) +
+          n.rec.settings() + i("tourHandling","Горная физика") + i("tourHud","Новый интерфейс") + i("tourSteering","Руление в новом интерфейсе",["Руль","Кнопки"]) + weaveMenu(n,s,i) +
           ((n.backdrop.hidden?desert&&!ridgeActive:s==="desert")&&!n.online ? i("police","Полицейские погони")+
             '<p class="assistNote">Патруль реагирует на скорость выше 120 км/ч, встречную полосу и ДТП. Оторвись на 150 м и продержись 6 секунд.</p>' : "") +
           (a ? "" : i("manual", "Коробка передач", ["Автомат", "Механика"])) +
@@ -65893,7 +65908,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.1 Garage / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.2 Garage / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 
