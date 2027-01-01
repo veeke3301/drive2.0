@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.4 Drive</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.5 Audio</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -3826,7 +3826,7 @@ FIREBASE: `))}restoreState_(){this.tryAuth(),this.tryAppCheck();for(let e of thi
   // Inserted inside the game closure only in a Pages build. Maps are procedural.
 // Roadside wrecks use the traffic pack even with moving traffic disabled.
 driveSite = (() => {
-  const packs = {"world":{"url":"packs/world-16c310c7c7f1d6281097.bin","sha":"16c310c7c7f1d6281097b2f113fb197d3bf33580ce7ae4b0cd529fc1c321673e","size":6575517,"entries":[["g5",855252,""],["US",1959488,"application/octet-stream"],["bS",411274,"image/webp"],["wS",453576,"image/webp"],["vS",380342,"image/webp"],["yS",495172,"image/webp"],["MS",392662,"image/webp"],["TS",375338,"image/webp"],["xS",356710,"image/webp"],["SS",410074,"image/webp"],["LS",254516,"image/webp"],["OS",209288,"image/webp"],["RS",157366,"image/webp"],["PS",199790,"image/webp"],["DS",314356,"image/webp"]]},"sound":{"url":"packs/sound-4bccbafb5cc154925ff8.bin","sha":"4bccbafb5cc154925ff8290bc8b9ea79a7d4386e3470af492f31238c8060e4a2","size":4789020,"entries":[["Bd",1920044,""],["v4",1344771,"application/ogg"],["y4",273276,"application/ogg"],["M4",47284,"application/ogg"],["T4",52998,"application/ogg"],["x4",64841,"application/ogg"],["Zx",1264899,"application/ogg"]]},"traffic":{"url":"packs/traffic-c9badaf5257f9c16c398.bin","sha":"c9badaf5257f9c16c398e377711daf0a36c060dddeffd33c10f0c2d4328e46a7","size":5182444,"entries":[["U5",1765384,""],["_5",4322936,""]]},"Subaru":{"url":"packs/Subaru-09711ef3d6b042d21c42.bin","sha":"09711ef3d6b042d21c42eae9887ad576a9a3b35c02581638a3f7e3561cfaed65","size":5222927,"entries":[["Subaru",6103272,""]]},"Chaser":{"url":"packs/Chaser-3f0078a851f6853b4aa6.bin","sha":"3f0078a851f6853b4aa6b2d4e5ef2ac852f979a1aa705c240a66c6e44687494d","size":4824398,"entries":[["Chaser",8914472,""]]},"X5":{"url":"packs/X5-ddc3cf99bf5c13a88174.bin","sha":"ddc3cf99bf5c13a88174c6e2d8b8cc80acf64403c09a4cd3c8009e7b7cec7797","size":8794598,"entries":[["X5",13200068,""]]},"ridge":{"url":"packs/ridge-72c8ff701cffaf3d3cd9.bin","sha":"72c8ff701cffaf3d3cd91219255c24574f6eac253e87a5019f65028272b2db86","size":2830589,"entries":[["rock",762564,"image/webp"],["grass",1038650,"image/webp"],["road",1028492,"image/webp"]]},"preview-pass":{"url":"packs/preview-pass-dcf7b3c34a964da32774.bin","sha":"dcf7b3c34a964da3277464ab83af4554cbb4169e8453487ad41e7c0d5bb16529","size":346382,"entries":[["preview-pass",346254,""]]},"preview-winter":{"url":"packs/preview-winter-d484722968f281035b7a.bin","sha":"d484722968f281035b7a8256b00c41f5f3c7494cd47af8fbbe3ad25e5eb0af7e","size":307265,"entries":[["preview-winter",307152,""]]},"preview-rally":{"url":"packs/preview-rally-bf5ba63587dea68e2a3b.bin","sha":"bf5ba63587dea68e2a3b2c6c1939652f49efce6a4cde2adbc20c9cd0550512ba","size":268533,"entries":[["preview-rally",268430,""]]},"preview-free":{"url":"packs/preview-free-a3241572aeb331b61006.bin","sha":"a3241572aeb331b61006a180dd849a79785fda08b586b9a7956769a904d2f84c","size":244777,"entries":[["preview-free",244684,""]]},"preview-dimitrov":{"url":"packs/preview-dimitrov-a7ebec017d9e8cb8da04.bin","sha":"a7ebec017d9e8cb8da0432b5e75e7dc9ff7f38563c6672f3661d8da623d7ee3d","size":163365,"entries":[["preview-dimitrov",163448,""]]},"preview-ridge":{"url":"packs/preview-ridge-610ca7fb7e7759c8fdaf.bin","sha":"610ca7fb7e7759c8fdaf4763a7dd43d68db09c4ede41f4a20d612c9fc1b81d9e","size":25275,"entries":[["preview-ridge",25396,""]]},"preview-desert":{"url":"packs/preview-desert-c5a51ab4ea2ada81a91c.bin","sha":"c5a51ab4ea2ada81a91c25ee9ad1c89bf9068874ff23548066160eb50b842cd5","size":148814,"entries":[["preview-desert",148746,""]]},"preview-airfield":{"url":"packs/preview-airfield-8e2f901d271d8f730d8c.bin","sha":"8e2f901d271d8f730d8ccf3702266a27a0c791396cbeaac8fc6e400f47bf611d","size":184936,"entries":[["preview-airfield",184858,""]]}};
+  const packs = {"world":{"url":"packs/world-16c310c7c7f1d6281097.bin","sha":"16c310c7c7f1d6281097b2f113fb197d3bf33580ce7ae4b0cd529fc1c321673e","size":6575517,"entries":[["g5",855252,""],["US",1959488,"application/octet-stream"],["bS",411274,"image/webp"],["wS",453576,"image/webp"],["vS",380342,"image/webp"],["yS",495172,"image/webp"],["MS",392662,"image/webp"],["TS",375338,"image/webp"],["xS",356710,"image/webp"],["SS",410074,"image/webp"],["LS",254516,"image/webp"],["OS",209288,"image/webp"],["RS",157366,"image/webp"],["PS",199790,"image/webp"],["DS",314356,"image/webp"]]},"sound":{"url":"packs/sound-d4e6199a0406da88fe45.bin","sha":"d4e6199a0406da88fe4547778d6c7057702a228ff8994afc4b491a349a9b8a2d","size":5083040,"entries":[["Bd",1920044,""],["v4",1344771,"application/ogg"],["y4",273276,"application/ogg"],["M4",47284,"application/ogg"],["T4",52998,"application/ogg"],["x4",64841,"application/ogg"],["Zx",1264899,"application/ogg"],["pcmRubber",308927,""]]},"motorE34":{"url":"packs/motorE34-618f0a5fd6933526b764.bin","sha":"618f0a5fd6933526b76402f17098cd4f39ef2384b693a8ca25d362b731de00c8","size":1063228,"entries":[["pcmE34",1113352,""]]},"motorJZX":{"url":"packs/motorJZX-2f4dc73421594ac6a834.bin","sha":"2f4dc73421594ac6a83485fd448cc5f878e029459e8f12529503f713829e06fd","size":985661,"entries":[["pcmJZX",1110472,""]]},"motorSTI":{"url":"packs/motorSTI-4194f9c1d0f0a1101e6d.bin","sha":"4194f9c1d0f0a1101e6dce2c5a03bc011b57f31ec0c86b41ed843deb63ea50ac","size":988311,"entries":[["pcmSTI",1120552,""]]},"motorX5":{"url":"packs/motorX5-5f22523ca5b2f0aab43f.bin","sha":"5f22523ca5b2f0aab43f94473feea532bad30b2e9150b31fa734289f89d0a387","size":997687,"entries":[["pcmX5",1123432,""]]},"traffic":{"url":"packs/traffic-c9badaf5257f9c16c398.bin","sha":"c9badaf5257f9c16c398e377711daf0a36c060dddeffd33c10f0c2d4328e46a7","size":5182444,"entries":[["U5",1765384,""],["_5",4322936,""]]},"Subaru":{"url":"packs/Subaru-09711ef3d6b042d21c42.bin","sha":"09711ef3d6b042d21c42eae9887ad576a9a3b35c02581638a3f7e3561cfaed65","size":5222927,"entries":[["Subaru",6103272,""]]},"Chaser":{"url":"packs/Chaser-3f0078a851f6853b4aa6.bin","sha":"3f0078a851f6853b4aa6b2d4e5ef2ac852f979a1aa705c240a66c6e44687494d","size":4824398,"entries":[["Chaser",8914472,""]]},"X5":{"url":"packs/X5-ddc3cf99bf5c13a88174.bin","sha":"ddc3cf99bf5c13a88174c6e2d8b8cc80acf64403c09a4cd3c8009e7b7cec7797","size":8794598,"entries":[["X5",13200068,""]]},"ridge":{"url":"packs/ridge-72c8ff701cffaf3d3cd9.bin","sha":"72c8ff701cffaf3d3cd91219255c24574f6eac253e87a5019f65028272b2db86","size":2830589,"entries":[["rock",762564,"image/webp"],["grass",1038650,"image/webp"],["road",1028492,"image/webp"]]},"preview-pass":{"url":"packs/preview-pass-dcf7b3c34a964da32774.bin","sha":"dcf7b3c34a964da3277464ab83af4554cbb4169e8453487ad41e7c0d5bb16529","size":346382,"entries":[["preview-pass",346254,""]]},"preview-winter":{"url":"packs/preview-winter-d484722968f281035b7a.bin","sha":"d484722968f281035b7a8256b00c41f5f3c7494cd47af8fbbe3ad25e5eb0af7e","size":307265,"entries":[["preview-winter",307152,""]]},"preview-rally":{"url":"packs/preview-rally-bf5ba63587dea68e2a3b.bin","sha":"bf5ba63587dea68e2a3b2c6c1939652f49efce6a4cde2adbc20c9cd0550512ba","size":268533,"entries":[["preview-rally",268430,""]]},"preview-free":{"url":"packs/preview-free-a3241572aeb331b61006.bin","sha":"a3241572aeb331b61006a180dd849a79785fda08b586b9a7956769a904d2f84c","size":244777,"entries":[["preview-free",244684,""]]},"preview-dimitrov":{"url":"packs/preview-dimitrov-a7ebec017d9e8cb8da04.bin","sha":"a7ebec017d9e8cb8da0432b5e75e7dc9ff7f38563c6672f3661d8da623d7ee3d","size":163365,"entries":[["preview-dimitrov",163448,""]]},"preview-ridge":{"url":"packs/preview-ridge-610ca7fb7e7759c8fdaf.bin","sha":"610ca7fb7e7759c8fdaf4763a7dd43d68db09c4ede41f4a20d612c9fc1b81d9e","size":25275,"entries":[["preview-ridge",25396,""]]},"preview-desert":{"url":"packs/preview-desert-c5a51ab4ea2ada81a91c.bin","sha":"c5a51ab4ea2ada81a91c25ee9ad1c89bf9068874ff23548066160eb50b842cd5","size":148814,"entries":[["preview-desert",148746,""]]},"preview-airfield":{"url":"packs/preview-airfield-8e2f901d271d8f730d8c.bin","sha":"8e2f901d271d8f730d8ccf3702266a27a0c791396cbeaac8fc6e400f47bf611d","size":184936,"entries":[["preview-airfield",184858,""]]}};
   const root = new URL('./',location.href);
   const routes = ['stage','airfield','rally','winter','free','pass','desert','ridge','dimitrov'];
   const online = ['create','createLan','join','directGuest','directHost'];
@@ -3909,6 +3909,12 @@ driveSite = (() => {
     if(ve.x5&&action!=="stage"&&!online.includes(action)&&!qe.showX5)need.push("X5");
     if(action==="ridge"&&!ridgeImages.road)need.push("ridge");
     if(!state.ready)need.push('world','sound');
+    const cars=online.includes(action)?['e34','sti','chaser']:
+      [action==='stage'?'sti':ve.x5?'x5':ve.volvex?'sti':ve.chaser?'chaser':'e34'];
+    for(const key of cars){
+      const pack=motorPacks[key];
+      if(!pack.data())need.push('motor'+pack.asset.slice(3));
+    }
     if(['desert','ridge','dimitrov','join'].includes(action)||online.includes(action)&&['desert','ridge','dimitrov'].includes(document.querySelector('#roomMap')?.value)){
       if(!qe.showSubaru)need.push('Subaru');
       if(!qe.setChaser)need.push('Chaser');
@@ -3924,13 +3930,14 @@ driveSite = (() => {
   }
 
   async function install(data,report){
+    pcmE34??=data.pcmE34;pcmJZX??=data.pcmJZX;pcmSTI??=data.pcmSTI;pcmX5??=data.pcmX5;
     if(!state.ready){
       for(const group of ['world','sound']){
         for(const [key,,mime] of packs[group].entries){
           if(mime)data[key]=URL.createObjectURL(new Blob([data[key]],{type:mime}));
         }
       }
-      ({g5,US,bS,wS,vS,yS,MS,TS,xS,SS,LS,OS,RS,PS,DS,Bd,v4,y4,M4,T4,x4,Zx}=data);
+      ({g5,US,bS,wS,vS,yS,MS,TS,xS,SS,LS,OS,RS,PS,DS,Bd,v4,y4,M4,T4,x4,Zx,pcmRubber}=data);
       await qe.init(ve,(n,msg)=>report(.74+n*.0016,msg),E1);
       for(const [key,,mime] of packs.world.entries)if(mime)URL.revokeObjectURL(data[key]);
       g5=null;
@@ -7326,20 +7333,20 @@ t=0 0\r
   }
   var hd = (n) => n.split(" "),
     d3 = hd(
-      "s x h plane yaw pitch roll rollAngle rollSpeed lift snowDepth u v w ax ay heave airborne shock rush steer steerRate rim lastRim unwind gear shiftId shiftTime clutchLead rpm throttle brake engagement tractionCut slip skid clock meters temp fuel damage dirt mudCoat shattered hitSide kick kickAt kickSide kickFront wetAudio impact hitStrength rough resetId running park bogged overturned strikeId brokenParts shards",
+      "s x h plane yaw pitch roll rollAngle rollSpeed lift snowDepth u v w ax ay heave airborne shock rush steer steerRate rim lastRim unwind gear shiftId shiftTime clutchLead rpm throttle brake engagement tractionCut slip skid clock meters temp fuel damage dirt mudCoat shattered hitSide kick kickAt kickSide kickFront wetAudio splash impact hitStrength rough resetId running park bogged overturned strikeId brokenParts shards",
     ),
     p3 = hd(
       "lights fogLights cabin heater window opening wiper hazard flash wash smoking smokeTime throwTime finishing lastRide radio rainfall wipeTick thunder skyTime",
     ),
     m3 = hd("gas brake clutch steer hand horn wheel"),
     g3 = hd(
-      "boost speedFX chase camDistance camHeight camSmooth camSwing camLevel manual gloves stageGloves fov head seat height horizon shake paint x5Paint rims ride tint weather day traffic exhaust engine ambient rain assist nature tyres cabin impacts ui",
+      "boost speedFX chase camDistance camHeight camSmooth camSwing camLevel manual gloves stageGloves fov head seat height horizon shake paint x5Paint rims ride tint weather day traffic exhaust engine ambient rain assist nature tyres cabin impacts ui blockVol intakeVol pipeVol gearVol turboVol roadVol windVol suspVol trafficVol hornVol echoVol sirenVol binaural",
     ),
-    Qo = { contacts:4, panels:7, sink:4, contact:4, omega: 4, spring: 4, rotation: 4, frontAngles: 2, bumper: 2, crush: 4, lightsOut: 2 },
-    h3 = 2 + d3.length + p3.length + m3.length + g3.length + Object.values(Qo).reduce((n, e) => n + e, 0),
+    Qo = { load:4, tyreSlip:4, contacts:4, panels:7, sink:4, contact:4, omega: 4, spring: 4, rotation: 4, frontAngles: 2, bumper: 2, crush: 4, lightsOut: 2 },
+    h3 = 9 + d3.length + p3.length + m3.length + g3.length + Object.values(Qo).reduce((n, e) => n + e, 0),
     fd = 240,
     u3 = (n) =>
-      n && { x: n.x, s: n.s, yaw: n.yaw, model: n.model, active: n.active, braking: n.braking, stopped: n.stopped };
+      n && { x: n.x, s: n.s, yaw: n.yaw, speed:n.speed, u:n.u, id:n.id, model: n.model, active: n.active, braking: n.braking, stopped: n.stopped };
   function U9(n) {
     return n?.connected
       ? {
@@ -7404,6 +7411,10 @@ t=0 0\r
       for (let h of p3) f[c++] = t[h] || 0;
       for (let h of m3) f[c++] = i[h] || 0;
       for (let h of g3) f[c++] = s[h] || 0;
+      const ears=earPose(e,s,r,null);
+      if(!this.walls||o%5===0)this.walls=sideWalls(e,r.world);
+      for(const value of ears)f[c++]=value;
+      f[c++]=this.walls[0];f[c++]=this.walls[1];
       if (
         ((f[c++] = r.look[0]),
         (f[c] = r.look[1]),
@@ -7426,6 +7437,8 @@ t=0 0\r
         for (let a of p3) e.v[a] = i[s++];
         for (let a of m3) e.input[a] = i[s++];
         for (let a of g3) e.p[a] = i[s++];
+        e.car.audioPose=i.subarray(s,s+5);s+=5;
+        e.car.audioWall=i.subarray(s,s+2);s+=2;
         ((e.look[0] = i[s++]), (e.look[1] = i[s]), (e.car.audioHits = this.hits.get(t)));
         let r = this.traffic[t];
         const road=this.roadTape[Math.floor(t/3)];
@@ -7441,6 +7454,7 @@ t=0 0\r
           (e.car.flow = r?.flow),
           (e.car.event = r?.event),
           (e.room = r?.room),
+          (e.car.friends=e.room?.peers),
           e
         );
       };
@@ -10279,52 +10293,6 @@ If you want to offset all timestamps of a track such that the first one is zero,
     qc = Wd * WL,
     N4 = 2 * kr.length + 4;
   var Il = (n) => ((n = R(n)), n * n * (3 - 2 * n));
-  function w_(n) {
-    let e = 0;
-    for (; e < kr.length - 2 && n > kr[e + 1]; ) e++;
-    let t = R((n - kr[e]) / (kr[e + 1] - kr[e])),
-      i = 1 + 0.38 * t * (1 - t);
-    return { low: e, a: (1 - t) * i, b: t * i };
-  }
-  function $4(n, e, t) {
-    let i = R((80 - n.temp) / 66),
-      s = n.clock,
-      r = 1 - Il((n.rpm - 850) / 450),
-      a = r * (8 + 9 * i) * (Math.sin(s * 4.8) + 0.42 * Math.sin(s * 13.9) + 0.24 * Math.sin(s * 21.81)),
-      o = R(n.rpm + a, 680, 6860),
-      l = Il((o - 950) / 5200),
-      f = n.shiftTime > 0 ? 1 - Il((n.shiftTime - 0.035) / 0.135) : 1,
-      c = 1 - n.tractionCut * R(t.assist / 52, 0, 0.98),
-      h = R(n.engagement),
-      u = 1 - 0.93 * Il((o - 6460) / 320),
-      d = R(n.throttle * f),
-      p = R(d * (0.66 + 0.34 * h) * He(1, c, h) * u),
-      g = (1 - d) ** 2 * h * Il((o - 1040) / 1500),
-      _ = t.chase ? 1 : R(e.opening || 0),
-      m = Zl(n.s),
-      b = t.exhaust === 1,
-      v = Il(p * 0.92 + 0.08 * d),
-      U = v * (0.087 + 0.13 * l),
-      M = (0.232 + 0.149 * l + 0.405 * Math.sqrt(p) + 0.098 * g + 0.034 * i * r) * (t.chase ? 1.12 : 1);
-    return {
-      rpm: o,
-      pair: w_(o),
-      load: p,
-      throttle: d,
-      coast: g,
-      high: l,
-      tunnel: m,
-      window: _,
-      sport: b,
-      dry: M * (1 - v),
-      pull: M * v * (b ? 1.09 : 1),
-      valve: (0.017 + 0.006 * i) * (0.82 + 0.18 * r) + 0.017 * l,
-      air: U,
-      cutoff: 1540 + 2310 * l + 1580 * v + _ * 4700 + (b ? 740 : 0),
-      reflection: (0.035 + m * 0.46) * (1 + 0.42 * _),
-      volume: R(t.engine / 100),
-    };
-  }
   function QL(n) {
     let e = new DataView(Bd.buffer, Bd.byteOffset, Bd.byteLength);
     if (
@@ -10346,208 +10314,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       );
     };
   }
-  function er(n, e, t = 0) {
-    let i = n.createGain();
-    return ((i.gain.value = t), i.connect(e), i);
-  }
-  function ao(n, e, t, i, s = 0) {
-    let r = n.createBiquadFilter();
-    return ((r.type = e), (r.frequency.value = t), (r.Q.value = i), (r.gain.value = s), r);
-  }
-  function v_(n, e) {
-    let t = n.createBufferSource();
-    return ((t.buffer = e), (t.loop = !0), t);
-  }
-  var Bn = (n, e, t, i = 0.023) => n.setTargetAtTime(e, t, i),
-    Qd = class {
-      constructor(e, t) {
-        this.ctx = e;
-        let i = QL(e);
-        ((this.pan = e.createStereoPanner()),
-          this.pan.connect(t),
-          (this.master = er(e, this.pan)),
-          (this.low = ao(e, "lowshelf", 178, 0.67)),
-          (this.body = ao(e, "peaking", 290, 0.92)),
-          (this.throat = ao(e, "peaking", 760, 1.42)),
-          (this.cabin = ao(e, "lowpass", 2200, -2.8)),
-          (this.muffle = ao(e, "highshelf", 1240, 0.7, -6)),
-          (this.tail = ao(e, "lowpass", 550, -1)),
-          (this.pipe = ao(e, "peaking", 102, 1.4, 3)));
-        let s = e.createDelay(0.025),
-          r = e.createStereoPanner();
-        ((r.pan.value = 0.21),
-          (s.delayTime.value = 0.0084),
-          this.tail.connect(this.pipe).connect(s).connect(r).connect(this.cabin),
-          (this.inlet = ao(e, "bandpass", 820, 1.04)));
-        let a = e.createStereoPanner();
-        ((a.pan.value = -0.23),
-          this.inlet.connect(a).connect(this.muffle),
-          this.low
-            .connect(this.body)
-            .connect(this.throat)
-            .connect(this.muffle)
-            .connect(this.cabin)
-            .connect(this.master),
-          (this.pull = er(e, this.low)),
-          (this.coast = er(e, this.low)),
-          (this.valve = er(e, this.cabin)),
-          (this.air = er(e, this.muffle)),
-          (this.exhaust = er(e, this.tail)),
-          (this.rasp = er(e, this.inlet)),
-          this.pull.connect(this.exhaust),
-          this.coast.connect(this.exhaust),
-          this.pull.connect(this.rasp),
-          (this.echo = e.createGain()),
-          (this.echo.gain.value = 0),
-          this.cabin.connect(this.echo));
-        for (let [f, c, h] of [
-          [0.013, -0.6, 0.41],
-          [0.021, 0.56, 0.34],
-          [0.064, -0.6, 0.52],
-          [0.107, 0.66, 0.33],
-          [0.169, 0.1, 0.18],
-        ]) {
-          let u = e.createDelay(0.2);
-          u.delayTime.value = f;
-          let d = e.createStereoPanner();
-          ((d.pan.value = c),
-            this.echo
-              .connect(u)
-              .connect(d)
-              .connect(er(e, this.master, h)));
-        }
-        this.bands = kr.map((f, c) => {
-          let h = v_(e, i(c, c + kr.length)),
-            u = e.createChannelSplitter(2),
-            d = er(e, this.coast),
-            p = er(e, this.pull);
-          return (
-            h.connect(u),
-            u.connect(d, 0),
-            u.connect(p, 1),
-            { src: h, base: f, dry: d.gain, wet: p.gain, level: 0 }
-          );
-        });
-        let o = 2 * kr.length;
-        ((this.tappets = v_(e, i(o))),
-          this.tappets.connect(this.valve),
-          (this.induction = v_(e, i(o + 1))),
-          this.induction.connect(this.air),
-          (this.startClip = i(o + 2)),
-          (this.stopClip = i(o + 3)));
-        let l = e.currentTime + 0.008;
-        for (let f of this.bands) ((f.src.playbackRate.value = 840 / f.base), f.src.start(l));
-        (this.tappets.start(l),
-          this.induction.start(l),
-          (this.startTime = -10),
-          (this.lastLoad = 0),
-          (this.lastThrottle = 0));
-      }
-      stopEffect(e) {
-        if (!this.event) return;
-        let { node: t, env: i } = this.event;
-        (i.gain.setTargetAtTime(0, e, 0.008), t.stop(e + 0.06), (this.event = null));
-      }
-      contact(e, t) {
-        this.stopEffect(t);
-        let i = this.ctx.createBufferSource();
-        i.buffer = e ? this.startClip : this.stopClip;
-        let s = er(this.ctx, this.cabin, e ? 0.46 : 0.59);
-        (i.connect(s), i.start(t), (this.event = { node: i, env: s }), (this.startTime = e ? t : -10));
-      }
-      update(e, t, i, s, r = this.ctx.currentTime, a = null) {
-        let o = e !== this.car || this.serial !== e.resetId || !this.active;
-        ((this.serial = e.resetId),
-          (this.active = s),
-          o || !s
-            ? (this.stopEffect(r),
-              (this.startTime = -10),
-              (this.lastThrottle = this.lastLoad = 0),
-              (this.intake = 0),
-              (this.lift = 0))
-            : e.running !== this.running && this.contact(e.running, r),
-          (this.car = e),
-          (this.running = e.running));
-        let l = $4(a ? { ...e, rpm: 835, throttle: 0, clock: r } : e, t, i),
-          f = 0,
-          c = 0;
-        if (a) {
-          let v = a.x - e.x,
-            U = a.s - e.s,
-            M = Math.max(0.5, Math.hypot(v, U));
-          ((c = (v * Math.sin(e.yaw) + U * Math.cos(e.yaw)) / M),
-            (f = -(v * Math.cos(a.yaw) + U * Math.sin(a.yaw)) / M),
-            (l.volume *= 1.44 / (1 + Math.max(0, M - 1.6) * 0.32)),
-            (l.cutoff = 9100 + c * 2200),
-            (l.valve *= 2.6 + 1.5 * c),
-            (l.window = 1),
-            (l.reflection *= 0.44));
-        }
-        if ((Bn(this.pan.pan, R(f, -1, 1) * 0.84, r, 0.04), Bn(this.master.gain, s ? l.volume : 0, r, 0.014), !s))
-          return;
-        let h = R(r - (this.lastTime ?? r), 0, 0.15);
-        ((this.lastTime = r),
-          (this.intake = R(this.intake * Math.exp(-h * 12) + Math.max(0, l.throttle - this.lastThrottle))),
-          (this.lift = R(this.lift * Math.exp(-h * 6.8) + Math.max(0, this.lastLoad - l.load))),
-          (this.lastLoad = l.load),
-          (this.lastThrottle = l.throttle));
-        let u = r - this.startTime,
-          d = R((u - 0.64) / 0.36),
-          p = e.running ? Math.max(d, l.throttle) : 0,
-          g = e.running ? l.rpm : 520;
-        for (let v = 0; v < this.bands.length; v++) {
-          let U = this.bands[v],
-            M = v - l.pair.low,
-            y = M === 0 ? l.pair.a : M === 1 ? l.pair.b : 0;
-          (Bn(U.src.playbackRate, ((he ? 2 / 3 : 1) * g) / U.base, r, e.running ? 0.021 : 0.092),
-            U.level !== y && (Bn(U.dry, y, r), Bn(U.wet, y, r), (U.level = y)));
-        }
-        (Bn(this.tappets.playbackRate, 0.82 + 216e-6 * g, r, 0.05),
-          Bn(this.induction.playbackRate, (e.chaser?.81:.67) + (e.chaser?102e-6:77e-6) * g, r, 0.06));
-        let _ = a || i.chase ? 1 : l.window * 0.61,
-          m = this.lift * (0.42 + 0.58 * l.high),
-          b = 1 - R((l.rpm - 6470) / 255) * (0.31 + 0.29 * Math.sin(e.clock * 72));
-        (Bn(this.exhaust.gain, (e.x5 ? .295 : he ? 0.31 : e.chaser?.237:.187) + 0.22 * _ + 0.21 * m + (l.sport ? 0.23 : 0), r, 0.038),
-          Bn(this.pipe.frequency, (e.x5?67:e.chaser?82:92) + l.high * 81, r, 0.061),
-          Bn(this.tail.frequency, (e.x5?265:375) + 570 * _ + 165 * l.load, r, 0.055),
-          Bn(this.rasp.gain, 0.12 + 0.38 * l.load + 0.19 * this.intake, r, 0.027),
-          Bn(this.inlet.frequency, (e.x5 ? 306 : he ? 530 : e.chaser?465:372) + 978 * l.high + 165 * l.load, r, 0.036),
-          Bn(this.pull.gain, l.pull * p * b, r, 0.019),
-          Bn(this.coast.gain, (l.dry + 0.14 * m) * p, r, 0.028),
-          Bn(
-            this.air.gain,
-            (l.air + (he ? 0.26 : e.chaser?.245:.16) * this.intake + (he ? 0.115 : e.chaser?.175:.043) * this.lift) * p,
-            r,
-            0.019,
-          ),
-          Bn(this.valve.gain, l.valve * p, r, 0.035),
-          Bn(this.low.gain, (l.sport ? 3.5 : 0.6) + l.coast * 1.25 - c * 4, r, 0.09),
-          Bn(this.body.gain, (l.sport ? 2.45 : 0.24) + l.window * 1.3 - l.high * 2.35, r, 0.065),
-          Bn(this.throat.gain, -2.5 + l.load * 2.35 + (l.sport ? 2.4 : 0) + l.window * 1.55, r, 0.045),
-          Bn(this.throat.frequency, 540 + l.high * 490, r, 0.047),
-          Bn(this.muffle.gain, -5.7 + l.window * 4.9 + (l.sport ? 1.4 : 0), r, 0.07),
-          Bn(this.cabin.frequency, l.cutoff, r, 0.055),
-          Bn(this.echo.gain, l.reflection, r, 0.11));
-      }
-    };
-  var y_ = (n) => R(n) ** 2 * (3 - 2 * R(n));
-  function XL(n) {
-    let e = 0.158 * ((n.omega?.[2] || 0) + (n.omega?.[3] || 0));
-    return Math.max(0, Math.abs(e) - Math.abs(n.u)) / Math.max(1.45, Math.abs(n.u));
-  }
-  function k4(n, e = !1) {
-    let t = XL(n),
-      s =
-        !n.airborne &&
-        !n.park &&
-        n.running &&
-        n.gear !== 0 &&
-        n.throttle > 0.26 &&
-        t > (e ? 0.021 : 0.048) &&
-        (e || n.throttle > 0.65),
-      r = s ? y_((t - 0.018) / 0.066) * y_((n.throttle - 0.26) / 0.54) : 0;
-    return { bite: s, spin: r };
-  }
+  var Bn = (n,e,t,i=.023)=>n.setTargetAtTime(e,t,i);
   function C4(n, e, t, i, s = !1) {
     let r = Math.hypot(n.u, n.v),
       a = n.x - we(n.s),
@@ -10564,7 +10331,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       m = n.airborne ? 0 : Math.sqrt(p),
       b = R(n.rough || 0),
       v = e.day === 4 ? (t.skyTime ?? n.clock / 165) % 4 : e.day,
-      U = y_(1 - Math.abs(3 - v)),
+      U = Il(1 - Math.abs(3 - v)),
       M = R(t.rainfall ?? i),
       y = Ce || h > 0.5 ? 0 : R(i * (0.8 + qs(n.s, a) * 0.78)),
       x = (1 - f) * (o ? 0.29 : Bt ? 0.4 : 1) * (1 - 0.77 * p);
@@ -10738,9 +10505,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       ((this.handReady = -1),
         (this.birdAt = 0),
         (this.nextStone = -1),
-        (this.nextCreak = -1),
-        (this.bumpAt = -1),
-        (this.passes = new Map()));
+        (this.nextCreak = -1));
     }
     update(e, t, i, s, r, a = e.clock) {
       let o = !!t.hand || !!e.park,
@@ -10759,13 +10524,11 @@ If you want to offset all timestamps of a track such that the first one is zero,
           (this.wiper = i.wipeTick || 0),
           (this.turn = i.flash),
           (this.window = i.window),
-          (this.nextStone = this.nextCreak = this.bumpAt = a),
+          (this.nextStone = this.nextCreak = a),
           (this.birdAt = a + 1.5),
-          this.passes.clear(),
           (this.running = c),
           (this.coolTo = -1),
           (this.thunder = i.thunder),
-          (this.inAir = !1),
           (this.pulls = 0)),
         (this.time = a),
         this.hand !== o)
@@ -10793,14 +10556,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       for (let u of e.audioHits || [])
         if (!(u.id <= this.serial) && ((this.serial = u.id), e.clock - u.at < 0.33))
           for (let d of GL(u)) r(...d, "impact");
-      if (((this.inAir && !e.airborne) || e.shock > 0.49) && a >= this.bumpAt) {
-        let u = this.inAir ? 0.41 : 0.1 + 0.14 * R(e.shock);
-        (r("bump", u, 0.82, 0, -0.23, "road"),
-          r("thump", u * 0.58, 1.33, Math.min(0.19, 2.76 / Math.max(5, s.speed)), 0.24, "road"),
-          (this.bumpAt = a + 0.25));
-      }
-      ((this.inAir = !!e.airborne),
-        s.roll > 0 &&
+      (s.roll > 0 &&
           (e.shock > 0.24 || s.rough > 0.38) &&
           a > this.nextCreak &&
           (r("creak", 0.46 + s.rough, 0.94 + 0.15 * Math.sin(a * 7), 0, -0.29),
@@ -10841,30 +10597,6 @@ If you want to offset all timestamps of a track such that the first one is zero,
             "nature",
           ),
           (this.birdAt = a + 9.4 + 4.1 * Math.sin(a * 0.51))));
-      let h = (u, d) => {
-        if (!u || u.active === !1) return;
-        let p = u.x - e.x,
-          g = u.s - e.s,
-          _ = Ie ? g * Math.cos(e.yaw) + p * Math.sin(e.yaw) : g,
-          m = Ie ? p * Math.cos(e.yaw) - g * Math.sin(e.yaw) : p,
-          b = s.speed + (u.stopped ? 0 : Math.cos(u.yaw - e.yaw) < 0 ? 13 : -12);
-        b > 5 &&
-          Math.abs(m) < 9 &&
-          _ > -0.3 &&
-          _ < b * 0.44 &&
-          a > (this.passes.get(d) ?? -1) &&
-          (r(
-            "pass",
-            (0.11 + 0.38 * s.outside) * R(b / 42) * R(1 - Math.abs(m) / 13),
-            1.05 + R(b / 82) * 0.63,
-            0,
-            R(m / 4, -0.92, 0.92),
-            "road",
-          ),
-          this.passes.set(d, a + 1.65));
-      };
-      (h(e.traffic, -1), e.flow?.forEach(h));
-      if(desert)passingSound(e,s,r,this.passes,a);
     }
   };
   var Kc = {
@@ -10933,9 +10665,9 @@ If you want to offset all timestamps of a track such that the first one is zero,
   }
   function qd(n, e) {
     let t = n.createDynamicsCompressor();
-    ((t.threshold.value = -11),
+    ((t.threshold.value = -16),
       (t.knee.value = 11),
-      (t.ratio.value = 5),
+      (t.ratio.value = 4),
       (t.attack.value = 0.003),
       (t.release.value = 0.165));
     let i = n.createWaveShaper();
@@ -10943,82 +10675,781 @@ If you want to offset all timestamps of a track such that the first one is zero,
       (i.curve = Float32Array.from({ length: 2049 }, (s, r) => {
         let a = r / 1024 - 1,
           o = Math.abs(a);
-        return o < 0.81 ? a : Math.sign(a) * (0.81 + 0.18 * Math.tanh((o - 0.81) / 0.18));
+        return o < 0.68 ? a : Math.sign(a) * (0.68 + 0.22 * Math.tanh((o - 0.68) / 0.22));
       })),
       t.connect(i).connect(e),
       t
     );
   }
-  var Hl = class {
-    constructor(e, t) {
-      let i = (this.a = e);
-      ((this.engine = new Qd(i, t)), (this.events = new Xd()), (this.gain = oo(i, t)));
-      let s = (this.channels = {});
-      for (let c of ["road", "impact", "cabin", "nature", "weather", "horn"]) s[c] = oo(i, this.gain);
-      ((this.tyres = Yl(i, s.road, 2840)),
-        (this.breeze = Yl(i, s.nature, 1860)),
-        (this.metal = Yl(i, s.impact, 5100)),
-        (this.room = oo(i, this.gain)));
-      for (let [c, h, u] of [
-        [0.031, -0.69, 0.42],
-        [0.052, 0.74, 0.36],
-        [0.105, -0.18, 0.25],
-        [0.152, 0.58, 0.16],
-      ]) {
-        let d = i.createDelay(0.2),
-          p = i.createStereoPanner();
-        ((d.delayTime.value = c),
-          (p.pan.value = h),
-          s.impact.connect(d),
-          s.road.connect(d),
-          d.connect(p).connect(oo(i, this.room, u)));
-      }
-      for (let c of [335, 402]) {
-        let h = i.createOscillator();
-        ((h.frequency.value = c), (h.type = "triangle"), h.connect(s.horn), h.start());
-      }
-      let r = (this.noise = i.createBuffer(2, Math.round(i.sampleRate * 2.7), i.sampleRate)),
-        a = ct(84715);
-      for (let c = 0; c < 2; c++) {
-        let h = r.getChannelData(c);
-        for (let u = 0; u < h.length; u++) h[u] = 2 * a() - 1;
-      }
-      let o = oo(i, s.road),
-        l = oo(i, s.road);
-      ((this.wind = o.gain), (this.buffet = l.gain), (this.windFilter = Yl(i, o, 760)));
-      let f = Yl(i, l, 186, "bandpass", 1.14);
-      ((this.air = x_(i, this.windFilter, r)),
-        this.air.connect(f),
-        (this.air.loop = !0),
-        this.air.start(),
-        (this.loops = {}));
+  // Motor files are loaded by the regular versioned asset cache. Inline builds
+// set these four variables at startup. Audio never needs a third-party host.
+  var pcmE34;
+  var pcmJZX;
+  var pcmSTI;
+  var pcmX5;
+  var pcmRubber;
+const motorPacks={
+  e34:   {asset:"pcmE34", data:()=>pcmE34,    cylinders:6, inlet:520,pipe:118,ratio:1,   turbo:0,   start:1,   tail:.92},
+  chaser:{asset:"pcmJZX",data:()=>pcmJZX,     cylinders:6, inlet:685,pipe:93, ratio:1.07,turbo:1,   start:1.14,tail:1},
+  sti:   {asset:"pcmSTI",data:()=>pcmSTI,     cylinders:4, inlet:455,pipe:82, ratio:1.16,turbo:.84, start:.96, tail:1.09},
+  x5:    {asset:"pcmX5", data:()=>pcmX5,      cylinders:8, inlet:343,pipe:72, ratio:.89, turbo:0,   start:.98, tail:1.04}
+};
+function motorKey(c){return c.x5?"x5":c.chaser?"chaser":c.volvex||he?"sti":"e34"}
+function readMotorPCM(bytes){
+  const pos=bytes.indexOf(10),meta=JSON.parse(new TextDecoder().decode(bytes.subarray(0,pos)));
+  if(meta.version!==1||meta.rate!==24000)throw Error('Unknown DRIVE motor pack');
+  const raw=new DataView(bytes.buffer,bytes.byteOffset+pos+1,bytes.length-pos-1);
+  let index=0;
+  function channel(count){
+    const a=new Float32Array(count);
+    for(let i=0;i<count;i++,index+=2)a[i]=raw.getInt16(index,true)/32768;
+    return a;
+  }
+  if(meta.split)return {
+    front:channel(meta.split),rear:channel(meta.rear),
+    traffic:[channel(meta.passing),channel(meta.passing),channel(meta.passing)],
+    rpm:120*meta.rate/meta.period
+  };
+  for(const band of meta.bands){
+    const n=band.cycles*band.period;
+    band.tracks=[channel(n),channel(n),channel(n)];
+  }
+  meta.start=channel((raw.byteLength-index)/2);
+  return meta;
+}
+function motorBank(key){
+  const p=motorPacks[key];
+  return p.bank??=readMotorPCM(p.data());
+}
+function monoClip(ctx,array,rate=24000){
+  const buffer=ctx.createBuffer(1,array.length,rate);
+  buffer.copyToChannel(array,0);
+  return buffer;
+}
+
+// The processor has no dependency on the main thread once registered. All
+// time-critical changes are AudioParams, including in OfflineAudioContext.
+function driveProcessor(){
+  class CrankMixer extends AudioWorkletProcessor {
+    static get parameterDescriptors(){
+      return ['rpm','pressure','enabled'].map(name=>({name,defaultValue:name==='rpm'?830:0,automationRate:'k-rate'}));
     }
-    install(e, t = 0) {
-      this.fx = e;
-      let i = this.a,
-        s = (r, a, o = 1) => {
-          let l = r === "rain" ? e.rain : e.library;
-          if (!l) return;
-          let f = oo(i, a),
-            c = x_(i, f, l),
-            [h, u] = Kc[r] || [0, l.duration];
-          ((c.loop = !0),
-            (c.loopStart = h),
-            (c.loopEnd = h + u),
-            (c.playbackRate.value = o),
-            c.start(i.currentTime, h + (((t + i.currentTime) * o) % u)),
-            (this.loops[r] = { src: c, level: f.gain }));
-        };
-      for (let r of ["rumble", "grit", "spray", "scrub", "powder"]) s(r, this.tyres);
-      for (let r of ["woods", "gust", "dusk"]) s(r, this.breeze);
-      s("rain", this.channels.weather);
+    constructor(options){
+      super();
+      this.bands=options.processorOptions.bands;
+      this.pulses=options.processorOptions.cylinders;
+      this.phase=0;this.jitter=0;this.seed=167;
+      this.cut=1;this.speed=830;this.on=true;
+      this.port.onmessage=e=>{if(e.data==='dispose')this.on=false};
     }
+    process(_,outs,p){
+      if(!this.on)return false;
+      if(p.enabled[0]<.0001)return true;
+      const hz=sampleRate, rpm=p.rpm[0],load=p.pressure[0], table=this.bands;
+      let slot=0;
+      while(slot<table.length-2 && rpm>table[slot+1].rpm)slot++;
+      const a=table[slot],b=table[slot+1];
+      const blend=Math.max(0,Math.min(1,(rpm-a.rpm)/(b.rpm-a.rpm)));
+      // Both bands share the same 720-degree clock. Correlated orders need
+      // less centre boost than uncorrelated equal-power sources.
+      const z=blend*blend*(3-2*blend), comp=1+.38*z*(1-z);
+      const n=outs[0][0].length;
+      this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;
+      this.jitter+=((this.seed/2147483648-1)-this.jitter)*.083;
+      const rough=1+this.jitter*(rpm<1240?.048:.007);
+      const delta=(rpm*rough-this.speed)/n;
+      const lim=Math.min(1,Math.max(0,(rpm-6580)/150))*load;
+      const gainA=(1-z)*comp,gainB=z*comp;
+      // A second take offset by whole engine cycles slowly changes the
+      // broadband texture without detuning the cylinder firing harmonics.
+      const offsetA=(a.cycles>>1)*a.period,offsetB=(b.cycles>>1)*b.period;
+      const wash=.22+.14*Math.sin(currentTime*1.63)+.079*Math.sin(currentTime*2.39);
+      const nA=a.tracks[0].length,nB=b.tracks[0].length;
+      let phase=this.phase;
+      for(let i=0;i<n;i++){
+        this.speed+=delta;
+        phase+=this.speed/(120*hz);
+        // Firing cuts are tied to the crank, never to the render rate.
+        const firing=Math.floor(phase*this.pulses);
+        const fire=1-(((firing*7)%29)<13?.83:0)*lim;
+        this.cut+=(fire-this.cut)*Math.min(1,690/hz);
+        const pa=(phase%a.cycles)*a.period,pb=(phase%b.cycles)*b.period;
+        const ia=pa|0,ib=pb|0,fa=pa-ia,fb=pb-ib;
+        const ja=ia+1===nA?0:ia+1,jb=ib+1===nB?0:ib+1;
+        const ia2=ia+offsetA>=nA?ia+offsetA-nA:ia+offsetA;
+        const ib2=ib+offsetB>=nB?ib+offsetB-nB:ib+offsetB;
+        const ja2=ia2+1===nA?0:ia2+1,jb2=ib2+1===nB?0:ib2+1;
+        for(let k=0;k<3;k++){
+          const x=a.tracks[k],y=b.tracks[k];
+          const v=(x[ia]+(x[ja]-x[ia])*fa)*gainA+(y[ib]+(y[jb]-y[ib])*fb)*gainB;
+          const alt=(x[ia2]+(x[ja2]-x[ia2])*fa)*gainA+(y[ib2]+(y[jb2]-y[ib2])*fb)*gainB;
+          outs[k][0][i]=(v+(alt-v)*wash)*(k===1?1:this.cut);
+        }
+      }
+      this.phase=phase;
+      return true;
+    }
+  }
+  registerProcessor('drive-crank',CrankMixer);
+}
+const motorModules=new WeakMap();
+function prepareMotor(ctx){
+  if(!motorModules.has(ctx)){
+    const state={ready:false};
+    motorModules.set(ctx,state);
+    state.done=(async()=>{
+      if(!ctx.audioWorklet||typeof AudioWorkletNode==='undefined')return;
+      const url=URL.createObjectURL(new Blob(['('+driveProcessor.toString()+')()'],{type:'text/javascript'}));
+      try{await ctx.audioWorklet.addModule(url);state.ready=true}
+      catch(e){console.warn("DRIVE: Web Audio fallback",e.message)}
+      finally{URL.revokeObjectURL(url)}
+    })();
+  }
+  return motorModules.get(ctx).done;
+}
+function createMotorSource(ctx,key,targets){
+  const bank=motorBank(key),base=motorPacks[key];
+  if(motorModules.get(ctx)?.ready){
+    try{
+      const node=new AudioWorkletNode(ctx,'drive-crank',{numberOfInputs:0,numberOfOutputs:3,
+        outputChannelCount:[1,1,1],processorOptions:{bands:bank.bands,cylinders:base.cylinders}});
+      targets.forEach((v,i)=>node.connect(v,i));
+      const rpm=node.parameters.get('rpm'),pressure=node.parameters.get('pressure'),enabled=node.parameters.get('enabled');
+      const src={type:"worklet",update(t,r,load,run){
+        Bn(rpm,r,t,.021);Bn(pressure,load,t,.014);Bn(enabled,+run,t,.03);
+      },stop(){node.port.postMessage("dispose");node.disconnect();node.port.close()}};
+      node.onprocessorerror=()=>{src.failed=true};
+      return src;
+    }catch(error){console.warn('DRIVE: motor node',error.message)}
+  }
+  // HTTP LAN pages without a secure context cannot load AudioWorklets.
+  // Run the same bank via native looped buffers, using a common start time.
+  const at=ctx.currentTime;
+  const layers=bank.bands.map(b=>{
+    const clip=ctx.createBuffer(3,b.period*b.cycles,bank.rate);
+    b.tracks.forEach((track,i)=>clip.copyToChannel(track,i));
+    const split=ctx.createChannelSplitter(3),gain=oo(ctx,split);
+    const voice=x_(ctx,gain,clip);
+    targets.forEach((n,i)=>split.connect(n,i));
+    voice.loop=true;voice.playbackRate.value=830*b.period/(120*bank.rate);voice.start(at);
+    return {voice,gain,split,b};
+  });
+  return {type:'native',update(t,r,load,run){
+    let idx=0;
+    while(idx<layers.length-2&&r>layers[idx+1].b.rpm)idx++;
+    const low=layers[idx].b.rpm,blend=Il((r-low)/(layers[idx+1].b.rpm-low));
+    const cut=1-R((r-6580)/160)*load*(.32+.25*Math.sin(t*74));
+    for(let k=0;k<layers.length;k++){
+      const l=layers[k];
+      const level=k===idx?1-blend:k===idx+1?blend:0;
+      Bn(l.voice.playbackRate,r*l.b.period/(120*bank.rate),t,.021);
+      if(level||l.last){Bn(l.gain.gain,run?level*cut*(1+.38*blend*(1-blend)):0,t,.018);l.last=level}
+    }
+  }, stop(){for(const l of layers){l.voice.stop();l.split.disconnect()}}};
+}
+
+class DriveMotor {
+  constructor(mix){
+    const c=this.ctx=mix.a;
+    this.mix=mix;
+    this.bay=oo(c,mix.spatial.emitter('engine',0,1.43,.68),1);
+    this.inlet=oo(c,mix.spatial.emitter('intake',-.43,1.71,.66),1);
+    this.pipe=oo(c,mix.spatial.emitter('tail',-.49,-2.14,.28),1);
+    this.box=oo(c,mix.spatial.emitter('gear',0,.17,.26),1);
+    this.spool=oo(c,this.inlet);
+    this.head=oo(c,this.bay);
+    this.air=oo(c,this.inlet);
+    this.outlet=oo(c,this.pipe);
+    this.block=Yl(c,this.head,3200);
+    this.throat=Yl(c,this.air,700,'peaking',.84);this.throat.gain.value=4.5;
+    this.tail=Yl(c,this.outlet,2500);
+    this.resonance=Yl(c,this.tail,90,'peaking',.94);
+    this.inputs=[this.block,this.throat,this.resonance];
+    this.whine=oo(c,this.box);this.gearTone=c.createOscillator();
+    this.gearTone.connect(this.whine);this.gearTone.start();
+    this.teeth=oo(c,this.box);
+    this.mesh=Yl(c,this.teeth,800,'bandpass',4);
+    this.turbo=Yl(c,this.spool,1450,'bandpass',16);
+    this.hiss=oo(c,this.inlet);
+    this.bypass=Yl(c,this.hiss,1800,'bandpass',.9);
+    this.rattle=oo(c,this.bay);
+    const valve=Yl(c,this.rattle,2800,'bandpass',1.8);
+    const n=x_(c,this.mesh,mix.noise);n.loop=true;
+    n.connect(this.turbo);n.connect(this.bypass);n.connect(valve);n.start();
+    this.stopClip=QL(c)(kr.length*2+3);
+    this.load=0;this.boost=0;this.running=false;
+  }
+  select(key){
+    if(this.key===key&&!this.source?.failed)return;
+    if(this.source?.failed)motorModules.get(this.ctx).ready=false;
+    this.source?.stop();
+    this.key=key;
+    this.spec=motorPacks[key];
+    this.startClip=monoClip(this.ctx,motorBank(key).start);
+    this.source=createMotorSource(this.ctx,key,this.inputs);
+  }
+  crack(t,power){
+    const c=this.ctx,amp=oo(c,this.pipe),n=x_(c,amp,this.mix.noise);
+    const tone=Yl(c,amp,133,'lowpass',5);
+    n.disconnect();n.connect(tone);
+    tone.frequency.setValueAtTime(1900,t);tone.frequency.exponentialRampToValueAtTime(108,t+.034);
+    amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(power,t+.002);
+    amp.gain.exponentialRampToValueAtTime(.0001,t+.145);
+    n.start(t,(t*.39)%2);n.stop(t+.15);
+  }
+  update(car,input,v,p,t,walk,reset){
+    const key=motorKey(car);
+    reset=reset||key!==this.key;
+    this.select(key);
+    const spec=this.spec,ext=walk||!!p.chase,window=ext?1:R(v.opening||0);
+    const dt=R(t-(this.time??t),0,.15);
+    this.time=t;
+    const run=!!car.running, engage=R(car.engagement||0);
+    const rpm=walk?835:R(car.rpm||0,590,6860);
+    const rev=Il((rpm-850)/5650);
+    const pedal=walk?0:R(input.gas||0);
+    const cut=Il(((car.shiftTime||0)-.025)/.1);
+    const load=walk?0:R((car.throttle*.81+pedal*.19)*(1-cut)*(.6+.4*engage)*
+      (1-.76*R(car.tractionCut||0)*engage));
+    if(reset){
+      this.startAt=-5;this.popAt=-1;this.boost=0;this.vent=0;this.thrust=0;
+      this.load=load;this.gear=car.shiftId;
+    }
+    if(!reset&&this.running!==run){
+      this.startAt=run?t:-5;
+      const clip=run?this.startClip:this.stopClip;
+      this.mix.one(clip,[0,clip.duration],this.bay,run?.94:.44,run?spec.start:1,0,t,false);
+      this.mix.play('button',.14,.78,0,.2,'cabin');
+    }
+    const lift=reset?0:Math.max(0,this.load-load);
+    const shifted=this.gear!==car.shiftId;
+    this.gear=car.shiftId;
+    this.running=run;
+    this.load=load;
+    this.thrust=Math.max(load,this.thrust*Math.exp(-dt*3.5));
+    const coast=(1-load)**2*engage*Il((rpm-1450)/2100);
+    const sport=p.exhaust===1;
+    const release=this.thrust-load;
+    if(run&&rpm>3200&&t>this.popAt&&(shifted||release>.37||lift>.35)&&(sport||spec.turbo)){
+      const force=(sport?.26:.125)*(.57+.43*rev);
+      this.crack(t+.043,force);
+      if(sport&&rpm>4800)this.crack(t+.129,force*.37);
+      this.popAt=t+.43;
+    }
+    this.vent=Math.max(this.vent*Math.exp(-dt*8),release*this.boost,lift*this.boost);
+    const spool=spec.turbo*load*Il((rpm-(key==='sti'?1920:1650))/2350);
+    this.boost+=(spool-this.boost)*(1-Math.exp(-dt/(spool>this.boost?.28:.15)));
+    const motor=run?Math.max(Il((t-this.startAt-.48)/.54),pedal):0;
+    const cold=R((70-(car.temp??70))/65);
+    const pulse=rpm+(1-rev)*(4+3*cold)*Math.sin(5.1*t);
+    this.source.update(t,pulse,load,run);
+    const gain=(dest,value,tau=.03)=>Bn(dest.gain,value,t,tau);
+    const volume=name=>(p[name]??80)*.0125;
+    const main=R(p.engine*.01);
+    gain(this.bay,main*volume('blockVol')*(ext?.8:1));
+    gain(this.pipe,main*volume('pipeVol')*(ext?1.19:.64+.33*window));
+    gain(this.inlet,main*(ext?.83:1));
+    gain(this.head,motor*(.35+.19*rev+.25*load+.06*cold+.08*coast));
+    gain(this.outlet,motor*spec.tail*(.31+.13*rev+.43*load+.17*coast)*(sport?1.17:1));
+    gain(this.air,motor*volume('intakeVol')*(.057+.15*rev+.49*load+.09*pedal));
+    gain(this.rattle,motor*(.011+.016*rev+.014*cold));
+    gain(this.spool,motor*this.boost*volume('turboVol')*.42);
+    gain(this.hiss,motor*spec.turbo*volume('turboVol')*(.034*this.boost+.31*this.vent),.018);
+    Bn(this.turbo.frequency,1240+3160*this.boost+530*rev,t,.11);
+    Bn(this.bypass.frequency,1450+930*this.boost,t,.052);
+    Bn(this.throat.frequency,spec.inlet+900*rev+222*load,t,.045);
+    Bn(this.resonance.frequency,spec.pipe+rev*74,t,.09);
+    Bn(this.resonance.gain,(sport?4.7:2)+coast*1.1,t,.08);
+    Bn(this.block.frequency,1650+1950*rev+2000*load+3000*window,t,.056);
+    Bn(this.tail.frequency,690+1500*rev+load*2800+window*1200+(sport?1440:0),t,.043);
+    const speed=Math.hypot(car.u,car.v);
+    const tooth=R(speed*19*spec.ratio*(car.gear<0?1.84:1),80,2800);
+    Bn(this.gearTone.frequency,tooth,t,.059);
+    Bn(this.mesh.frequency,tooth*1.53,t,.067);
+    gain(this.box,main*volume('gearVol')*(ext?.44:1));
+    const torque=walk?0:Il(speed/11)*(.31+.69*engage)*(1-.68*cut);
+    gain(this.whine,torque*(car.gear<0?.035:.004+.004*coast),.052);
+    gain(this.teeth,torque*(.063+.068*load+.07*coast));
+  }
+}
+
+  // Fixed Web Audio listener. Convert x/station and height to the camera's
+// local axes, so the radio, UI and voice chat stay head-locked.
+function earPose(car,p,view,walk){
+  const pos=view?.camera?.position,body=view?.car?.position;
+  const m=view?.camera?.matrixWorld?.elements;
+  if(walk)return [walk.x-car.x,walk.s-car.s,walk.y-car.h,-walk.yaw,walk.pitch];
+  if(m&&body&&pos&&view.hasFrame){
+    const x=pos.x-body.x,s=body.z-pos.z;
+    if(Math.hypot(x,s)<14&&!!p.chase===(Math.hypot(x,s)>1))
+      return [x,s,pos.y-body.y,Math.atan2(-m[8],m[10]),Math.asin(R(-m[9],-1,1))];
+  }
+  const d=p.chase?(p.chase===2?p.camDistance*.1:6):0;
+  const heading=car.yaw+(p.chase===2?car.slip*.83:0);
+  return [-d*Math.sin(heading),-d*Math.cos(heading),d?1.95:1.13,heading,d?-.13:-.21];
+}
+// Distance from the car to each side's nearest reflective collision box.
+// Store only two scalars for a replay, not a copy of the scene.
+function sideWalls(car,world){
+  const wall=[42,42],sn=Math.sin(car.yaw),cs=Math.cos(car.yaw);
+  function visit(list){
+    if(!list)return;
+    for(const b of list){
+      if(!b.w||!['wall','building','bank','barrier'].includes(b.kind))continue;
+      const x=car.x-b.x,s=car.s-b.s;
+      if(Math.abs(x)>b.bound+42||Math.abs(s)>b.bound+42)continue;
+      const a=R(x*b.rx+s*b.rs,-b.w,b.w),z=R(x*b.fx+s*b.fs,-b.l,b.l);
+      const dx=a*b.rx+z*b.fx-x,ds=a*b.rs+z*b.fs-s;
+      const side=dx*cs-ds*sn,dist=Math.hypot(dx,ds);
+      if(Math.abs(side)>.32*dist)wall[+(side>0)]=Math.min(wall[+(side>0)],dist);
+    }
+  }
+  if(dmCity){
+    const grid=dmPrep().walls;
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)visit(grid.get(dmKey(car.x+i*32,car.s+j*32,32)));
+  }else if(world?.tiles){
+    for(let k=Math.floor(car.s/48)-1;k<=Math.floor(car.s/48)+1;k++)visit(world.tiles.get(k)?.userData?.colliders);
+  }
+  return wall;
+}
+class DriveSpace{
+  constructor(mix){
+    const c=this.ctx=mix.a;
+    this.emitters=[];
+    this.bus=oo(c,mix.gain,1);
+    this.filtered=Yl(c,this.bus,2100);
+    this.shield=Yl(c,this.filtered,1800,'highshelf',.65);
+    this.send=oo(c,this.shield,1);
+    this.returns=oo(c,this.filtered);
+    this.taps=[];
+    // Separate wall and tunnel paths. No feedback loop or full-scene raycast.
+    for(const [seconds,pan,level] of [[.018,-.8,.47],[.026,.8,.41],[.049,-.68,.37],
+      [.082,.73,.32],[.133,-.48,.23],[.201,.51,.18],[.294,-.19,.114],[.417,.28,.071]]){
+      const delay=c.createDelay(.55),stereo=c.createStereoPanner();
+      stereo.pan.value=pan;delay.delayTime.value=seconds;
+      const color=Yl(c,delay,4200-5500*seconds);
+      const tap=oo(c,color);
+      this.send.connect(tap);
+      delay.connect(stereo).connect(this.returns);
+      this.taps.push({delay,tap,level,seconds});
+    }
+    this.wall=[42,42];this.nextWall=0;
+  }
+  emitter(name,side,ahead,height){
+    const node=this.ctx.createPanner();
+    node.panningModel="equalpower";
+    node.distanceModel="inverse";
+    node.refDistance=2;
+    node.rolloffFactor=0;
+    node.connect(this.send);
+    if(name)this.emitters.push({node,side,ahead,height,name});
+    return node;
+  }
+  position(node,dx,ds,h,t){
+    const x=dx-this.pose[0],s=ds-this.pose[1],y=h-this.pose[2];
+    const ahead=s*this.cos+x*this.sin;
+    const px=x*this.cos-s*this.sin,py=y*this.cp-ahead*this.sp,pz=-ahead*this.cp-y*this.sp;
+    Bn(node.positionX,px,t,.035);Bn(node.positionY,py,t,.035);Bn(node.positionZ,pz,t,.035);
+  }
+  update(car,p,scene,t,walk,mix){
+    this.pose=car.audioPose||earPose(car,p,mix.view,walk);
+    this.sin=Math.sin(this.pose[3]);this.cos=Math.cos(this.pose[3]);
+    this.sp=Math.sin(this.pose[4]);this.cp=Math.cos(this.pose[4]);
+    const sn=Math.sin(car.yaw),cs=Math.cos(car.yaw);
+    const outer=walk||!!p.chase;
+    const w=outer?1:scene.open;
+    const away=walk?1/(1+.24*Math.max(0,Math.hypot(this.pose[0],this.pose[1])-1.9)):1;
+    Bn(this.bus.gain,away,t,.065);
+    Bn(this.filtered.frequency,outer?15800:2050+10500*w,t,.068);
+    Bn(this.shield.gain,-7*(1-w),t,.078);
+    for(const {node,side,ahead,height,name} of this.emitters){
+      // Headphones mode is opt-in. Avoid HRTF on every moving tyre.
+      const model=p.binaural&&['engine','tail'].includes(name)?'HRTF':'equalpower';
+      if(node.panningModel!==model)node.panningModel=model;
+      this.position(node,ahead*sn+side*cs,ahead*cs-side*sn,height,t);
+    }
+    if(t>=this.nextWall||mix.resetting){
+      this.nextWall=t+.09;
+      this.wall=car.audioWall||sideWalls(car,mix.view?.world);
+      const tunnel=scene.tunnel;
+      for(let i=0;i<this.taps.length;i++){
+        const {delay,tap,level,seconds}=this.taps[i],d=this.wall[i%2];
+        const outdoor=i<2?.62*R(1-d/36)**2:0;
+        Bn(tap.gain,level*He(outdoor,1,tunnel),t,.076);
+        if(i<2)Bn(delay.delayTime,He((2*d+1.5)/343,seconds,tunnel),t,.15);
+      }
+    }
+    Bn(this.returns.gain,(p.echoVol??75)/75*(.43+.23*w),t,.088);
+  }
+}
+
+// Four persistent slots share immutable engine buffers. No restart or new
+// oscillator per car passing the camera. Reserve priority for network peers.
+class TrafficAudio {
+  constructor(mix){
+    const c=this.c=mix.a;
+    this.space=mix.spatial;
+    this.slots=[];
+    this.master=oo(c,this.space.send);
+    this.candidates=[];
+    this.at=-1;
+    this.mix=mix;
+    const {traffic,rpm}=mix.surfaceBank;
+    this.base=rpm;
+    this.clip=c.createBuffer(traffic.length,traffic[0].length,24000);
+    traffic.forEach((wave,k)=>this.clip.copyToChannel(wave,k));
+  }
+  make(index){
+    const ctx=this.c,node=ctx.createPanner();
+    node.rolloffFactor=0;node.connect(this.master);
+    const low=Yl(ctx,node,4500);
+    const gain=oo(ctx,low),road=oo(ctx,low),horn=oo(ctx,low);
+    const filter=Yl(ctx,road,920,'bandpass',.58);
+    const hiss=x_(ctx,filter,this.mix.noise);
+    hiss.loop=true;hiss.start(0,.37*index);
+    const split=ctx.createChannelSplitter(3);
+    const models=[0,1,2].map(k=>{
+      const level=oo(ctx,gain);
+      split.connect(level,k);
+      return level.gain;
+    });
+    const src=x_(ctx,split,this.clip);
+    src.loop=true;src.start(0,index*.27);
+    for(const freq of [336,401]){
+      const tone=ctx.createOscillator();tone.frequency.value=freq;
+      tone.type="triangle";tone.connect(horn);tone.start();
+    }
+    return {gain,low,road,horn,node,src,models,id:null};
+  }
+  update(car,p,t,walk){
+    if(t<this.at&&!this.mix.resetting)return;
+    this.at=t+.029;
+    const list=this.candidates;list.length=0;
+    const eye=this.space.pose;
+    const add=(a,id,peer=false)=>{
+      if(!a||a.active===false||!Number.isFinite(a.s)||!Number.isFinite(a.x))return;
+      const x=a.x-car.x-eye[0],s=a.s-car.s-eye[1];
+      if(Math.abs(x)>106||Math.abs(s)>106)return;
+      const d=Math.hypot(x,s);
+      if(d<106)list.push({a,id,peer,x,s,d,rank:d-(peer?39:0)-(this.slots.some(v=>v.id===id)?6:0)});
+    };
+    add(car.traffic,'oncoming');
+    for(const [group,tag] of [[car.flow,'f'],[car.highway,'h'],[car.cityFlow,'c'],[car.patrols,'p']])
+      if(group)for(let k=0;k<group.length;k++)add(group[k],tag+(group[k].id??k));
+    for(const peer of car.friends||[])add(peer.visual,'peer'+peer.slot,true);
+    list.sort((a,b)=>a.rank-b.rank);list.length=Math.min(4,list.length);
+    while(this.slots.length<list.length)this.slots.push(this.make(this.slots.length));
+    for(const slot of this.slots){
+      slot.target=list.find(obj=>obj.id===slot.id);
+      if(slot.target)slot.target.used=true;
+    }
+    Bn(this.master.gain,(p.trafficVol??76)*.01*p.ambient*.01*(p.chase||walk?1:.69),t,.05);
+    const sin=Math.sin(car.yaw),cos=Math.cos(car.yaw);
+    const vx=walk?0:car.u*sin+car.v*cos,vs=walk?0:car.u*cos-car.v*sin;
+    for(const slot of this.slots){
+      const obj=slot.target||list.find(o=>!o.used);
+      if(!obj){
+        slot.id=null;
+        for(const v of [slot.gain,slot.horn,slot.road])Bn(v.gain,0,t,.038);
+        continue;
+      }
+      obj.used=true;
+      const {id,a,d,x,s,peer}=obj;
+      const speed=a.stopped?0:(a.u??a.speed??12),turn=a.yaw||0;
+      const ux=speed*Math.sin(turn)+(a.v||0)*Math.cos(turn);
+      const us=speed*Math.cos(turn)-(a.v||0)*Math.sin(turn);
+      const line=Math.max(1.5,d);
+      const approach=R((vx*x+vs*s)/line,-108,108),recede=R((ux*x+us*s)/line,-108,108);
+      const doppler=R((343+approach)/(343+recede),.65,1.52);
+      const amp=R((106-d)/38)/(1+Math.max(0,d-1.6)*.22);
+      const rev=peer?a.rev:850+Math.min(3210,Math.abs(speed)*96)+(a.kind||0)*93;
+      const flyby=R(Math.hypot(ux-vx,us-vs)/55);
+      const height=Number.isFinite(a.h)?R(a.h-car.h,-14,14):0;
+      this.space.position(slot.node,a.x-car.x,a.s-car.s,.6+height,t);
+      const model=a.kind===1||a.kind===2?a.kind:0;
+      if(slot.model!==model){
+        slot.models.forEach((v,k)=>Bn(v,+(k===model),t,.037));
+        slot.model=model;
+      }
+      slot.id=id;slot.pitch=doppler;
+      Bn(slot.src.playbackRate,R(doppler*(rev||830)/this.base,.19,2.8),t,.034);
+      Bn(slot.low.frequency,1800+8600*R(1-d/86),t,.064);
+      Bn(slot.gain.gain,rev?amp*(.58+.59*R(rev/6200))*(peer?p.engine*.013:1):0,t,.032);
+      Bn(slot.road.gain,amp*(.05+.72*flyby)*R((Math.abs(speed)+flyby*14)/13),t,.027);
+      Bn(slot.horn.gain,a.horn?amp*.27:0,t,.012);
+    }
+  }
+}
+
+// Both the live game and the offline renderer hear the same officer. Use
+// one spatial emitter for the closest siren, even in a crowded pursuit.
+class PatrolAudio{
+  constructor(mix){this.mix=mix;this.next=0}
+  update(car,p,t){
+    if(t<this.next&&!this.mix.resetting)return;
+    this.next=t+.045;
+    const {unit,range}=nearestSiren(car);
+    if(!unit||range>=235){
+      if(this.gain&&this.active)Bn(this.gain.gain,0,t,.024);
+      this.active=false;
+      return;
+    }
+    const c=this.mix.a;
+    if(!this.gain){
+      this.node=this.mix.spatial.emitter(null);
+      this.gain=oo(c,this.node);
+      this.low=Yl(c,this.gain,3600);
+      this.tone=c.createOscillator();this.sweep=c.createOscillator();
+      this.tone.setPeriodicWave(c.createPeriodicWave(new Float32Array(6),new Float32Array([0,1,.23,.33,.06,.12])));
+      this.tone.frequency.value=945;
+      this.sweep.frequency.value=.31;
+      this.sweep.connect(oo(c,this.tone.frequency,326));
+      this.tone.connect(this.low);
+      this.sweep.start(t);this.tone.start(t);
+    }
+    const own=unit===car;
+    const closing=this.active&&unit.id===this.id&&t>this.last?(this.range-range)/(t-this.last):0;
+    this.id=unit.id;this.range=range;this.active=true;this.last=t;
+    this.mix.spatial.position(this.node,unit.x-car.x,unit.s-car.s,1.52,t);
+    const weight=own?.54:R((235-range)/85)/(1+range/41);
+    Bn(this.gain.gain,.142*weight*p.ambient*.01*(p.sirenVol??80)/80,t,.055);
+    Bn(this.tone.frequency,945*(1+R(closing/343,-.15,.18)),t,.09);
+    Bn(this.low.frequency,6000/(1+range/170),t,.12);
+    Bn(this.sweep.frequency,(own||range<45)&&car.clock%7.5>4.8?2.9:.31,t,.09);
+  }
+}
+
+  // Use the same road classification, hub velocities and wheel loads as the
+// contact and track code. Do not feed any audio state back to the chassis.
+class RoadAudio{
+  constructor(mix){
+    this.mix=mix;
+    this.spring=[0,0,0,0];this.hole=[0,0,0,0];
+    this.at=[0,0,0,0];this.axles=[];
+    const c=mix.a;
+    const rubber=mix.surfaceBank;
+    for(let k=0;k<2;k++){
+      const emitter=mix.spatial.emitter('rubber',0,k?-1.35:1.28,.18);
+      const pan=c.createStereoPanner();
+      const l=oo(c,pan),filter=Yl(c,l,4200);
+      pan.connect(emitter);
+      const src=x_(c,filter,monoClip(c,k?rubber.rear:rubber.front));src.loop=true;src.start();
+      this.axles.push({src,filter,l,pan});
+    }
+    const mud=oo(c,mix.channels.road);
+    this.mud=mud;
+    const g=Yl(c,mud,380,'bandpass',1.7);
+    this.water=x_(c,g,mix.noise);this.water.loop=true;this.water.start(0,1.31);
+    this.inAir=false;
+  }
+  update(car,p,scene,t,walk,reset){
+    const sn=Math.sin(car.yaw),cs=Math.cos(car.yaw),mix=this.mix;
+    const speed=scene.speed,press=car.x5?5290:3680;
+    let tar=0,loose=0,snow=0,mud=0,gravel=0,scrub=0,left=0,right=0,weight=0;
+    if(reset){
+      this.at.fill(t);this.inAir=false;this.drop=0;this.nextSplash=t;this.hitAt=t;
+    }
+    const mass=car.x5?1.13:1;
+    if(!walk&&this.inAir&&!car.airborne){
+      const size=R(.3+this.drop*.17+.34*car.shock);
+      mix.play("thump",size*.72*mass,.68,0,.03,"susp");
+      mix.play("bump",size*.54,.91,.045,-.21,"susp");
+      mix.play("creak",size*.35,.87,.115,.26,"susp");
+      this.at.fill(t+.17);
+    }
+    this.inAir=!!car.airborne;
+    this.drop=this.inAir?Math.max(this.drop||0,-(car.heave||0)):0;
+    for(let w=0;w<4;w++){
+      const a=w>>1,side=w%2?1:-1;
+      const chassis=rbFleet[car.x5?3:car.chaser?1:car.volvex||he?2:0];
+      const axle=a?chassis.rear:chassis.front,offset=.76*side;
+      const x=car.x+sn*axle+cs*offset,s=car.s+cs*axle-sn*offset;
+      const lateral=x-we(s);
+      const type=Bt?(Math.abs(lateral)<Ns?ROAD_TAR:ROAD_GRAVEL):wheelSurface(x,s,lateral,car.h);
+      const touch=walk||car.airborne?0:R(car.contact[w]);
+      const load=R((car.load[w]??press)/press,0,1.7)*touch;
+      const shear=wheelShear(car,w,axle,offset);
+      const slip=Math.abs(car.tyreSlip[w]||car.slip);
+      const slide=Il((slip-.047)/.26)*Il(speed/9);
+      const strain=Math.max(shear*.88,slide,R(car.skid-.06)*.83);
+      const slipVolume=Math.sqrt(load)*strain*(.65+.35*R(speed/25));
+      const hard=type===ROAD_TAR,soft=type===ROAD_SOIL;
+      if(hard)tar+=touch;
+      else if(type===ROAD_SNOW)snow+=touch+.41*slipVolume;
+      else{
+        loose+=touch+.49*slipVolume;
+        if(soft)mud+=touch*R(scene.spray*.84+R(car.sink[w]*17)+car.splash*4);
+        else gravel+=touch;
+      }
+      const squeal=hard?slipVolume*(1-.66*scene.spray):0;
+      if(side<0)left=squeal;else right=squeal;
+      weight+=load;
+      if(side>0){
+        const {src,filter,l,pan}=this.axles[a];
+        const strength=R(.5*(left+right));
+        scrub+=strength*.5;
+        const level=strength*(.32+.30*scene.outside)*(p.tyres/78)*(p.ambient/72);
+        Bn(l.gain,level,t,strength>.16?.034:.09);
+        Bn(src.playbackRate,.85+.14*scene.move+.065*strength+.036*(weight*.5-1)+
+          .018*Math.sin(13*t+a)+.012*Math.sin(24*t+3*a),t,.043);
+        Bn(filter.frequency,1600+strength*3310+1400*scene.outside,t,.05);
+        Bn(pan.pan,R((right-left)*.74,-.7,.7),t,.06);
+        weight=0;
+      }
+      const compression=car.spring[w],hole=dmCity?dmUneven(x,s):0;
+      if(!reset&&touch&&speed>2&&t>=this.at[w]&&t>=this.hitAt){
+        const strike=R(Math.max(Math.abs(hole-this.hole[w])*29,
+          (Math.abs(compression-this.spring[w])-.016)*21,car.shock-.29)*R(speed/8));
+        if(strike>.17){
+          mix.play("bump",(.072+strike*.27)*mass,.93-.26*strike+.07*a,0,.65*side,"susp");
+          if(strike>.4)mix.play("thump",strike*.135,1.21,.029,.54*side,"susp");
+          this.at[w]=t+.134;this.hitAt=t+.034;
+        }
+      }
+      this.hole[w]=hole;this.spring[w]=compression;
+    }
+    const soil=R(mud*.25);
+    Bn(this.mud.gain,soil*(.08+.32*scene.move),t,.083);
+    Bn(this.water.playbackRate,.71+scene.move*.77,t,.063);
+    if(soil>.12&&speed>4&&t>this.nextSplash){
+      mix.play('powder',soil*.32,.75+.17*Math.sin(t*7),0,.6*Math.sin(t*17),'road');
+      this.nextSplash=t+.17+.115*Math.abs(Math.sin(t*15));
+    }
+    const b=walk?0:scene.roll*(.66+.48*scene.outside);
+    mix.loop('rumble',b*(.16+.26*tar*.25)*(1+.29*scene.air),.59+.69*scene.move+.21*scene.air);
+    mix.loop('grit',b*(loose*.095+gravel*.024+scene.rough*.18),.69+.51*scene.move);
+    mix.loop('spray',b*scene.spray*(.41+.12*scene.move),.75+.51*scene.move);
+    mix.loop('powder',b*snow*.25*(.58-.21*scene.ice),.59+.64*scene.move);
+    mix.loop('scrub',scrub*.39,.78+.14*scene.move+.13*scrub,.046);
+    scene.loose=loose>0;scene.snow=R(snow*.25);
+  }
+}
+class DashAudio{
+  constructor(mix){
+    this.mix=mix;
+    const c=mix.a;
+    this.fan=oo(c,mix.channels.cabin);
+    const air=x_(c,Yl(c,this.fan,640,'lowpass'),mix.noise);
+    air.loop=true;air.start(0,1.3);
+    this.controls={lights:['lever',.13,1],fogLights:['tick',.13,1.12],heater:['button',.14,.91],
+      hazard:['button',.15,1.13],radio:['button',.11,1.34],wiper:['lever',.125,1.16],
+      cabin:['button',.12,1.04],park:['lever',.15,.88],clutch:['bump',.082,1.33],
+      smoking:['lever',.09,1.42],finishing:['button',.071,1.2],wash:['button',.1,.94]};
+    this.prev={};
+  }
+  update(car,input,v,t,reset){
+    Bn(this.fan.gain,v.heater?.078:0,t,.35);
+    for(const k in this.controls){
+      const value=k==='park'?+car.park:k==='clutch'?+(input.clutch>.2||car.shiftTime>.09):
+        (k==='lights'||k==='wiper')?+v[k]||0:+!!v[k];
+      if(!reset&&this.prev[k]!==value){
+        const [name,level,rate]=this.controls[k];
+        this.mix.play(name,level,rate*(value?1:.87),0,car.chaser?-.2:.2);
+        if(k==='wash'&&value)this.mix.play('motor',.07,1.76,.025,.1);
+      }
+      this.prev[k]=value;
+    }
+  }
+}
+
+  const rideVolumes={
+  blockVol:80,intakeVol:80,pipeVol:80,gearVol:80,turboVol:80,roadVol:78,
+  windVol:72,suspVol:78,trafficVol:76,hornVol:80,echoVol:75,sirenVol:80
+};
+// Fade opposite ends of each ambience into one another once at decode.
+// Share these read-only buffers with the offline replay renderer.
+function rideLoop(ctx,fx,name){
+  const pool=fx.seams??={};
+  if(pool[name])return pool[name];
+  const src=name==='rain'?fx.rain:fx.library;
+  if(!src)return null;
+  const [offset,length]=Kc[name]||[0,src.duration];
+  const hz=src.sampleRate,start=Math.round(offset*hz),count=Math.min(src.length-start,Math.floor(length*hz));
+  const cross=Math.min(Math.floor(count*.12),Math.floor(hz*.31));
+  if(count<2)return null;
+  const b=ctx.createBuffer(src.numberOfChannels,count-cross,hz);
+  for(let k=0;k<b.numberOfChannels;k++){
+    const a=src.getChannelData(k),out=b.getChannelData(k);
+    out.set(a.subarray(start+cross,start+count));
+    for(let i=0;i<cross;i++){
+      const q=(i/cross)*Math.PI*.5,j=out.length-cross+i;
+      out[j]=out[j]*Math.cos(q)+a[start+i]*Math.sin(q);
+    }
+  }
+  return pool[name]=b;
+}
+
+class Hl {
+  constructor(ctx,destination){
+    this.a=ctx;
+    this.events=new Xd();
+    this.gain=oo(ctx,destination);
+    this.spatial=new DriveSpace(this);
+    this.surfaceBank=readMotorPCM(pcmRubber);
+    const s=this.channels={};
+    for(const key of ['road','impact','susp','horn','tyres'])
+      s[key]=oo(ctx,this.spatial.send);
+    for(const key of ['cabin','nature','weather','wind'])s[key]=oo(ctx,this.gain);
+    this.tyres=Yl(ctx,s.road,5600);
+    this.breeze=Yl(ctx,s.nature,1860);
+    this.metal=Yl(ctx,s.impact,5100);
+    this.glass=Yl(ctx,s.weather,2300);
+    const random=ct(84715);
+    const noise=this.noise=ctx.createBuffer(2,Math.round(ctx.sampleRate*3.47),ctx.sampleRate);
+    for(let k=0;k<2;k++){
+      const a=noise.getChannelData(k);
+      for(let i=0;i<a.length;i++)a[i]=2*random()-1;
+    }
+    const horn=this.spatial.emitter('horn',.32,1.95,.58);
+    s.horn.disconnect();s.horn.connect(horn);
+    for(const f of [335,402]){
+      const tone=ctx.createOscillator();tone.frequency.value=f;
+      tone.type="triangle";tone.connect(s.horn);tone.start();
+    }
+    this.wind=oo(ctx,s.wind);this.buffet=oo(ctx,s.wind);
+    this.windFilter=Yl(ctx,this.wind,760);
+    this.buffetFilter=Yl(ctx,this.buffet,105,'bandpass',1.14);
+    const air=x_(ctx,this.windFilter,noise);
+    air.connect(this.buffetFilter);air.loop=true;air.start();
+    this.loops={};
+    this.engine=new DriveMotor(this);
+    this.road=new RoadAudio(this);
+    this.dash=new DashAudio(this);
+    this.passing=new TrafficAudio(this);
+    this.siren=new PatrolAudio(this);
+  }
+  async prepare(key){
+    await prepareMotor(this.a);
+    this.engine.select(key);
+  }
+  install(fx,offset=0){
+    this.fx=fx;
+    for(const name of ["rumble","grit","spray","scrub","powder","woods","gust","dusk","rain"]){
+      const b=rideLoop(this.a,fx,name);
+      if(!b)continue;
+      const dest=name==="rain"?this.glass:name==="scrub"?this.channels.tyres:
+        ['woods','gust','dusk'].includes(name)?this.breeze:this.tyres;
+      const gain=oo(this.a,dest);
+      const src=x_(this.a,gain,b);
+      src.loop=true;
+      const t=this.a.currentTime;
+      src.start(t,(offset+t)%b.duration);
+      this.loops[name]={src,level:gain.gain};
+    }
+  }
+  loop(name,amp,pitch=1,tau=.065){
+    const l=this.loops[name];
+    if(!l)return;
+    const t=this.time;
+    Bn(l.level,amp,t,tau);
+    Bn(l.src.playbackRate,pitch*(1+.013*Math.sin((this.clock+name.length)*1.37)),t,.088);
+  }
     play(e, t, i, s = 0, r = 0, a = "cabin") {
       if (!this.fx || t < 0.001) return;
       let o = this.a,
         l = this.time + s,
         f =
-          a === "road" ? this.tyres : a === "nature" ? this.breeze : a === "impact" ? this.metal : this.channels.cabin,
+          a==="susp" || e==="creak" ? this.channels.susp : a === "road" ? this.tyres : a === "nature" ? this.breeze : a === "impact" ? this.metal : this.channels.cabin,
         c = this.fx.library,
         h = Kc[e],
         u = Math.abs(Math.sin(this.clock * 19.173));
@@ -11050,83 +11481,60 @@ If you want to offset all timestamps of a track such that the first one is zero,
         d.gain.setValueAtTime(r, l + h * (f ? 0.35 : 0.81)),
         d.gain.linearRampToValueAtTime(0, l + h),
         p.start(l, t),
-        p.stop(l + h));
+        p.stop(l + h),
+        p.onended=()=>{p.disconnect();d.disconnect();u.disconnect()});
     }
-    update(e, t, i, s, r, a, o, l = this.a.currentTime) {
-      let f = a === "drive",
-        c = a === "walk",
-        h = f || c;
-      if (((this.time = l), this.engine.update(e, i, s, h, l, c ? o : null), !h)) {
-        this.live !== !1 && (Zs(this.gain.gain, 0, l, 0.009), (this.events.paused = !0), (this.live = !1));
-        return;
+  update(car,input,v,p,wet,mode,photo,t=this.a.currentTime){
+    this.time=t;
+    const walk=mode==='walk';
+    if(mode!=='drive'&&!walk){
+      if(this.live){
+        Bn(this.gain.gain,0,t,.016);
+        this.engine.source?.update(t,830,0,false);
+        this.events.paused=true;this.live=false;
       }
-      (!this.live || e !== this.owner || e.resetId !== this.reset) &&
-        ((this.owner = e),
-        (this.reset = e.resetId),
-        (this.spin = !1),
-        (this.live = !0),
-        Zs(this.gain.gain, 1, l, 0.015));
-      let u = C4(e, s, i, r, c);
-      ((this.clock = e.clock), c && (this.clock = l));
-      let d = s.ambient * 0.01,
-        p = u.outside,
-        g = (w, S) => Zs(this.channels[w].gain, S, l, 0.027);
-      (g("nature", (d * (s.nature ?? 75)) / 75),
-        g("road", (d * (s.tyres ?? 78)) / 78),
-        g("cabin", ((d * (s.cabin ?? 78)) / 78) * (s.chase && !c ? 0.32 : 1)),
-        g("impact", (0.8 * d * (s.impacts ?? 79)) / 79),
-        g("weather", s.rain * 0.01),
-        g("horn", f && t.horn ? 0.108 : 0),
-        Zs(this.room.gain, 0.38 * u.tunnel, l, 0.092),
-        Zs(this.metal.frequency, 4600 + 10400 * p, l, 0.055),
-        Zs(this.tyres.frequency, 1600 + 9500 * p, l, 0.065),
-        Zs(this.breeze.frequency, 1150 + 11800 * p, l, 0.068),
-        Zs(this.windFilter.frequency, 270 + u.air * 660 + p * 550, l, 0.06));
-      let _ = (s.speedFX && e.rush) || 0;
-      (Zs(
-        this.wind,
-        c ? 0 : (0.027 + 0.34 * u.air ** 1.45 + 0.118 * _) * (0.48 + p * 0.8) * (1 - u.tunnel * 0.39),
-        l,
-        0.095,
-      ),
-        Zs(
-          this.buffet,
-          c ? 0 : u.air ** 1.17 * (0.1 + 0.33 * u.open) * (1 + 0.12 * Math.sin(e.clock * 7.7)),
-          l,
-          0.073,
-        ));
-      let m = u.roll * (c ? 0 : 1),
-        b = m * (0.66 + 0.48 * p),
-        v = (w, S, L, O = 0.065) => {
-          let P = this.loops[w];
-          P && (Zs(P.level, S, l, O), L && Zs(P.src.playbackRate, L, l, 0.083));
-        };
-      (v(
-        "rumble",
-        b * (u.hard ? 0.446 : u.snow ? 0.18 : 0.316) * (0.86 + 0.31 * u.air),
-        0.59 + 0.69 * u.move + 0.21 * u.air,
-      ),
-        v("grit", b * (u.loose * (0.36 + 0.19 * u.soil) + 0.24 * u.rough), 0.67 + 0.55 * u.move),
-        v("spray", b * u.spray * 0.61, 0.75 + 0.51 * u.move),
-        v("powder", b * u.snow * (0.63 - 0.23 * u.ice), 0.59 + 0.64 * u.move));
-      let U = k4(e, this.spin);
-      this.spin = U.bite;
-      let M = e.airborne || c ? 0 : R((e.skid - 0.032) * 1.24),
-        y = 0.69 + M * 0.22 + U.spin * 0.18 + 0.035 * Math.sin(e.clock * 7) + 0.12 * u.move,
-        x = u.hard && !c ? Math.max(M * 0.69, U.spin * 0.64) * (1 - 0.55 * u.spray) : 0;
-      (v("scrub", x * (0.63 + 0.52 * p), y, x > 0.08 ? 0.035 : 0.105),
-        !c &&
-          U.spin > 0 &&
-          (u.loose && v("grit", 0.31 * U.spin + b * 0.4, 0.92 + U.spin * 0.38),
-          u.snow && v("powder", 0.36 * U.spin + b * 0.48, 0.86 + U.spin * 0.33)));
-      let T = u.forest * p * (1 - u.rain * 0.67);
-      (v("woods", T * 0.225 * (1 - u.dusk) * (1 - u.snow)),
-        v("gust", T * (0.135 + 0.11 * u.snow + 0.035 * Math.sin(e.clock * 0.4))),
-        v("dusk", T * 0.132 * u.dusk * (1 - u.snow)),
-        v("rain", u.rain * (0.65 + 0.54 * p), null, 0.12),
-        this.events.update(e, t, i, u, (...w) => this.play(...w), l));
+      return;
     }
-  };
+    const reset=this.resetting=!this.live||this.owner!==car||this.reset!==car.resetId;
+    if(reset){
+      this.owner=car;this.reset=car.resetId;this.live=true;
+      Bn(this.gain.gain,.47,t,.022);
+    }
+    this.clock=walk?t:car.clock;
+    const scene=C4(car,p,v,wet,walk);
+    this.spatial.update(car,p,scene,t,walk?photo:null,this);
+    this.engine.update(car,input,v,p,t,walk,reset);
+    const ambient=p.ambient*.01,out=scene.outside;
+    const vol=(name,defaultLevel)=>ambient*(p[name]??defaultLevel)/defaultLevel;
+    const g=(key,amp)=>Bn(this.channels[key].gain,amp,t,.034);
+    g('nature',vol('nature',75));g('wind',vol('windVol',72));
+    g('road',vol('roadVol',78));g('tyres',vol('tyres',78));
+    g('cabin',vol('cabin',78)*(walk?.07:p.chase?.31:1));
+    g('impact',.8*vol('impacts',79));g('susp',vol('suspVol',78));
+    g('weather',p.rain*.01);
+    g('horn',!walk&&input.horn?.108*(p.hornVol??80)/80:0);
+    Bn(this.metal.frequency,4600+10400*out,t,.055);
+    Bn(this.tyres.frequency,2700+8100*out,t,.065);
+    Bn(this.breeze.frequency,1150+11800*out,t,.068);
+    Bn(this.glass.frequency,1800+11700*out,t,.08);
+    Bn(this.windFilter.frequency,270+scene.air*660+out*550,t,.06);
+    Bn(this.buffetFilter.frequency,71+scene.air*90,t,.091);
+    const rush=(p.speedFX&&car.rush)||0;
+    Bn(this.wind.gain,walk?0:(.013+.32*scene.air**1.45+.096*rush)*(.48+out*.8)*(1-scene.tunnel*.57),t,.095);
+    Bn(this.buffet.gain,walk?0:scene.air**1.17*(.1+.33*scene.open)*(1+.12*Math.sin(car.clock*7.7)),t,.073);
+    this.road.update(car,p,scene,t,walk,reset);
+    this.dash.update(car,input,v,t,reset);
+    this.passing.update(car,p,t,walk);
+    this.siren.update(car,p,t);
+    const trees=scene.forest*out*(1-scene.rain*.67);
+    this.loop('woods',trees*.225*(1-scene.dusk)*(1-scene.snow));
+    this.loop('gust',trees*(.135+.11*scene.snow+.035*Math.sin(car.clock*.4)));
+    this.loop('dusk',trees*.132*scene.dusk*(1-scene.snow));
+    this.loop('rain',scene.rain*(.59+.47*out)*(1-.9*scene.tunnel),1,.12);
+    this.events.update(car,input,v,scene,(...args)=>this.play(...args),t);
+  }
+}
+
   var E4 = 48e3,
     zl = E4 / 60,
     S_ = 900,
@@ -11144,6 +11552,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       e?.throwIfAborted();
       let u = new Hl(c, qd(c, c.destination));
       u.install(h, l / 60);
+      await u.prepare(motorKey(n.vehicle));
       for (let p = l; p < f; p++) {
         let { car: g, v: _, p: m, input: b } = t(p);
         u.update(g, b, _, m, g.wetAudio, "drive", null, (p - l) / 60);
@@ -38492,61 +38901,8 @@ function changeStars(action){
   }
 }
 
-  // One localised voice for the most audible police car. The HUD is transient
-// (#ui is rebuilt on every menu transition), the game owns the audio context.
-let dispatchPanel, dispatchVoice;
-
-function dispatchSound(unit,car,settings,range){
-  const ctx=Li.ctx;
-  const audible=unit && range<235 && settings.ambient>0 && !document.hidden &&
-      Li.master && ctx?.state==='running';
-  if(!audible || dispatchVoice && dispatchVoice.ctx!==ctx){
-    if(dispatchVoice){
-      const {ctx,gain,tone,sweep}=dispatchVoice, t=ctx.currentTime;
-      gain.gain.setTargetAtTime(0,t,.016);
-      sweep.stop(t+.09);tone.stop(t+.09);
-      dispatchVoice=null;
-    }
-    if(!audible)return;
-  }
-  const time=ctx.currentTime;
-  if(!dispatchVoice){
-    const tone=ctx.createOscillator(), sweep=ctx.createOscillator();
-    const depth=ctx.createGain(),gain=ctx.createGain(),low=ctx.createBiquadFilter();
-    const pan=ctx.createStereoPanner();
-    // A rising and falling horn sweep with a slightly brassy third harmonic.
-    tone.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(6),new Float32Array([0,1,.23,.33,.06,.12])));
-    tone.frequency.value=945;
-    depth.gain.value=326;sweep.frequency.value=.31;
-    sweep.connect(depth).connect(tone.frequency);
-    gain.gain.value=0;
-    tone.connect(low).connect(pan).connect(gain).connect(Li.master);
-    tone.onended=()=>{
-      for(const node of [tone,sweep,depth,low,pan,gain])node.disconnect();
-    };
-    sweep.start();tone.start();
-    dispatchVoice={ctx,tone,sweep,depth,gain,low,pan,next:0};
-  }
-  const v=dispatchVoice;
-  if(time<v.next)return;
-  v.next=time+.05;
-  const own=unit===car;
-  const dx=unit.x-car.x,ds=unit.s-car.s;
-  const side=dx*Math.cos(car.yaw)-ds*Math.sin(car.yaw);
-  // Only derive Doppler motion from consecutive observations of one unit.
-  const closing=unit.id===v.id && v.last && time>v.last ? (v.range-range)/(time-v.last) : 0;
-  v.last=time;v.id=unit.id;v.range=range;
-  const shift=1+R(closing/343,-.15,.18);
-  const weight=own ? .54 : R((235-range)/85)/(1+range/41);
-  const amp=.103*weight*settings.ambient*.01*(settings.chase?1 : .74);
-  v.gain.gain.setTargetAtTime(amp,time,.055);
-  v.tone.frequency.setTargetAtTime(945*shift,time,.095);
-  v.depth.gain.setTargetAtTime(326*shift,time,.095);
-  v.pan.pan.setTargetAtTime(.8*side/Math.max(6,range),time,.09);
-  v.low.frequency.setTargetAtTime((settings.chase?5100:2050)/(1+range/170),time,.12);
-  const yelp=(own||range<45) && time%7.5>4.8;
-  v.sweep.frequency.setTargetAtTime(yelp?2.9:.31,time,.09);
-}
+  // Visual alerts and settings. The spatial mixer also uses this selection during replay.
+let dispatchPanel;
 
 function makeDispatchPanel(){
   const el=document.createElement("section");
@@ -38581,7 +38937,7 @@ function makeDispatchPanel(){
     text:find(".dispatchText"),bar:find(".dispatchBar"),stars:el.querySelectorAll(".dispatchTop path")};
 }
 
-function updateDispatch(car,settings){
+function nearestSiren(car){
   const p=car?.police;
   let unit=null, range=Infinity;
   if(p){
@@ -38594,7 +38950,18 @@ function updateDispatch(car,settings){
       }
     }
   }
-  if(unit || dispatchVoice)dispatchSound(unit,car,settings,range);
+  if(p&&car.friends)for(const peer of car.friends){
+    const n=peer.visual;
+    if(!peer.officer||!peer.siren||!n||n.active===false)continue;
+    const d=Math.hypot(n.s-car.s,n.x-car.x);
+    if(d<range){unit=n;range=d}
+  }
+  return {unit,range};
+}
+
+function updateDispatch(car,settings){
+  const p=car?.police;
+  const {unit}=nearestSiren(car);
 
   // The siren switch remains operable even when the gauges have been hidden.
   if(!p || !p.officer && (!settings.hud || !(p.level||p.caught||p.escaped))){
@@ -46675,54 +47042,6 @@ function usingR3(){return he || !!de?.volvex}
           (this.temp = Dw(this.temp, this.running ? 88 + U * 5 : 12, e * 0.012)));
       }
     };
-  function Vx(n, e, t, i, s) {
-    let r = n.ctx,
-      a = r.currentTime,
-      o = (f) => {
-        let c = r.createGain();
-        return ((c.gain.value = 0), c.connect(f), c);
-      },
-      l = (f, c) => f.setTargetAtTime(c, a, 0.045);
-    for (n.others ??= []; n.others.length < t.length; ) {
-      let f = r.createStereoPanner();
-      f.connect(n.master);
-      let c = o(f),
-        h = o(f),
-        u = n.engine.bands.map((d) => {
-          let p = r.createBufferSource(),
-            g = o(c);
-          return ((p.buffer = d.src.buffer), (p.loop = !0), p.connect(g), p.start(), { src: p, g, base: d.base });
-        });
-      for (let d of [336, 401]) {
-        let p = r.createOscillator();
-        ((p.type = "triangle"), (p.frequency.value = d), p.connect(h), p.start());
-      }
-      n.others.push({ pan: f, motor: c, horn: h, bands: u });
-    }
-    n.others.forEach(({ pan: f, motor: c, horn: h, bands: u }, d) => {
-      let p = t[d]?.visual;
-      if (!p) {
-        (l(c.gain, 0), l(h.gain, 0));
-        return;
-      }
-      let g = p.x - e.x,
-        _ = p.s - e.s,
-        m = Math.max(0.1, Math.hypot(g, _)),
-        b = ((0.54 + s * 0.46) * R(1 - m / 87)) / (1 + m * 0.16),
-        v = w_(p.rev);
-      const radial=car=>((g*Math.sin(car.yaw)+_*Math.cos(car.yaw))*car.u+
-        (g*Math.cos(car.yaw)-_*Math.sin(car.yaw))*car.v)/m;
-      const doppler=R(343/(343+radial(p)-radial(e)),.8,1.23);
-      (l(f.pan, R((g * Math.cos(e.yaw) - _ * Math.sin(e.yaw)) / m, -1, 1) * 0.92),
-        l(c.gain, p.rev ? ((b * i.engine) / 100) * (0.32 + p.rev / 1e4) : 0),
-        l(h.gain, p.horn ? ((b * i.ambient) / 100) * 0.26 : 0),
-        u.forEach(({ src: U, g: M, base: y }, x) => {
-          let T = x === v.low ? v.a : x === v.low + 1 ? v.b : 0;
-          (T && l(U.playbackRate, R(doppler*p.rev / y, 0.4, 2)), l(M.gain, T));
-        }));
-    });
-  }
-
   var Ag = class {
     constructor(e, t) {
       ((this.tracks = []), (this.index = 0), (this.failures = 0));
@@ -46797,17 +47116,24 @@ function usingR3(){return he || !!de?.volvex}
   var Zx;
   var Wg = class {
     silence() {
-      this.ctx && (this.playlist?.sync(!1), (this.output.gain.value = 0), this.ctx.suspend().catch(() => {}));
+      if(!this.ctx)return;
+      this.playlist?.sync(false);
+      const c=this.ctx, gain=this.output.gain;
+      clearTimeout(this.suspendTimer);
+      gain.cancelScheduledValues(c.currentTime);
+      gain.setTargetAtTime(0,c.currentTime,.005);
+      this.suspendTimer=setTimeout(()=>c.suspend().catch(()=>{}),45);
     }
     unlock() {
       if (!document.hidden) {
         if (!this.ctx) {
           let e = window.AudioContext || window.webkitAudioContext;
           if (!e) return;
-          ((this.ctx = new e()), (this.output = this.ctx.createGain()), this.output.connect(this.ctx.destination));
+          ((this.ctx = new e()), (this.output = this.ctx.createGain()), this.output.connect(this.ctx.destination),prepareMotor(this.ctx));
         }
         return (
-          (this.output.gain.value = 1),
+          clearTimeout(this.suspendTimer),
+          (this.output.gain.setTargetAtTime(1,this.ctx.currentTime,.009)),
           this.ctx.state !== "running" && this.ctx.resume().catch(() => {}),
           this.ctx
         );
@@ -46874,7 +47200,7 @@ function usingR3(){return he || !!de?.volvex}
         f = a === "drive",
         c = this.playlist.tracks.length > 0;
       (this.playlist.sync(f && i.radio && c),
-        (e.friends || this.others) && Vx(this, e, f ? e.friends || [] : [], s, i.opening || 0),
+        (this.mix.view=qe),
         this.mix.update(e, t, i, s, r, a, o),
         this.buses.tracks.gain.setTargetAtTime(f && i.radio && c ? s.music * 0.0037 : 0, l.currentTime, 0.042),
         this.buses.radio.gain.setTargetAtTime(f && i.radio && !c ? s.music * 0.0054 : 0, l.currentTime, 0.042));
@@ -46967,6 +47293,7 @@ function usingR3(){return he || !!de?.volvex}
     $w = {
       stageGloves: !0,
       ultra: !1,
+      ...rideVolumes, binaural:false,
       nature: 75,
       cabin: 78,
       impacts: 79,
@@ -63759,7 +64086,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.4 DRIVE</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.5 AUDIO</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -63873,7 +64200,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       scale: (n) => n + "%",
       view: (n) => n + " м",
     },
-    G2 = (n, e) => (IS[n] ? IS[n](e) : Object.hasOwn(weaveSliders,n)?e+"%":e);
+    G2 = (n, e) => (n in rideVolumes || ["ui","engine","ambient","music","tyres","cabin","impacts","nature","rain"].includes(n) ? e+"%" : IS[n] ? IS[n](e) : Object.hasOwn(weaveSliders,n)?e+"%":e);
 
   function IC(n, e, t, i, s) {
     let r = n[e],
@@ -64110,18 +64437,30 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       case "Звук":
         return (
           i("ui", "Кнопки и меню", 0, 100) +
-          i("engine", "Двигатель", 0, 100) +
+          i("engine", "Силовой агрегат", 0, 100) +
+          ja("Двигатель и трансмиссия","powerSound",
+            i("blockVol","Двигатель",0,100)+i("intakeVol","Впуск",0,100)+
+            i("pipeVol","Выхлоп и прострелы",0,100)+i("turboVol","Турбина",0,100)+
+            i("gearVol","Трансмиссия",0,100)) +
           i("ambient", "Окружение", 0, 100) +
           i("music", "Музыка", 0, 100) +
           ja(
             "Звуки поездки",
             "volume",
-            i("tyres", "Дорога и шины", 0, 100) +
+            i("roadVol","Дорожное покрытие",0,100) +
+              i("tyres", "Скольжение шин", 0, 100) +
+              i("suspVol","Подвеска",0,100) +
+              i("windVol","Ветер",0,100) +
+              i("trafficVol","Трафик и другие игроки",0,100) +
+              i("sirenVol","Сирена",0,100) +
+              i("hornVol","Клаксон",0,100) +
               i("cabin", "Салон", 0, 100) +
               i("impacts", "Столкновения", 0, 100) +
               i("nature", "Природа", 0, 100) +
               i("rain", "Дождь", 0, 100),
           ) +
+          ja("Пространственный звук","spaceSound",
+             i("echoVol","Отражения и эхо",0,100)+i("binaural","Наушники · HRTF"))+
           '<div class="soundChoices">' +
           ju("music", "Своя музыка") +
           ju("builtin", "Встроенное радио") +
@@ -65752,7 +66091,7 @@ setTimeout(() => {
   function KS(n) {
     if(frameMeter && (!ve.frameStats||ue.mode!=="drive"))frameMeter.el.hidden=true;
     if ((requestAnimationFrame(KS), Fu || document.hidden || Oi.busy)){
-      if(dispatchVoice)updateDispatch(null,ve);
+      if(dispatchPanel)updateDispatch(null,ve);
       return;
     }
     if(driveSite && (!driveSite.ready || driveSite.busy)){
@@ -65965,7 +66304,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.4 Drive / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.5 Audio / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 
@@ -66021,7 +66360,80 @@ Birch texture, TextureCan, CC0
 https://www.texturecan.com/details/221/
 
 Radio, rain and engine source effects generated with OpenAI Sound for this project.
-M50 audio bank edited and phase-aligned for the game. No original BMW recording included.
+Original M50 bank retained for the shutdown effect.
+
+DRIVE HTML 0.9.5 • Freesound vehicle recordings
+These are excerpts of field recordings, edited for interactive playback.
+Changes include cuts, EQ, resampling, pitch and phase alignment, looping and
+blending with engine modelling. The recordists do not endorse this project.
+The game profiles approximate the cars. They are not factory measurements.
+
+BMWM3_02.wav — ikbenraar
+https://freesound.org/people/ikbenraar/sounds/415275/
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+engine start BMW 320 VG91.wav — joanfelipsound
+https://freesound.org/people/joanfelipsound/sounds/57939/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Import car revs on Chassis Dyno with Turbo.wav — editboy23
+https://freesound.org/people/editboy23/sounds/496171/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Subaru Impreza STI idling — MilanKovanda
+https://freesound.org/people/MilanKovanda/sounds/625702/
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+
+WRX - Exhaust sounds — ulose2piranha
+https://freesound.org/people/ulose2piranha/sounds/273334/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+subaru impreza start up-idle-launch limiter.wav — t33kno
+https://freesound.org/people/t33kno/sounds/369797/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Car, BMW M6, Start, Idle, Accelerate — Kinoton
+https://freesound.org/people/Kinoton/sounds/478597/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Acceleration sounds of Ford V8 5 Liter engine — noiseloop
+https://freesound.org/people/noiseloop/sounds/455926/
+CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+
+Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch — myeclecticself
+https://freesound.org/people/myeclecticself/sounds/585215/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Chrysler LHS tire squeal 03 (04-25-2009).wav — audible-edge
+https://freesound.org/people/audible-edge/sounds/71738/
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Engine Sound Generator • build-time waveguide model
+https://github.com/Antonio-R1/engine-sound-generator
+The renderer adjusts tube lengths, ignition jitter and pressure summation.
+
+MIT License
+
+Copyright (c) 2021-2022 Antonio-R1
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 
 Tree foliage maps and bark distributed with @dgreenheck/ez-tree 1.1.0
 MIT License
