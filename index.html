@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.8.6 Live</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.8.6a Live</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -3829,7 +3829,7 @@ driveSite = (() => {
   const packs = {"world":{"url":"packs/world-16c310c7c7f1d6281097.bin","sha":"16c310c7c7f1d6281097b2f113fb197d3bf33580ce7ae4b0cd529fc1c321673e","size":6575517,"entries":[["g5",855252,""],["US",1959488,"application/octet-stream"],["bS",411274,"image/webp"],["wS",453576,"image/webp"],["vS",380342,"image/webp"],["yS",495172,"image/webp"],["MS",392662,"image/webp"],["TS",375338,"image/webp"],["xS",356710,"image/webp"],["SS",410074,"image/webp"],["LS",254516,"image/webp"],["OS",209288,"image/webp"],["RS",157366,"image/webp"],["PS",199790,"image/webp"],["DS",314356,"image/webp"]]},"sound":{"url":"packs/sound-4bccbafb5cc154925ff8.bin","sha":"4bccbafb5cc154925ff8290bc8b9ea79a7d4386e3470af492f31238c8060e4a2","size":4789020,"entries":[["Bd",1920044,""],["v4",1344771,"application/ogg"],["y4",273276,"application/ogg"],["M4",47284,"application/ogg"],["T4",52998,"application/ogg"],["x4",64841,"application/ogg"],["Zx",1264899,"application/ogg"]]},"traffic":{"url":"packs/traffic-c9badaf5257f9c16c398.bin","sha":"c9badaf5257f9c16c398e377711daf0a36c060dddeffd33c10f0c2d4328e46a7","size":5182444,"entries":[["U5",1765384,""],["_5",4322936,""]]},"Subaru":{"url":"packs/Subaru-09711ef3d6b042d21c42.bin","sha":"09711ef3d6b042d21c42eae9887ad576a9a3b35c02581638a3f7e3561cfaed65","size":5222927,"entries":[["Subaru",6103272,""]]},"Chaser":{"url":"packs/Chaser-3f0078a851f6853b4aa6.bin","sha":"3f0078a851f6853b4aa6b2d4e5ef2ac852f979a1aa705c240a66c6e44687494d","size":4824398,"entries":[["Chaser",8914472,""]]},"ridge":{"url":"packs/ridge-72c8ff701cffaf3d3cd9.bin","sha":"72c8ff701cffaf3d3cd91219255c24574f6eac253e87a5019f65028272b2db86","size":2830589,"entries":[["rock",762564,"image/webp"],["grass",1038650,"image/webp"],["road",1028492,"image/webp"]]},"preview-pass":{"url":"packs/preview-pass-dcf7b3c34a964da32774.bin","sha":"dcf7b3c34a964da3277464ab83af4554cbb4169e8453487ad41e7c0d5bb16529","size":346382,"entries":[["preview-pass",346254,""]]},"preview-winter":{"url":"packs/preview-winter-d484722968f281035b7a.bin","sha":"d484722968f281035b7a8256b00c41f5f3c7494cd47af8fbbe3ad25e5eb0af7e","size":307265,"entries":[["preview-winter",307152,""]]},"preview-rally":{"url":"packs/preview-rally-bf5ba63587dea68e2a3b.bin","sha":"bf5ba63587dea68e2a3b2c6c1939652f49efce6a4cde2adbc20c9cd0550512ba","size":268533,"entries":[["preview-rally",268430,""]]},"preview-free":{"url":"packs/preview-free-a3241572aeb331b61006.bin","sha":"a3241572aeb331b61006a180dd849a79785fda08b586b9a7956769a904d2f84c","size":244777,"entries":[["preview-free",244684,""]]},"preview-dimitrov":{"url":"packs/preview-dimitrov-a7ebec017d9e8cb8da04.bin","sha":"a7ebec017d9e8cb8da0432b5e75e7dc9ff7f38563c6672f3661d8da623d7ee3d","size":163365,"entries":[["preview-dimitrov",163448,""]]},"preview-ridge":{"url":"packs/preview-ridge-610ca7fb7e7759c8fdaf.bin","sha":"610ca7fb7e7759c8fdaf4763a7dd43d68db09c4ede41f4a20d612c9fc1b81d9e","size":25275,"entries":[["preview-ridge",25396,""]]},"preview-desert":{"url":"packs/preview-desert-c5a51ab4ea2ada81a91c.bin","sha":"c5a51ab4ea2ada81a91c25ee9ad1c89bf9068874ff23548066160eb50b842cd5","size":148814,"entries":[["preview-desert",148746,""]]},"preview-airfield":{"url":"packs/preview-airfield-8e2f901d271d8f730d8c.bin","sha":"8e2f901d271d8f730d8ccf3702266a27a0c791396cbeaac8fc6e400f47bf611d","size":184936,"entries":[["preview-airfield",184858,""]]}};
   const root = new URL('./',location.href);
   const routes = ['stage','airfield','rally','winter','free','pass','desert','ridge','dimitrov'];
-  const online = ['create','createLan','join'];
+  const online = ['create','createLan','join','directGuest','directHost'];
   const state = {ready:false, busy:false, gate, preview};
   let storage = null;
   try {
@@ -3959,7 +3959,7 @@ driveSite = (() => {
   function gate(action,mode){
     if(state.busy)return true;
     if(!(mode==='home'&&routes.includes(action) || mode==='online'&&online.includes(action)))return false;
-    const need=required(action);
+    const need=required(action==='directGuest'?'join':action==='directHost'?'create':action);
     if(!need.length)return false;
     Li.unlock();
     state.busy=true;
@@ -43684,6 +43684,97 @@ function netPeer({code,host,attempt,open,phase,receive,gone,error,notice}){
   };
 }
 
+// Private two-way exchange for networks where the signalling WebSocket fails.
+// Never send invitations to analytics, URLs or storage.
+function directPair({host,open,receive,error,phase},ui){
+  const turn=JT.iceServers[1];
+  const pc=new RTCPeerConnection({iceServers:[JT.iceServers[0],{...turn,urls:[
+    ...turn.urls,...turn.urls.map(url=>url+'?transport=tcp')
+  ]}]});
+  const ch=pc.createDataChannel('drive-direct',{id:4,negotiated:true,ordered:true});
+  let closed=false,online=false;
+  const fail=msg=>{if(!closed)error(msg,false)};
+  const id=host?'friend':'host';
+  ch.onopen=()=>{if(!closed){online=true;open()}};
+  ch.onmessage=e=>{
+    if(closed||typeof e.data!=='string'||e.data.length>20000)return;
+    let packet;
+    try{packet=JSON.parse(e.data)}catch{return}
+    receive(id,packet);
+  };
+  ch.onclose=()=>fail('Прямая связь закрыта. Создайте новое приглашение.');
+  pc.onconnectionstatechange=()=>{
+    if(pc.connectionState==='failed')fail('Нет прямого маршрута WebRTC. Попробуйте другую сеть или общий Wi-Fi.');
+  };
+  async function local(){
+    ui.status('Собираем адреса устройств…');
+    await pc.setLocalDescription(host?await pc.createOffer():await pc.createAnswer());
+    await new Promise(resolve=>{
+      const timer=setTimeout(resolve,6500);
+      pc.onicegatheringstatechange=()=>{
+        if(pc.iceGatheringState==='complete'){clearTimeout(timer);resolve()}
+      };
+      pc.onicegatheringstatechange();
+    });
+    if(closed||online)return;
+    const sdp=pc.localDescription.sdp;
+    if(!sdp.includes('a=candidate:'))return fail('Браузер не нашёл маршрутов WebRTC. Попробуй Chrome и другую сеть.');
+    ui.share((host?'DRIVE1-':'DRIVE2-')+btoa(sdp));
+  }
+  const problem=()=>fail('Не удалось установить прямую связь. Проверьте приглашение и создайте новую пару.');
+  ui.input(async value=>{
+    const token=value.replace(/\s/g,'');
+    if(!token.startsWith(host?'DRIVE2-':'DRIVE1-')||token.length>18000)
+      return ui.invalid(host?'Вставь ответ DRIVE2-…':'Вставь приглашение DRIVE1-…');
+    try{
+      const sdp=atob(token.slice(7));
+      if(!/^v=0\r?\n/.test(sdp)||!/^m=application /m.test(sdp)||/^m=(?!application )/m.test(sdp))
+        return ui.invalid('Скопируй текст целиком');
+      ui.wait();
+      await pc.setRemoteDescription({type:host?'answer':'offer',sdp});
+      if(!host)await local();
+      else if(!online&&!closed)phase('Соединяемся напрямую',30000);
+    }catch{problem()}
+  });
+  if(host)local().catch(problem);
+  return {
+    send(to,p){if(to===id&&ch.readyState==='open'&&ch.bufferedAmount<65536)ch.send(JSON.stringify(p))},
+    drop(){fail('Друг отключился. Создайте новую пару.')},
+    close(){closed=true;pc.close()}
+  };
+}
+function directScreen(host){
+  const msg=document.getElementById('netProgress');
+  const box=document.createElement('div');
+  box.className='controls';
+  box.innerHTML='<small>Только для двоих. Текст содержит сетевые адреса. Отправляй его только другу в личку. Не закрывай вкладку.</small>'+
+    '<textarea readonly hidden aria-label="Текст для друга"></textarea><button type="button" class="pill primary" hidden>Скопировать</button>'+
+    '<textarea maxlength="18000" aria-label="Текст от друга"></textarea><button type="button" class="pill soft">Подключить</button>';
+  const [out,copy,field,go]=box.querySelectorAll('textarea,button');
+  for(const el of [out,field])el.style.cssText='width:100%;height:55px;box-sizing:border-box;user-select:text;touch-action:auto;color:white;background:#091322;border:1px solid #617389;border-radius:12px;padding:10px';
+  field.placeholder=host?'Вставь ответ друга DRIVE2-…':'Вставь приглашение DRIVE1-…';
+  field.hidden=go.hidden=host;
+  go.textContent=host?'Соединиться':'Получить ответ для друга';
+  msg.after(box);
+  msg.parentElement.querySelector('h1').textContent='Прямая игра';
+  msg.textContent=host?'Подготовка…':'Вставь текст от ведущего';
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(out.value);copy.textContent='Скопировано'}
+    catch{out.focus();out.select();copy.textContent='Выделено · скопируй вручную'}
+  };
+  return {
+    status:s=>msg.textContent=s,
+    input:fn=>{go.onclick=()=>fn(field.value)},
+    invalid:s=>msg.textContent=s,
+    wait(){field.hidden=go.hidden=out.hidden=copy.hidden=true},
+    share(token){
+      out.hidden=copy.hidden=false;out.value=token;
+      msg.textContent=host?'Отправь приглашение другу, затем вставь его ответ':'Отправь ответ ведущему и дождись подключения';
+      if(host)field.hidden=go.hidden=false;
+    }
+  };
+}
+
   var $g = class {
     constructor(e, t) {
       ((this.room = e),
@@ -44287,7 +44378,7 @@ function netPing(last,seconds){
           this.timeout=setTimeout(()=>{
             if(live())this.retryNet(text==='Ждём подтверждения комнаты'?
               'Ведущий не подтвердил вход. Проверь версию игры у друга.':
-              this.lan?'Нет ответа от сервера Wi-Fi.':'Нет ответа от сервера PeerJS. Попробуй другую сеть.');
+              this.direct?'Прямая связь не установлена. Проверьте сеть.':this.lan?'Нет ответа от сервера Wi-Fi.':'Нет ответа от PeerJS. Выберите прямую игру.');
           },ms);
         };
         this.attempt++;
@@ -44311,12 +44402,17 @@ function netPing(last,seconds){
           gone:id=>{if(live())this.offline(id)},
           error:(msg,again)=>{if(live())this.retryNet(msg,again)}
         };
-        try{this.link=this.lan?BT(opts):netPeer(opts)}
+        try{
+          if(this.direct){
+            clearTimeout(this.timeout);
+            this.link=directPair(opts,directScreen(this.host));
+          }else this.link=this.lan?BT(opts):netPeer(opts)
+        }
         catch{this.fail('Браузер не открыл сетевое соединение. Попробуй актуальный Chrome.')}
       }
       retryNet(msg,again=true){
         if(this.closed||!this.run)return;
-        if(!again||this.attempt>=3||(this.host&&this.connected))
+        if(this.direct||!again||this.attempt>=3||(this.host&&this.connected))
           return this.fail(msg);
         this.run=null;
         clearTimeout(this.timeout);
@@ -44725,6 +44821,7 @@ function netPing(last,seconds){
           '<label class="mapPick" id="desertFlow" hidden>Трафик<select id="desertRoomDensity" aria-label="Трафик в комнате"><option value="0">Выкл.</option><option value="1">Редкий</option><option value="2">Обычный</option><option value="3">Плотный</option></select></label>',
           '<label class="mapPick" id="policeRoomOption" hidden>Полиция<select id="policeRoom" aria-label="Полиция в комнате"><option value="1">Погони и патруль</option><option value="0">Выкл.</option></select></label>',
           zi("create", "Создать комнату", "pill primary"),
+          cr?"":zi("directHost","Без PeerJS · Создать на двоих","pill soft"),
           r ? zi("createLan", "Создать по Wi-Fi") : "",
           "<small>" +
             (cr
@@ -44735,6 +44832,7 @@ function netPing(last,seconds){
         xu(
           '<small>Есть приглашение?</small><input class="entry" id="joinCode" maxlength="10" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="Код друга">',
           zi("join", "Войти по коду", "pill soft"),
+          cr?"":zi("directGuest","Без PeerJS · Принять приглашение","pill soft"),
           ox,
           "<small>Карта ведущего загрузится автоматически. Микрофон работает при удержании кнопки рации.</small>",
         ) +
@@ -44780,7 +44878,7 @@ function netPing(last,seconds){
         ST(e.stage) +
         '</div><div class="columns">' +
         xu(
-          mw('<span class="code">' + e.code + "</span>", zi("copyRoom", "Копировать", "tiny")),
+          e.direct?"<small>Прямая связь · 2 игрока</small>":mw('<span class="code">' + e.code + "</span>", zi("copyRoom", "Копировать", "tiny")),
           '<div id="crewList" class="controls"></div>',
           '<div class="invite"></div>',
           ox,
@@ -44857,7 +44955,7 @@ function netPing(last,seconds){
       let m = i(".mic");
       (m.classList.toggle("on", e.walkie.down),
         (m.textContent = e.walkie.down ? "Эфир" : f ? f.name : "Рация"),
-        (i(".crew").textContent = s + "/4  \xB7  " + e.code));
+        (i(".crew").textContent = e.direct?"Прямая · 2/2":s + "/4  \xB7  " + e.code));
       let b = "";
       (a
         ? o < 0
@@ -44887,7 +44985,7 @@ function netPing(last,seconds){
     const contact=i("[data-act=carContact]")||i("#carContact");
     const text="Столкновения игроков · "+(e.contact===false?"Выкл.":"Вкл.");
     if(contact&&contact.textContent!==text)contact.textContent=text;
-    i("#count").textContent=s+"/4"+(e.recovering?" · Переподключение":e.ping!=null?" · "+e.ping+" мс":"");
+    i("#count").textContent=s+(e.direct?"/2":"/4")+(e.recovering?" · Переподключение":e.ping!=null?" · "+e.ping+" мс":"");
     let c = [...e.players.values()].sort((m, b) => m.slot - b.slot),
       h = c
         .map((m) => {
@@ -63045,7 +63143,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.8.6 LIVE</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.8.6a LIVE</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -64471,7 +64569,7 @@ setTimeout(() => {
   }
   async function XC(n) {
     let e = Oo(ze.root.querySelector("#nickname").value),
-      t = n === "join" ? B0(ze.root.querySelector("#joinCode").value) : "";
+      t = n==="directGuest"?ow(6):n === "join" ? B0(ze.root.querySelector("#joinCode").value) : "";
     if (n === "join" && !Tu(t)) {
       Vo("Введи шесть символов с экрана друга");
       return;
@@ -64505,6 +64603,7 @@ setTimeout(() => {
     }
     let a = (st = new Eg({
       ctx: Li.ctx,
+      direct:n==="directGuest"||n==="directHost",
       contact:true,
       notice: Vo,
       stage: i,
@@ -64559,7 +64658,7 @@ setTimeout(() => {
   function GC(n) {
     if (n === "snowOnline" && ue.mode === "snow") return (_r("home"), (I1 = "night"), (nc = ""), Ft("online"), !0);
     if (n === "online" && ue.mode === "home") return ((nc = ""), Ft("online"), !0);
-    if (["create", "join", "createLan"].includes(n) && ue.mode === "online") return (XC(n), !0);
+    if (["create", "join", "createLan","directGuest","directHost"].includes(n) && ue.mode === "online") return (XC(n), !0);
     if (n === "stopNet") return (Y1(), Ft("online"), !0);
     if (!st?.connected) return !1;
     if (n === "crew") return (Ft(ue.mode === "crew" ? "drive" : "crew"), !0);
@@ -65335,7 +65434,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.8.6 Live / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.8.6a Live / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 
