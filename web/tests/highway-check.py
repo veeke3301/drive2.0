@@ -78,6 +78,23 @@ script="""window.checkRoad=()=>{
      }
      check(tap.x>1.25 && tap.x<1.65,'100 ms tap '+[model,kmh,tap.x]);
    }
+   // Release after tapping toward the shoulder. At full help the car settles
+   // parallel to the old heading. At default help retain the original response.
+   for(const kmh of [170,220,280]){
+     const c=make(),prev=ve.weaveSlip;
+     ve.weaveSlip=100;
+     Object.assign(c,{x:1.85,u:kmh/3.6,gear:5,park:false});
+     c.omega.fill(c.u/Ws);
+     for(let j=0;j<320;j++){
+       p.steer=j<18?1:0;
+       const rim=c.rim;c.step(1/120,p,ve,0,world);
+       check(c.lastRim===rim,'wheel interpolation');
+       if(j===15)check(Math.abs(c.rim)>.005,'rim motion');
+       check(c.x<3.05,'tap crossed shoulder '+[kmh,c.x]);
+     }
+     check(c.x>1.95&&Math.abs(c.yaw)<.001,'tap recovery '+[kmh,c.x,c.yaw]);
+     ve.weaveSlip=prev;
+   }
    const nose=make();nose.u=40;
    rs(nose,tn(0,202.4,0,9,.1,"wall"));
    check(!nose.rollSpeed && nose.damage>0,"frontal");

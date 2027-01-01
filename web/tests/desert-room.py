@@ -1,4 +1,4 @@
-"""Two clients, in-game Wi-Fi mode and a loopback relay. Usage: desert-room.py Drive83.html frames [--police | --city]"""
+"""Two clients, in-game Wi-Fi mode and a loopback relay. Usage: desert-room.py Drive84.html frames [--police | --city]"""
 import base64, json, sys, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,6 +39,9 @@ def relay(ws):
             packet=data['data']
             op=packet.get('op')
             counts[op]=counts.get(op,0)+1
+            if op=='world' and packet.get('city'):
+                assert len(packet['city'])%7==0 and len(packet['city'])<=112
+                counts['city']=counts.get('city',0)+1
             if op=='world' and packet.get('road'):
                 assert len(packet['road'])%6==0 and len(packet['road'])<=240
                 counts['road']=counts.get('road',0)+1
@@ -172,7 +175,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Serve) as server,sync_playwright() as p
         sys.exit(0)
     # Both cars have stopped. Keep software-rendered captures from timing out
     # the room while reading back the two canvases one at a time.
-    assert counts.get('world',0)>1 and (city or counts.get('road',0)>1)
+    assert counts.get('world',0)>1 and counts.get('city' if city else 'road',0)>1
     print('Network packets',counts,flush=True)
     for tab in (a,b):
         tab.evaluate('()=>{const t=performance.now();performance.now=()=>t;qa.room.update();qa.car.clock=5}')

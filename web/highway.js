@@ -34,13 +34,15 @@ function weaveSteering(c,dt,input,p,speed,lock){
   c.steer=Qs(old,target,dt,tau);
   if(!steer&&Math.abs(c.steer)<.00004)c.steer=0;
   c.steerRate=(c.steer-old)/dt;
+  // Interpolation drives both the steering wheel and the hand rig.
+  c.lastRim=c.rim;
   c.rim=-c.steer*lock;
   c.unwind=0;
   const track=usingR3()?In.frontTrack:.74;
   c.frontAngles[0]=Ex(c.steer,-track);c.frontAngles[1]=Ex(c.steer,track);
 }
 function weaveAssist(c,dt,input,p,base){
-  if(c.airborne||c.park||input.hand||c.u<2||c.impact>.18)return;
+  if(c.airborne||c.park||input.hand||c.u<2||c.impact>.18){c.weaveHeading=null;return}
   const contact=R(c.support)*R((c.u-2)/7);
   const hold=p.weaveBalance*.01, slip=p.weaveSlip*.01;
   const allowed=(.68+.12*slip)*9.81*Math.min(c.grip[0],c.grip[1])/c.u;
@@ -57,9 +59,26 @@ function weaveAssist(c,dt,input,p,base){
   if(fast && hold && contact){
     const command=c.steer/weaveLimit(c.u);
     // A front tyre on sand or wet asphalt limits the requested turn rate.
-    const goal=R(command*1.04,-1.24,1.24)*allowed;
+    let goal=R(command*1.04,-1.24,1.24)*allowed;
+    // Above 80% help, unwind the small heading error after a short button press.
+    // The target is the heading before that manoeuvre. No lane or position lock.
+    if(slip>.8&&!input.wheel&&across<.09){
+      if(Math.abs(input.steer)>.025){
+        if(c.weaveHeading==null||c.weaveRelease>.15){c.weaveHeading=c.yaw;c.weaveAge=0}
+        c.weaveAge+=dt;c.weaveRelease=0;
+      }else if(c.weaveHeading!=null){
+        c.weaveRelease+=dt;
+        const err=c.weaveHeading-c.yaw;
+        if(c.weaveAge>1.5||c.weaveRelease>1.3||Math.abs(err)>.15)c.weaveHeading=null;
+        else{
+          const mix=R((slip-.8)*5)*R(c.weaveRelease/.06)*fast;
+          goal=He(goal,R(err*5.7,-allowed,allowed),mix);
+        }
+      }
+    }else c.weaveHeading=null;
     c.w=Qs(c.w,goal,dt,1/(contact*hold*fast*38));
   }
+  if(!fast||!hold||!contact)c.weaveHeading=null;
   c.v*=Math.exp(-dt*contact*slip*(4+recover*10+fast*12));
 }
 function rollImpulse(c,side,along,lateral,kind){

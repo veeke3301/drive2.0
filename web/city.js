@@ -1,6 +1,10 @@
 // Dimitrovgrad, west. Geometry © OpenStreetMap contributors (ODbL).
 // Local X points east and S north. Collision data is independent of tile LOD.
 const dmSource=/*CITY_DATA*/;
+const dmExtra=/*DISTRICT_DATA*/;
+/*CITY-FLOW*/
+/*DISTRICT*/
+/*CITY-ASPHALT*/
 const dmSize=160;
 let dmIndex;
 const dmKey=(x,s,m=dmSize)=>Math.floor(x/m)+1024*Math.floor(s/m);
@@ -55,10 +59,10 @@ function dmPrep(){
     const k=dmKey(x,s);if(!idx.objects.has(k))idx.objects.set(k,[]);idx.objects.get(k).push(o);
   }
   dmLines(border,(x,s,u,v)=>wall(x,s,u,v,1.2));
-  for(const a of src.roads){
+  for(const [rid,a] of src.roads.entries()){
     let dist=0;
     dmLines(dmPoints(a,3),(x,s,u,v,d,yaw)=>{
-      const l={x,s,u,v,d,dx:(u-x)/d,ds:(v-s)/d,yaw,w:a[2]/20,name:src.names[a[1]],cat:a[0],dist};
+      const l={one:dmExtra.directions[rid],x,s,u,v,d,dx:(u-x)/d,ds:(v-s)/d,yaw,w:a[2]/20,name:src.names[a[1]],cat:a[0],dist};
       dist+=d;idx.lines.push(l);
       dmCells(idx.tiles,dmSize,x,s,u,v,21,l);
       dmCells(idx.lane,32,x,s,u,v,l.w+13,l);
@@ -67,7 +71,7 @@ function dmPrep(){
   for(const a of src.blocks){
     const p=dmPoints(a,2),xx=p.map(v=>v[0]),ss=p.map(v=>v[1]);
     const x=Math.min(...xx),u=Math.max(...xx),s=Math.min(...ss),v=Math.max(...ss);
-    const block={p,use:a[0],floors:a[1],x:(x+u)/2,s:(s+v)/2};
+    const block={id:idx.buildings.length,p,use:a[0],floors:a[1],x:(x+u)/2,s:(s+v)/2};
     idx.buildings.push(block);obj(block.x,block.s,{block});
     dmCells(idx.houses,32,x,s,u,v,2,block);
     dmLines([...p,p[0]],(x,s,u,v)=>wall(x,s,u,v));
@@ -95,19 +99,9 @@ function dmPrep(){
       dmCells(posts,24,x,s,x,s,18,lamp);dmCells(idx.walls,32,x,s,x,s,4,Xn(x,s,.17,'lamp'));
     }
   }
-  // Soften the bends in the closed traffic route and precompute arc lengths.
-  let pts=dmPoints(src.loops[0]);pts.pop();
-  for(let k=0;k<3;k++){
-    const next=[];
-    pts.forEach(([x,s],i)=>{
-      const [u,v]=pts[(i+1)%pts.length],t=Math.min(.25,7/Math.max(.1,Math.hypot(x-u,s-v)));
-      for(const f of [t,1-t])next.push([He(x,u,f),He(s,v,f)]);
-    });pts=next;
-  }
-  idx.route=[];idx.len=0;
-  dmLines([...pts,pts[0]],(x,s,u,v,d,yaw)=>{
-    idx.route.push({x,s,d,yaw,at:idx.len});idx.len+=d;
-  });
+  dmStreets(idx,obj);
+  dmDistrict(idx,obj);
+  dmWear(idx);
   return idx;
 }
 function dmHome(x,s){
@@ -145,35 +139,6 @@ function dmRecover(car){
   }
   return spot;
 }
-function dmCars(car,hit=false){
-  const idx=dmPrep(),path=idx.route;
-  const density=st?.connected?st.stage.density:ve.cityDensity??2;
-  const count=[0,12,23,37][density]||0;
-  const cars=car.cityFlow??=[];
-  let used=0;
-  for(let dir of [1,-1]){
-    const speed=dir>0?12.4:11.2;
-    for(let j=0;j<count;j++){
-      const id=j*2+(dir<0?1:0);
-      const distance=((j+.17*Math.sin(j*33)+.45)*idx.len/count+dir*car.clock*speed+18)%idx.len;
-      const d=distance<0?distance+idx.len:distance;
-      let a=0,b=path.length;
-      while(b-a>1){let i=(a+b)>>1;if(path[i].at>d)b=i;else a=i}
-      const l=path[a];
-      if(Math.abs(l.x-car.x)>410||Math.abs(l.s-car.s)>410)continue;
-      const yaw=l.yaw+(dir<0?Fe:0),dx=Math.sin(yaw),ds=Math.cos(yaw);
-      const x=l.x+dx*dir*(d-l.at)+ds*1.72,s=l.s+ds*dir*(d-l.at)-dx*1.72;
-      if(Math.hypot(x-car.x,s-car.s)>265)continue;
-      const v=cars[used++]??={};
-      v.id=id;v.kind=id%3;v.tint=(id*7+1)%desertColors.length;
-      v.x=x;v.s=s;v.yaw=yaw;v.h=dmHeight(x,s);v.u=speed;v.dir=dir;
-      v.turn=car.clock*speed;v.pitch=Math.atan((dmHeight(x+dx,s+ds)-dmHeight(x-dx,s-ds))*.5);
-      if(hit&&Math.abs(x-car.x)<6&&Math.abs(s-car.s)<6)rs(car,tn(x,s,yaw,.89,2.18,'traffic'),speed);
-    }
-  }
-  cars.length=used;return cars;
-}
-
 // A small local coverage map blends repeating full-resolution texture layers.
 // All crossings share the ground mesh, including driveways and the shoulders.
 function dmGround(tile,world,ox,os,lines,mats,detail){
@@ -187,6 +152,7 @@ function dmGround(tile,world,ox,os,lines,mats,detail){
       c.moveTo(l.x+l.ds*k+l.dx*p,l.s-l.dx*k+l.ds*p);
       c.lineTo(l.x+l.ds*k+l.dx*q,l.s-l.dx*k+l.ds*q);c.stroke();
     }
+    dmPaving(c,dmKey(ox,os),line);
     for(const l of lines)line(l,l.w*2+(l.cat?5:1.2),'#006400');
     for(const l of lines)if(l.cat)line(l,l.w*2+4,'#00cb00');
     for(const l of lines)line(l,l.w*2+.6,l.cat?'#00ff00':'#804400');
@@ -212,7 +178,7 @@ function dmGround(tile,world,ox,os,lines,mats,detail){
       }
     }
     for(const l of lines){
-      if(!l.cat||l.w<3)continue;
+      if(!l.cat||l.w<3&&!l.one)continue;
       let p=0,q=l.d;
       for(const [x,s,r] of dmIndex.cross){
         const d=(x-l.x)*l.dx+(s-l.s)*l.ds;
@@ -223,12 +189,12 @@ function dmGround(tile,world,ox,os,lines,mats,detail){
       if(l.cat===2){
         if(l.w>5.9){
           for(const z of [-1,1]){
-            strip(l,.151*z,p,q,.123,.87);
+            strip(l,.151*z,p,q,.123,.71);
             for(let d=-l.dist%9.5;d<q;d+=9.5)strip(l,l.w*z/2,Math.max(d,p),Math.min(d+3.45,q),.142,.86);
           }
-        }else strip(l,0,p,q,.132,.88);
+        }else if(!l.one)strip(l,0,p,q,.132,.74);
         for(const z of [-1,1]){
-          strip(l,(l.w-.32)*z,p,q,.125,.79);
+          if(!l.name.startsWith("проспект"))strip(l,(l.w-.32)*z,p,q,.125,.63);
           line(l,.52,'#ba0000',z*l.w*.65,p,q);
         }
       }
@@ -244,7 +210,14 @@ function dmGround(tile,world,ox,os,lines,mats,detail){
         }
       }
     }
+    for(const g of dmIndex.gates){
+      if(!g.lights)continue;
+      const l={x:g.x-g.dx*(g.stop+.23),s:g.s-g.ds*(g.stop+.23),dx:g.dx,ds:g.ds};
+      strip(l,g.one?0:g.w*.5,0,.32,g.one?g.w*2-.5:g.w-.33,.87);
+    }
     if(marks.length)_t(tile,dmGeometry(marks,coords,tris,tints),mats.stripe).castShadow=false;
+    for(const {l,at} of dmIndex.walks.get(dmKey(ox,os))||[])
+      for(let i=-Math.floor(l.w-.45);i<=Math.floor(l.w-.45);i++)line(l,.5,i%2?'#c954cd':'#c900dd',i,at-1.6,at+1.6);
     for(const [x,s,r] of dmIndex.cross){
       if(x<ox-22||s<os-22||x>ox+182||s>os+182)continue;
       const used=[];
@@ -256,7 +229,7 @@ function dmGround(tile,world,ox,os,lines,mats,detail){
         if(used.some(v=>Math.cos(v-a)>.9))continue;
         used.push(a);
         const mid=rev?l.d-r-3:r+3;
-        for(let i=-Math.floor(l.w-.45);i<=Math.floor(l.w-.45);i++)line(l,.5,'#c900ed',i,mid-1.6,mid+1.6);
+        for(let i=-Math.floor(l.w-.45);i<=Math.floor(l.w-.45);i++)line(l,.5,i%2?'#c954cd':'#c900dd',i,mid-1.6,mid+1.6);
       }
     }
     // Broad contact shade makes the ground readable with dynamic shadows off.
@@ -295,7 +268,7 @@ function dmGround(tile,world,ox,os,lines,mats,detail){
       vec3 walk=vec3(.28,.256,.22)*(.49+grain*.95+tar.r)*(.46+plan.g);
       vec3 road=tar*mix(.44,.93,plan.r)+.012*grain;
       float paint=clamp(plan.b*1.35-.045,0.,1.)*smoothstep(.53,.73,plan.r);
-      road=mix(road,vec3(.81,.8,.71)*(.57+tar.r+grain*.55),paint);
+      road=mix(road,mix(vec3(.72,.72,.69),vec3(.83,.63,.22),smoothstep(.07,.28,plan.g))*(.48+tar.r+grain*.48),paint*clamp(.65+grain,.61,.92));
       diffuseColor.rgb=mix(mix(lawn,walk,smoothstep(.03,.25,plan.g)),road,smoothstep(.1,.61,plan.r));
       diffuseColor.rgb*=1.-min(.66,plan.b*1.75)*(1.-smoothstep(.38,.6,plan.r));`)
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -406,6 +379,8 @@ function dmTile(world,k,ox,os,m,detail,forest){
     for(const [side,hgt] of [[-1,-1],[1,-1],[1,1],[-1,1]])signs.push(x-ox+side*dx,y+h*hgt/2,os-s-side*ds);
     signUV.push(x0,y1,x1,y1,x1,y0,x0,y0);signIx.push(i,i+1,i+2,i,i+2,i+3);
   }
+  if(detail){dmRoadDetail(tile,k,ox,os,m);dmRails(lines,k,ox,os,extras)}
+  const street=dmFurniture(tile,m,ox,os,box,detail);
   function works(o){
     const {x,s,yaw:a,w,grade}=o,dx=Math.sin(a),ds=Math.cos(a);
     function at(d,r,fn){
@@ -481,6 +456,7 @@ function dmTile(world,k,ox,os,m,detail,forest){
       function face(at,off,up,W,H,D,c){
         box(X+at*dx-off*ds*out,S+at*ds+off*dx*out,base+up,a,W,H,D,c,extras);
       }
+      street.facade(b,X,S,a,d,out,base,face,j);
       if(kind===1&&d>11){
         for(let z=6;z<d-2;z+=17){
           const at=z-d/2;
@@ -525,6 +501,7 @@ function dmTile(world,k,ox,os,m,detail,forest){
   }
   for(const o of idx.objects.get(k)||[]){
     if(o.block)building(o.block);
+    else if(o.gate||o.fixture)street.place(o);
     else if(o.works)works(o);
     else if(o.lamp){
       const {x,s,yaw:a}=o,y=dmHeight(x,s),dx=Math.cos(a),ds=-Math.sin(a);
@@ -532,7 +509,7 @@ function dmTile(world,k,ox,os,m,detail,forest){
       box(x-dx*1.12,s-ds*1.12,y+7.82,a,2.44,.095,.105,0x777b7e);
       box(x-dx*2.25,s-ds*2.25,y+7.75,a,1.05,.14,.42,0xd6e0e0,lamps);
       data.lamps.push({obj:{x:x-2.25*dx-1.6,s:s-2.25*ds},yaw:a,y:y+2.83});
-      if(o.sign){
+      if(o.sign&&!idx.gates.some(g=>g.lights&&Math.hypot(x-g.x,s-g.s)<42)){
         const id=['проспект Ленина','проспект Димитрова','улица Гвардейская','Мулловское шоссе'].indexOf(o.name);
         if(id>=0)plate(x-.16*Math.sin(a),s-.16*Math.cos(a),y+3.1,a,2.7,.62,id+4);
       }
@@ -545,6 +522,7 @@ function dmTile(world,k,ox,os,m,detail,forest){
       }
     }
   }
+  street.finish();
   if(walls.length)_t(tile,dmGeometry(walls,uv,ix,col),m.facade);
   if(signs.length)_t(tile,dmGeometry(signs,signUV,signIx),m.sign);
   ui(tile,m.cube,m.solid,boxes);
@@ -556,7 +534,7 @@ function dmTile(world,k,ox,os,m,detail,forest){
   for(let i=0;i<134;i++){
     const x=ox+noise()*160,s=os+noise()*160,edge=dmRoad(x,s),r=noise();
     const near=idx.houses.has(dmKey(x,s,32));
-    if(edge<3.35||dmHome(x,s)||near&&r<.61||!near&&r<.23)continue;
+    if(edge<3.35||dmClearPath(x,s)||dmHome(x,s)||near&&r<.61||!near&&r<.23)continue;
     if(dmSource.barriers.some(([a,b])=>Math.hypot(a*.1-x,b*.1-s)<10))continue;
     const y=dmHeight(x,s),h=.49+noise()*.53,ang=noise()*6,kind=i%3;
     tree[kind].push([place(x,s,y-.12,ang,h,h,h),new Le(i%2?0xa9be86:0xd0c37f)]);
@@ -566,7 +544,7 @@ function dmTile(world,k,ox,os,m,detail,forest){
   for(const l of lines)if(l.cat===2){
     for(let d=(6-l.dist%18+18)%18;d<l.d;d+=18)for(const z of [-1,1]){
       const x=l.x+l.dx*d+l.ds*z*(l.w+3.86),s=l.s+l.ds*d-l.dx*z*(l.w+3.86);
-      if(dmKey(x,s)!==k||dmHome(x,s)||dmRoad(x,s)<3.15||dmHome(x+l.ds*z*1.5,s-l.dx*z*1.5))continue;
+      if(dmKey(x,s)!==k||dmClearPath(x,s)||dmHome(x,s)||dmRoad(x,s)<3.15||dmHome(x+l.ds*z*1.5,s-l.dx*z*1.5))continue;
       if(data.trunks.some(t=>Math.hypot(t.x-x,t.s-s)<4))continue;
       if(dmSource.barriers.some(([a,b])=>Math.hypot(a*.1-x,b*.1-s)<10))continue;
       const y=dmHeight(x,s),h=.54+noise()*.3;
@@ -592,7 +570,7 @@ function dmTile(world,k,ox,os,m,detail,forest){
   if(detail){
     for(let j=0;j<520*forest;j++){
       const x=ox+rand()*160,s=os+rand()*160;
-      if(dmRoad(x,s)<2.65||dmHome(x,s))continue;
+      if(dmRoad(x,s)<2.65||dmClearPath(x,s)||dmHome(x,s))continue;
       const y=dmHeight(x,s),h=.35+rand()*.84;
       for(let i=0;i<3;i++)leaves.push([place(x,s,y,i*2,1.82*h,h,h),new Le(j%2?0x85995e:0xb8a767)]);
     }
@@ -602,7 +580,7 @@ function dmTile(world,k,ox,os,m,detail,forest){
 }
 function dmWorld(world,s,origin,settings,time,x){
   dmPrep();
-  const m=world.cityMaterials??={stripe:K(0xffffff,.82,0,{side:Vt,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),solid:K(0xffffff,.79),cube:new Ci(1,1,1),facade:dmFacade(),sign:dmSigns(),
+  const m=world.cityMaterials??={atlas:dmAtlas(),worn:dmAsphaltAtlas(),stripe:K(0xffffff,.82,0,{side:Vt,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),solid:K(0xffffff,.79),cube:new Ci(1,1,1),facade:dmFacade(),sign:dmSigns(),
     flash:K(0xff9a0a,.4,.12,{emissive:0xff6a00}),orange:K(0xff4b0d),white:K(0xfaf8ef),
     cone:new Ei(.041,.214,.69,12),sleeve:new Ei(.093,.14,.158,12)};
   m.flash.emissiveIntensity=.1+2.7*Math.max(0,Math.sin(time*5.7))**4;
@@ -628,8 +606,10 @@ function dmWorld(world,s,origin,settings,time,x){
   for(const t of world.tiles.values()){
     const data=t.userData,d=Math.hypot(t.position.x+80-x,data.s+80-s);
     t.position.z=origin-data.s;
+    data.signals?.(world.dmTime??0);
     data.road.roughness=world.mats[1].roughness;
     data.far=d>162;data.grid=0;
+    if(data.worn)data.worn.visible=d<230;
     if(data.trim)data.trim.visible=d<230;
     if(data.bushes)data.bushes.visible=d<210;
     for(const child of t.children)if(child.isInstancedMesh&&child.material!==world.bulb)child.castShadow=d<143;
@@ -637,50 +617,4 @@ function dmWorld(world,s,origin,settings,time,x){
   world.geometryPass(false);
 }
 
-// Mini-map uses the same roads and closures as the physical scene.
-function dmGps(root){
-  mx(root);
-  const el=root.querySelector('.gps');el.dataset.act='cityMap';
-  el.setAttribute('aria-label','Развернуть карту Димитровграда');
-  el.querySelector('b').textContent='© OpenStreetMap · ODbL';
-}
-function dmMap(root,car,p){
-  const el=root.querySelector('.gps');if(!el)return;
-  el.hidden=!p.hud;
-  if(el.hidden||Math.abs(el.stamp-car.clock)<.12)return;
-  el.stamp=car.clock;
-  const full=el.classList.contains('largeDM'),canvas=el.querySelector('canvas'),c=canvas.getContext('2d');
-  if(canvas.width!==(full?1080:380)){canvas.width=full?1080:380;canvas.height=full?850:260}
-  const scale=full?.198:.62;
-  const w=canvas.width,h=canvas.height;
-  c.fillStyle='#192d30';c.fillRect(0,0,w,h);
-  c.save();c.translate(w/2,h/2);c.scale(scale,-scale);c.translate(full?0:-car.x,full?0:-car.s);
-  c.lineCap='round';
-  let closest=Infinity,label='Димитровград';
-  for(let cat=0;cat<=2;cat++){
-    c.strokeStyle=['#486065','#859697','#f5cd86'][cat];c.lineWidth=(cat===0?1:cat===1?2:full?4:6)/scale;c.beginPath();
-    for(const l of dmIndex.lines){
-      if(l.cat!==cat)continue;
-      if(!full&&(Math.abs(l.x-car.x)>360+l.d||Math.abs(l.s-car.s)>250+l.d))continue;
-      c.moveTo(l.x,l.s);c.lineTo(l.u,l.v);
-      const d=dmDist(l,car.x,car.s);if(d<closest&&l.name){label=l.name;closest=d}
-    }
-    c.stroke();
-  }
-  for(const [x,s,a,w,g] of dmSource.barriers){
-    if(full&&!g)continue;
-    c.save();c.translate(x/10,s/10);c.rotate(-a/1000);c.fillStyle='#ff623a';c.fillRect(-8/scale,-3/scale,16/scale,6/scale);c.restore();
-  }
-  if(full){
-    c.save();c.scale(1/scale,-1/scale);c.fillStyle='#fff';c.font='bold 20px sans-serif';c.textAlign='center';
-    for(const [x,s,name] of [[-282,-14,'пр-т Ленина'],[179,-40,'пр-т Димитрова'],[231,-167,'ул. Гвардейская'],[12,277,'Мулловское шоссе']]){
-      c.strokeStyle='#192d30';c.lineWidth=5;c.strokeText(name,x,s);c.fillText(name,x,s);
-    }
-    c.restore();
-  }
-  if(st?.connected)st.peers.forEach(g=>{const f=g.visual;if(f){c.fillStyle='#4fe3c8';c.beginPath();c.arc(f.x,f.s,8/scale,0,7);c.fill()}});
-  c.translate(car.x,car.s);c.scale(1/scale,1/scale);c.rotate(-car.yaw);
-  c.beginPath();c.moveTo(0,18);c.lineTo(13,-13);c.lineTo(0,-8);c.lineTo(-13,-13);c.closePath();
-  c.fillStyle='#36a7ff';c.strokeStyle='#fff';c.lineWidth=3;c.fill();c.stroke();c.restore();
-  el.querySelector('span').textContent=closest<28?label:'Димитровград';
-}
+/*CITY-MAP*/

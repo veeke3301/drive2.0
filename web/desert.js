@@ -380,10 +380,12 @@ function desertDrawCars(view,car,origin,active){
     const near=Math.abs(other.s-car.s)<160;
     stop.visible=near&&!!other.braking;
     const hour=view.p.day===4?(view.weather.time/165)%4:view.p.day;
-    const lit=view.weather.wet>.12||hour>=2||hour<.35;
+    const lit=!other.parked&&(view.weather.wet>.12||hour>=2||hour<.35);
     head.visible=near&&lit&&other.kind!==0;
     for(const lens of vehicle.lenses)lens.emissiveIntensity=lit?1.18:0;
-    amber.visible=frontAmber.visible=near&&!!other.hazard&&(car.clock%1.1<.52);
+    const signal=dmCity?other.signal:0;
+    amber.visible=frontAmber.visible=near&&!!(other.hazard||signal)&&((car.dmTime&&dmCity?car.dmTime:car.clock)%1.1<.52);
+    for(const l of [amber,frontAmber])for(const lamp of l.children)lamp.visible=!signal||lamp.position.x*signal>0;
     root.visible=true;
     const {s,x,h,yaw,dir}=other;
     root.position.set(x,h+.013,origin-s);
@@ -394,7 +396,7 @@ function desertDrawCars(view,car,origin,active){
     shadow.visible=true;Kg(shadow,other,origin);
     shadow.material.opacity*=R((285-(dmCity?Math.hypot(s-car.s,x-car.x):Math.abs(s-car.s)))/85);
   };
-  if(dmCity)dmCars(car).forEach(show);else drawFlow(car,show);
+  if(dmCity){dmCars(car).forEach(show);dmParked(car).forEach(show)}else drawFlow(car,show);
   for(const row of pool)for(const obj of row)if(!obj.root.visible&&obj.dents)trafficDamage(view,obj,{},Infinity);
 }
 

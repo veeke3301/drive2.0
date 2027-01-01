@@ -4,10 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.8.3 Live</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.8.4 Live</title>
 <style>
-#ui .gps.largeDM{position:fixed!important;inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;width:min(78vw,96vh)!important;height:min(62vw,77vh)!important;z-index:500!important;box-shadow:0 12px 54px #000b}
-#ui .gps.largeDM canvas{display:block!important;width:100%;height:calc(100% - 34px);object-fit:contain}
+#ui section.gps.largeDM:not([hidden]){
+  position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
+  width:100%!important;height:100%!important;z-index:500!important;border:0;padding:0;border-radius:0;
+  background:#0c1725;touch-action:none;pointer-events:auto;color:#f7fbff;visibility:visible;font:500 14px system-ui;
+  --pad:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));text-align:left;
+}
+#ui section.gps.largeDM canvas{display:block!important;touch-action:none;width:100%;height:100%;cursor:crosshair;border-radius:0}
+#ui .largeDM header,#ui .largeDM aside,#ui .dmBar,#ui .dmCredit{position:absolute;display:flex;gap:8px;align-items:center}
+#ui .largeDM header,#ui .dmBar,#ui .largeDM button{border:1px solid #cfe7ff40;background:#091322ed;box-shadow:0 4px 16px #02091647;border-radius:15px}
+#ui .largeDM header{left:var(--pad);top:14px;align-items:flex-start;flex-direction:column;gap:2px;padding:10px 18px;pointer-events:none}
+#ui .largeDM strong{display:block;font:700 clamp(15px,2.1vw,20px)/1.2 system-ui;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ui .largeDM small{display:block;font:500 clamp(10px,1.3vw,13px)/1.4 system-ui;color:#adc3d5}
+#ui .largeDM aside{top:max(13px,env(safe-area-inset-top));right:var(--pad);flex-direction:column}
+#ui .largeDM button{position:static;color:white;min-width:42px;width:auto;height:clamp(40px,8vh,52px);font:650 14px system-ui;padding:0 16px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+#ui .largeDM aside button,#ui .largeDM button[data-dm=star]{width:clamp(42px,8vh,52px);font-size:25px;padding:0}
+#ui .largeDM button[data-dm=star]{color:#ffcf74}
+#ui .largeDM button[data-dm=warp]{background:#086cda}
+#ui .largeDM button:disabled{opacity:.52}
+#ui .largeDM button:active{background:#234876}
+#ui .dmBar{bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(800px,93%);box-sizing:border-box;padding:9px 10px 9px 18px}
+#ui .dmBar div{min-width:0;flex:1}
+#ui .largeDM .dmCredit{font-size:10px;bottom:1px;left:var(--pad);color:#e5eefa;text-shadow:0 1px 3px #000;pointer-events:none}
+@media(max-height:350px){#ui .largeDM aside{flex-direction:row}}
+@media(max-width:640px){#ui .largeDM .dmBar{flex-wrap:wrap;justify-content:center;padding:6px;gap:4px}#ui .dmBar div{flex-basis:100%}#ui .largeDM .dmBar button{padding:0 9px;font-size:13px}#ui .largeDM header{padding:7px 10px}}
 #ui .gps[data-act=cityMap] b{font-size:8px;letter-spacing:.2px}
 #ui.mobile .gps[data-act=cityMap]:not(.largeDM) canvas{display:block;width:clamp(105px,16vw,175px)}
 #ui .gps[data-act=cityMap] span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw}
@@ -7163,6 +7185,7 @@ t=0 0\r
           ),
           (this.lastHit = e.audioSerial)),
         l || this.blocks.push(new Float64Array(h3 * fd)));
+      if(dmCity&&o%3===0)this.roadTape[o/3]={clock:e.clock,dmTime:e.dmTime??e.clock,city:new Int32Array(dmPack(e.cityFlow||[]))};
       if(desert && o%3===0 && e.highway)
         this.roadTape[o/3]={clock:e.clock,frame:new Int32Array(packFlow(e.highway,e.s)),
           patrol:e.police?new Int32Array(packPatrols(e.patrols||[],e.s)):null,
@@ -7199,7 +7222,11 @@ t=0 0\r
         ((e.look[0] = i[s++]), (e.look[1] = i[s]), (e.car.audioHits = this.hits.get(t)));
         let r = this.traffic[t];
         const road=this.roadTape[Math.floor(t/3)];
-        e.car.highway=road?unpackFlow(road.frame,e.car.clock-road.clock,e.car.highway):null;
+        if(dmCity){
+          const dt=road?e.car.clock-road.clock:0;
+          e.car.cityFlow=dmUnpack(road?.city||[],dt);e.car.dmTime=(road?.dmTime??e.car.clock)+dt;
+        }
+        e.car.highway=road?.frame?unpackFlow(road.frame,e.car.clock-road.clock,e.car.highway):null;
         e.car.patrols=road?.patrol?unpackPatrols(road.patrol,e.car.clock-road.clock,e.car.patrols||[]):null;
         e.car.police=road?.patrol?{officer:road.officer,siren:road.siren}:null;
         return (
@@ -41531,7 +41558,7 @@ a=extmap-allow-mixed`) !== -1
         re = G * u - d * (ee * p - H * g),
         Te = n.s + re * f - te * c;
       const worldX=n.x+re*c+te*f, side=worldX-we(Te);
-      h[Z]=vt(Te,side);
+      h[Z]=vt(Te,side)-(dmCity?dmUneven(worldX,Te):0);
       if(e && !Bt && n.sink && !Ce)
         h[Z]-=wheelCompression(n,Z,worldX,Te,side,h[Z],e,G,H);
     }
@@ -41897,6 +41924,7 @@ a=extmap-allow-mixed`) !== -1
               (i.times[s.slot] = Math.round(1e3 * (this.time - i.go)));
           ([...this.players.keys()].every((s) => i.times[s] != null) || this.time > i.go + 240) && (i.done = !0);
         }
+        dmHost(this);
         hostFlow(this);
         hostPatrols(this);
         let t = [...this.players.values()].map(({ slot: i, name: s, frame: r, ready: a }) => ({
@@ -41911,6 +41939,7 @@ a=extmap-allow-mixed`) !== -1
             this.send(i.id, {
               op: "world",
               patrol: this.pursuit?.units && i.frame ? packPatrols(this.pursuit.units,i.frame.s) : void 0,
+              city:this.district&&i.frame?dmPack(dmNear(this.district.cars,i.frame)):void 0,
               road: this.convoy && i.frame ? packFlow(this.convoy.cars,i.frame.s) : void 0,
               you: i.slot,
               t: this.time,
@@ -41992,6 +42021,12 @@ a=extmap-allow-mixed`) !== -1
         let t = TT(e.env);
         if (!t || (this.connected && !xT(this.stage, t))) return;
         (this.connected || (this.stage = t), this.winter && (this.crossings = OT(e.crossings, t.seed, e.t)));
+        if(t.map==="dimitrov"){
+          this.dmFrame=Array.isArray(e.city)&&e.city.length<=112&&e.city.length%7===0&&
+            e.city.every((v,i)=>Number.isSafeInteger(v)&&Math.abs(v)<=[512,260000,260000,32000,3500,2147483647,3][i%7]&&
+              (i%7!==0||v>=0))?e.city:[];
+          this.dmAt=e.t;
+        }
         if(t.map==="desert" && Array.isArray(e.road) && e.road.length<=240 && e.road.length%6===0 && e.road.every(Number.isSafeInteger)){
           this.roadPacket=e.road;this.roadAt=e.t;
         }
@@ -43286,7 +43321,8 @@ function usingR3(){return he || !!de?.volvex}
           this.reset(e));
       }
       reset(e = this.s) {
-        this.stream=this.highway=null;
+        this.weaveHeading=null;
+        this.district=this.cityFlow=this.dmFleet=this.stream=this.highway=null;
         this.pursuit=this.patrols=this.police=this.remotePatrols=null;
         (this.overturned && this.fuel && (this.running = !0),
           (this.resetId = (this.resetId || 0) + 1),
@@ -43448,7 +43484,7 @@ function usingR3(){return he || !!de?.volvex}
         flexPanels(this,e);
         const assisted=+i.weave===1 && !!weaveRoute();
         if(this.weaving!==assisted || this.previousStyle!==i.classicDrift){
-          this.weaving=assisted;
+          this.weaving=assisted;this.weaveHeading=null;
           Lw(this);this.arc=null;this.previousStyle=i.classicDrift;
         }
         let a = this.chaser ? 1480 : usingR3() ? 1050 : 1520,
@@ -56285,6 +56321,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         b = !_ && !o && !m,
         v = Math.floor(t.s / 240) * 240;
       (_ && (this.angle += e * 0.118),
+        (this.world.dmTime=t.dmTime??t.clock),
         this.world.update(t.s, v, f, g.time, a, t.x),
         (u.far = dmCity?this.world.dmRadius+104:desert ? 2500 : Ie ? this.world.radius + 94 : landscapeRange(f) + 44),
         this.world.life(t, e, this.room));
@@ -56872,7 +56909,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.8.3 LIVE</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.8.4 LIVE</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -58668,8 +58705,7 @@ setTimeout(() => {
       return;
     }
     if(dmCity&&e==="drive"&&(n==="cityMap"||n==="nav")){
-      const el=ze.root.querySelector(".gps");el?.classList.toggle("largeDM");
-      if(el){el.stamp=-1;dmMap(ze.root,de,ve)}return;
+      dmOpenMap(ze.root);return;
     }
     if (n === "nav" && !ue.rally && !ue.sprint && ["drive", "pause", "nav"].includes(e)) {
       Ft(e === "nav" ? "drive" : "nav");
@@ -58952,6 +58988,10 @@ setTimeout(() => {
       t = ue.mode === "home" || ue.mode === "snow";
     if (!qC.due(n, t ? Math.min(30, ve.fps || 30) : ve.fps, Ls)) return;
     (!Ls && ue.mode === "drive" && qe.adapt(e), (Au = n));
+    if(dmCity&&ue.mode==="drive"&&!st?.connected&&ze.root.querySelector(".largeDM")){
+      if(Ls){ze.root.querySelector(".largeDM").redraw();Ls=false}
+      return;
+    }
     let i = Ri.pad(ue.mode === "drive"),
       s = ue.mode === "drive",
       r = s || ue.mode === "home" || ue.mode === "snow" || ue.mode === "walk";
@@ -59143,7 +59183,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.8.3 Live / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.8.4 Live / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 

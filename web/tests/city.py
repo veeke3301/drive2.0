@@ -20,7 +20,7 @@ class Files(SimpleHTTPRequestHandler):
 with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as pw:
     url='http://127.0.0.1:%s/' % server.server_port
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    b=pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage','--disable-background-timer-throttling'])
+    b=pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-gpu-compositing'])
     ctx=b.new_context(viewport=dict(width=1000,height=500),has_touch=True)
     ctx.set_default_timeout(180000)
     ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
@@ -78,7 +78,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
          for(let j=0;j<660;j++)c.step(1/120,p,q.p,0,v.world);
          p.gas=0;
        }
-       const photo=name==='aerial'?{walk:true,x:c.x,y:c.h+102,s:c.s,yaw:-.814,pitch:-.59,fov:66}:null;
+       if(name==='signal')works(-6234,-3389,783,21);
+       if(name==='surface')works(-5060,-4900,-2348,12);
+       if(name==='avenue2')works(-5950,-3660,2371,17);
+       if(name==='yard')works(-5170,-5757,1560,20);
+       if(name==='plaque')works(-6518,-3433,786,20);
+       const photo=name==='surface'?{walk:true,x:-502.9,y:c.h+1.6,s:-485.7,yaw:2.348,pitch:-.39,fov:66}:
+         name==='yard'?{walk:true,x:-510.8,y:c.h+2,s:-582.65,yaw:.673,pitch:-.11,fov:63}:
+         name==='avenue2'?{walk:true,x:-613,y:c.h+1.5,s:-352,yaw:-2.37,pitch:-.19,fov:66}:
+         name==='plaque'?{walk:true,x:-648.1,y:c.h+2.35,s:-353.6,yaw:.79,pitch:.014,fov:57}:name==='aerial'?{walk:true,x:c.x,y:c.h+102,s:c.s,yaw:-.814,pitch:-.59,fov:66}:null;
        v.renderer.info.reset();v.chaseCar=null;
        v.update(.016,c,q.controls,p,photo?'photo':'drive',false,photo,1);
        const {calls,triangles}=v.renderer.info.render;
@@ -115,8 +123,44 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     assert not report['failed']
     t.evaluate("qa.fire('cityMap');window.frameTest(performance.now()+100)")
     assert t.locator('.gps.largeDM canvas').is_visible()
+    def tap(button):t.locator('[data-dm="'+button+'"]').tap()
+    def state():return t.evaluate('document.querySelector(".largeDM").mapState')
+    # Browser touch events with two simultaneous contacts, then a cancelled drag.
+    touch=t.context.new_cdp_session(t)
+    def multi(kind,dist):
+        touch.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=[
+          dict(id=i+1,x=500+sign*dist,y=210) for i,sign in enumerate([-1,1])] if dist else []))
+    z=state()['zoom']
+    multi('touchStart',48)
+    multi('touchMove',95)
+    multi('touchEnd',0)
+    assert state()['zoom']>z*1.6 and not state()['spot'], state()
+    tap('in')
+    assert state()['zoom']>.8
+    tap('all')
     t.screenshot(path=str(shots/'gps.png'))
+    # Aim at the NE district, zoom the map and exercise one finger pan.
+    t.mouse.move(568,190)
+    t.mouse.wheel(0,-800)
+    t.wait_for_timeout(350)
+    assert state()['zoom']>.3
+    t.mouse.move(490,210);t.mouse.down();t.mouse.move(522,235,steps=4);t.mouse.up()
+    assert not state()['spot']
+    t.touchscreen.tap(540,230)
+    spot=state()['spot'];assert spot, state()
+    t.screenshot(path=str(shots/'navigate.png'))
+    tap('star')
+    tap('go')
+    assert t.evaluate('qa.car.dmNav?.length>50')
     t.evaluate("qa.fire('cityMap')")
+    tap('star')
+    t.screenshot(path=str(shots/'route.png'))
+    tap('warp')
+    result=t.evaluate('()=>{const c=qa.car;return [c.x,c.s,c.u,c.v,c.h]}')
+    log('teleport',spot,result)
+    assert abs(result[0]-spot['x'])+abs(result[1]-spot['s'])<36 and not result[2] and not result[3]
+    assert not t.locator('.largeDM').count()
+    assert not problems, problems
     t.evaluate("qa.fire('pause');qa.fire('home')")
     assert t.evaluate('qa.state.mode==="home"')
     b.close();server.shutdown()

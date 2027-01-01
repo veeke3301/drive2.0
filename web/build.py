@@ -119,8 +119,11 @@ if __name__ == '__main__':
     doc = read('main.html')
     for src in ('flora', 'surface', 'tyres', 'desert', 'highway', 'damage', 'flow', 'pursuit', 'patrol', 'police', 'dispatch', 'lighting'):
         doc = doc.replace('/*' + src.upper() + '*/', read(src + '.js'))
-    doc = doc.replace('/*CITY*/', read('city.js').replace('/*CITY_DATA*/', read('city.json').strip()))
+    doc = doc.replace('/*CITY*/', read('city.js'))
+    for name in ('city-flow', 'district', 'city-asphalt', 'city-map'):
+        doc = doc.replace('/*' + name.upper() + '*/', read(name + '.js'))
+    doc = doc.replace('/*CITY_DATA*/', read('city.json').strip()).replace('/*DISTRICT_DATA*/', read('city-extra.json').strip())
     if args.site:
         pages(doc, args.site)
     if args.output or not args.site:
-        offline(doc, args.output or Path('Drive83.html'))
+        offline(doc, args.output or Path('Drive84.html'))
