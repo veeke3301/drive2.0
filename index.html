@@ -44129,6 +44129,17 @@ function QT(p,now){
   const elapsed=Math.max(0,now-p.shown), age=now-p.arrival;
   if(age>1.5)return null;
   const target=now-p.offset-p.delay;
+  // The initial world packet can sit on the event queue while a heavy map
+  // loads. Start at the current playout position, not at the first packet.
+  // After a burst, rebase excess lag before calculating the position error.
+  if(!p.visual||elapsed>.35){
+    p.cursor=Math.max(p.cursor,target-elapsed);
+    p.correction=null;
+    p.dirty=false;
+  }else if(target-p.cursor-elapsed>.065){
+    p.cursor=target-elapsed-.065;
+    p.dirty=true;
+  }
   // Ease corrections of already displayed extrapolations, not every frame of
   // normal motion. Filtering the whole pose would add another car length of lag.
   if(p.dirty&&p.visual){
