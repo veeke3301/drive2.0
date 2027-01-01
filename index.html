@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.6 Adaptive Drive Assist</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.7 Adaptive Drive Assist</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -37651,7 +37651,16 @@ function rbSteer(c,dt,input,p,speed,base,gain){
   const tau=(input.wheel&&!digital?.034:returning?release:mode.rise*(1.34-.57*feel))*
     (c.touring?1.12:1)*(1-.18*fast)*(1-.38*slide);
   const rate=(1.34+1.12*feel)*(1+.63*returnLock)*(returning?1.3:1);
-  c.steer=old+R(Qs(old,target,dt,tau)-old,-rate*dt,rate*dt);
+  let movement=R(Qs(old,target,dt,tau)-old,-rate*dt,rate*dt);
+  // Limit changes in rack velocity during self-steer. Keep normal taps
+  // and explicit corrections responsive.
+  if(c.ada?.blend>.001){
+    const dv=dt*(16+14*Math.abs(input.steer));
+    const travel=dt*(.94+.28*Math.abs(input.steer));
+    const eased=R(R(movement,-travel,travel),(c.steerRate-dv)*dt,(c.steerRate+dv)*dt);
+    movement=He(movement,eased,R(c.ada.blend*3));
+  }
+  c.steer=R(old+movement,-A0,A0);
   if(!target&&Math.abs(c.steer)<.00001)c.steer=0;
   c.steerRate=(c.steer-old)/dt;
   c.lastRim=c.rim;c.rim=-c.steer*lock;c.unwind=0;
@@ -37751,7 +37760,7 @@ function adaState(c,p) {
     c.ada=a={source:p,mode,legacy,chassis:c.rb,input:{},prefs:legacy?p:Object.assign(Object.create(p),{
       easyDrift:false,classicDrift:false,magic:false,esp:false,assist:0,weaveGrip:0,weaveBalance:0,weaveSlip:0
     }),cut:0,esc:0,correction:0,weight:0,intent:0,dir:0,landing:0,air:0,hold:0,latch:false,
-      spin:0,manual:0,integral:0,demand:0,active:false};
+      rack:0,blend:0,spin:0,manual:0,integral:0,demand:0,active:false};
     if(!mode||legacy)c.cruise=false;
   }
   if(!legacy){
@@ -37851,7 +37860,7 @@ function adaUpdate(c,a,dt,input,mass,iz,base,radius){
   adaCruise(c,a,t,dt,speed);
   const master=R(+p.adaPower*.01)*(a.mode===1?.59:1);
   a.active=!!a.spin||!!master&&!a.manual;
-  if(!a.active||a.spin){a.esc=a.cut=a.weight=0;return t}
+  if(!a.active||a.spin){a.rack=a.blend=a.esc=a.cut=a.weight=0;return t}
   const index=c.x5?3:usingR3()?2:c.chaser?1:0,car=rbFleet[index],tune=adaTunes[index];
   const awd=index>=2;
   let front=0,rear=0,slip=0,load=0,compression=0;
@@ -37909,7 +37918,17 @@ function adaUpdate(c,a,dt,input,mass,iz,base,radius){
   const align=Math.atan2(c.v+car.front*c.w,Math.max(c.u,3));
   const solution=align+adaBrush(force,front,car.cf*(1-.21*soft))+.076*swinging*rate;
   const override=predicted*t.steer>0?Math.abs(t.steer):0;
-  a.correction=R(solution,-A0,A0);
+  // Reuse the 0.6.0 throttle / opposite-lock law, without its route
+  // follower or chassis forces. Unload the rack at lift-off and leave
+  // emergency catches to the predictive controller.
+  const trail=R(front/(mass*9.81*(-car.rear/base)))*Math.min(c.contact[0],c.contact[1]);
+  const grip=Su(-a.dir*beta,.025,.17)*intent*trail*counter*master;
+  const blend=grip*(1-.82*swinging)*(1-override);
+  a.blend=Qs(a.blend,blend,dt,blend>a.blend?.065:.095);
+  const classic=$x(c,t,solution,a.dir,1,car.front);
+  const offset=R(classic-solution,-.105,.105)*a.blend;
+  a.rack=Qs(a.rack,offset,dt,.052);
+  a.correction=R(solution+a.rack,-A0,A0);
   // At walking speed the CG moves sideways in a tight turn even when
   // the rear axle is tracking. Distinguish this from actual rear slip.
   a.entry=contact*intent*master*Su(speed,4,8)*(1-Su(speed,11,18))*Su(Math.abs(t.steer),.32,1)*
@@ -46288,8 +46307,7 @@ function netPing(last,seconds){
       c = Math.min((f * 0.91) / o, i / s, r * (2.15 + 0.22 * Math.min(10, a.cap)) * n.throttle);
     return (R(c - l, 0, r * 4.2) * a.drive * As(n.throttle, 0.15, 0.86) * 0.93) / o;
   }
-  function $x(n, e, t) {
-    let i = n.driftSide;
+  function $x(n, e, t, i=n.driftSide, slide=n.slide, axle=1.32) {
     if (!i || e.wheel || n.aim != null) return t;
     let s = n.throttle,
       r = e.steer * i,
@@ -46300,7 +46318,7 @@ function netPing(last,seconds){
       c = Math.max(0, -r),
       h = Su(s, 0.13, 0.48) * (1 - R(e.brake * 3)),
       u = (0.014 + 0.285 * s * (0.57 + 0.43 * s) + 0.015 * f) * h * (1 - 0.43 * l),
-      d = Math.atan2(n.v + 1.32 * n.w, n.u) * i,
+      d = Math.atan2(n.v + axle * n.w, n.u) * i,
       p = R((o - 0.59) / 0.35),
       _ =
         (0.126 + 0.018 * f - 0.049 * s + 0.044 * p - 0.083 * s * (1 - s)) * (0.5 + 0.5 * h) +
@@ -46309,7 +46327,7 @@ function netPing(last,seconds){
         0.19 * c -
         0.048 * Su(i * n.slideRate, 0.07, 0.45),
       m = d + R(_, -0.2, 0.221),
-      b = n.slide * (0.34 + 0.66 * h) * R(1.16 - 1.6 * c);
+      b = slide * (0.34 + 0.66 * h) * R(1.16 - 1.6 * c);
     return He(t, i * m, b);
   }
 
@@ -64339,7 +64357,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.6 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.7 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -64786,7 +64804,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       t.querySelector("[data-ada-note]").textContent=old?"Прежняя система активна вместо ADA. Выбери классический стиль для версии 0.6.0.":
         !enabled?"Ручное управление. Выключены также ABS, круиз, 360° и помощь профиля «Шашки».":
         e.aidMode===1?"ADA 2.0 · Спортивный. Позже вмешивается, больше свободы для скольжения.":
-        "Adaptive Drive Assist 2.0 · Учитывает скорость, скольжение и нагрузку на колёса.";
+        "Adaptive Drive Assist 2.0 · Руление 0.6.0 с плавным самовыворотом под нагрузкой.";
     }
     if (n.tab === "Графика") {
       for(const key of ["sideMirrors","rearMirror"])
@@ -66593,7 +66611,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.6 Adaptive Drive Assist / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.7 Adaptive Drive Assist / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 
