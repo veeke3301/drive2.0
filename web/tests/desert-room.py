@@ -1,4 +1,4 @@
-"""Two clients, in-game Wi-Fi mode and a loopback relay. Usage: desert-room.py Drive79.html frames"""
+"""Two clients, in-game Wi-Fi mode and a loopback relay. Usage: desert-room.py Drive80.html frames [--police]"""
 import base64, json, sys, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -62,7 +62,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Serve) as server,sync_playwright() as p
           const s=document.createElement('style');s.textContent='body>*:not(canvas){display:none!important}';document.head.append(s);
         });
         const raf=requestAnimationFrame.bind(window);
-        window.requestAnimationFrame=f=>f.name==='KS'&&window.qa?0:raf(f);
+        window.requestAnimationFrame=f=>{if(f.name==='KS'&&window.qa){window.frameTest=f;return 0}return raf(f)};
         """)
         tab.goto(f'http://127.0.0.1:{server.server_port}/?wifi#qa',wait_until='commit')
         return tab
@@ -106,6 +106,59 @@ with ThreadingHTTPServer(('127.0.0.1',0),Serve) as server,sync_playwright() as p
         a.wait_for_timeout(100)
     for tab in (a,b):tab.evaluate('qa.car.u=qa.car.v=0')
     a.wait_for_timeout(450)
+    if '--police' in sys.argv:
+        print("Checking patrol sync",flush=True)
+        for tab in (a,b):
+            assert tab.evaluate('qa.room.stage.police'),"police disabled"
+            tab.evaluate("""()=>{qa.fire('crew');document.querySelector('[data-act=patrolRole]').getBoundingClientRect()}""")
+        b.add_style_tag(content='#ui{display:block!important}')
+        b.locator('[data-act=patrolRole]').tap(timeout=14000)
+        for tab in (a,b):
+            tab.wait_for_function("qa.room.players.get(1).officer",timeout=5500)
+            tab.evaluate("qa.fire('resume')")
+        def pose(tab,s,u):
+            tab.evaluate("""([s,u])=>{
+              const c=qa.car;c.reset(s);c.x=1.85;c.yaw=0;c.u=u;c.omega.fill(u/.316);c.park=false;c.gear=3;
+              qa.room.teleport()
+            }""",[s,u])
+        pose(a,475,14)
+        pose(b,463,14)
+        def physics(tab):
+            return tab.evaluate("""()=>{
+              const q=qa,r=q.room,c=q.car,v=q.view,p=q.input.pad(false);
+              r.update(); c.step(1/120,p,q.p,0,v.world);
+              return [c.police,c.patrols.map(n=>[n.id,n.flashing,n.s])]
+            }""")
+        b.evaluate("window.frameTest(performance.now()+100)")
+        b.locator('button.dispatchSiren').tap(timeout=20000)
+        for tab in (a,b):
+            tab.wait_for_function('qa.room.players.get(1).siren && qa.room.players.get(0).warrant?.level>0',timeout=6500)
+        a.wait_for_timeout(400)
+        local,remote=physics(a),physics(b)
+        print("Chase",local,remote,flush=True)
+        assert local[0]['cause']=='Требование полиции' and remote[0]['officer'] and remote[0]['siren']
+        assert remote[0]['target']=='WellsA' and remote[0]['targetLevel']>0
+        # A recipient's visibility window excludes distant, idle patrols.
+        flashing=lambda data:{x[0] for x in data[1] if x[0] and x[1]}
+        assert flashing(local) and flashing(local)==flashing(remote)
+        a.evaluate("qa.room.command('patrolRole',true)")
+        assert not a.evaluate("!!qa.room.me.officer")
+        pose(a,485,0)
+        pose(b,477,0)
+        for tab in (a,b):
+            tab.wait_for_function('qa.room.players.get(0).warrant?.caught>0',timeout=7500)
+        print("Arrest",physics(a)[0],flush=True)
+        assert a.evaluate("qa.car.u===0")
+        for tab in (a,b):tab.evaluate("qa.room.command('ready')")
+        for tab in (a,b):
+            tab.wait_for_function('qa.room.drivingRace',timeout=5500)
+            tab.evaluate("qa.car.step(1/120,qa.input.pad(false),qa.p,0,qa.view.world)")
+            assert tab.evaluate("!qa.car.police&&!qa.car.patrols")
+        assert not errors,errors
+        print("Police room OK",counts,flush=True)
+        browser.close()
+        server.shutdown()
+        sys.exit(0)
     # Both cars have stopped. Keep software-rendered captures from timing out
     # the room while reading back the two canvases one at a time.
     assert counts.get('world',0)>1 and counts.get('road',0)>1

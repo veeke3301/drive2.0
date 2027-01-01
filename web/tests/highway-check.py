@@ -6,7 +6,8 @@ script="""window.checkRoad=()=>{
  jo(true,0);desert=true;
  const check=(v,msg)=>{if(!v)throw Error(msg)};
  const hits=[],drifts=[],turns=[],passes=[],world={tiles:new Map()};
- Object.assign(ve,{desertDensity:0,magic:false});
+ // Isolate steering on an empty road, including the oncoming lane.
+ Object.assign(ve,{desertDensity:0,magic:false,police:false});
  const p=Ri.pad(false);
  Object.assign(p,{gas:0,brake:0,steer:0,hand:false});
  for(const model of ["BMW","Chaser","Subaru"]){

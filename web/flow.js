@@ -75,12 +75,12 @@ function chainContacts(cars){
     dentTraffic(a,transfer,side);dentTraffic(b,transfer,-side);
   }
 }
-function runFlow(flow,drivers,time,dt){
+function runFlow(flow,drivers,time,dt,patrols){
   if(!flow.density||!drivers.length)return;
   flow.scan-=dt;flow.think-=dt;
   if(flow.scan<=0){populateFlow(flow,drivers,time);flow.scan=.38}
   const cars=flow.cars;
-  if(flow.think<=0){followRoad(cars,drivers,time);flow.think=.06}
+  if(flow.think<=0){followRoad(cars,patrols?.length?drivers.concat(patrols):drivers,time);flow.think=.06}
   for(const n of cars){
     n.hazard=Math.max(0,n.hazard-dt);
     n.u=n.u<0?Math.min(0,n.u+dt*7):Math.max(0,n.u+dt*n.acc);
@@ -111,17 +111,18 @@ function desertPhysics(car,dt){
   car.traffic.active=false;car.flow=null;
   const online=st?.connected&&st.stage?.map==='desert';
   const density=online?st.stage.density:ve.desertDensity;
-  if(!density||st?.drivingRace){car.highway=[];car.stream=null;return}
-  if(online){
+  if(!density||st?.drivingRace){car.highway=[];car.stream=null}
+  else if(online){
     car.highway=roomTraffic(st,car);
   }else{
     if(!car.stream||car.stream.density!==density||car.stream.reset!==car.resetId){
       car.stream=freshFlow(density);car.stream.reset=car.resetId;
     }
-    runFlow(car.stream,[car],car.clock,dt);
+    runFlow(car.stream,[car],car.clock,dt,ve.police?car.pursuit?.units:null);
     car.highway=car.stream.cars;
   }
   for(const n of car.highway)contactFlow(car,n,!online);
+  policePhysics(car,dt,online?st:null);
 }
 function drawFlow(car,visit){
   if(st?.drivingRace)return;
@@ -170,7 +171,7 @@ function hostFlow(room){
   flow.at=time;
   while(left>0){
     const dt=Math.min(.025,left);
-    runFlow(flow,drivers,time,dt);left-=dt;
+    runFlow(flow,drivers,time,dt,room.pursuit?.units);left-=dt;
   }
   // The host updates the impacted NPC. Each peer resolves its own driver's motion.
   for(const p of drivers)for(const n of flow.cars){
