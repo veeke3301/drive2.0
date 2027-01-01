@@ -63,10 +63,13 @@ function desertAssets(world){
     mat.customProgramCacheKey=()=>'dry'+start;
     mat.onBeforeCompile=shader=>{
       // Thin billboard leaves shouldn't turn solid white inside a headlight.
-      if(mat===scrub)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      if(mat===scrub){
+        shader.uniforms.scrubLight=scrubLight;
+        shader.fragmentShader='uniform float scrubLight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
         float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
-        outgoingLight/=1.+max(0.,peak-.4)*.82;
+        outgoingLight/=1.+max(0.,peak-mix(.4,.1,scrubLight))*mix(.82,3.8,scrubLight);
         #include <opaque_fragment>`);
+      }
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
         #ifdef USE_INSTANCING

@@ -59,7 +59,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
      c.patrols=[];c.highway=[];c.clock=1.6;
      v.renderer.info.autoReset=false;
      window.shoot=([name,mode,weather,angle,traffic,brake,day=3])=>{
-       q.p.day=day;q.p.weather=weather;q.controls.lights=mode;c.brake=brake||0;
+       q.p.day=day;q.p.weather=weather;q.p.chase=!name.startsWith("cabin");q.controls.lights=mode;c.brake=brake||0;
        c.highway=[];c.patrols=[];
        // Fix traffic positions for reproducible low/high beam comparisons.
        if(traffic){
@@ -67,21 +67,30 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
          c.highway=[other(45,34,1,1),other(47,78,-1,2),other(44,17,-1)];
          if(traffic===2)c.patrols=[{...other(2,10,1),x:3.18,flashing:true}];
        }
-       c.lightsOut[0]=name==='broken';
-       q.controls.fogLights=name==='fog';
+       c.lightsOut[0]=name==='broken'||name==='bothBroken'||name==='fogBroken';
+       c.lightsOut[1]=name==='bothBroken'||name==='rightBroken';
+       q.controls.fogLights=name.startsWith('fog');
        const photo=angle===null?null:angle===0?{walk:true,x:c.x,y:c.h+1.29,s:c.s+1.1,yaw:0,pitch:-.085,fov:66}:
        {walk:true,x:c.x+6*Math.sin(angle),y:c.h+1.27,s:c.s-6*Math.cos(angle),yaw:angle,pitch:-.103,fov:34};
        v.renderer.info.reset();v.chaseCar=null;
        v.update(.016,c,q.controls,p,photo?'photo':'drive',false,photo,1);
        const [left,right]=v.body.lamps;
-       if(name==='broken' && (left.intensity||!right.intensity))throw Error('damaged lamp');
+       const mist=v.lens.u, sides=mist.lampSides.value;
+       const on=!!(mode||q.controls.fogLights);
+       for(const lamp of v.body.lamps){
+         const side=+(lamp.position.x>0), expected=on&&!c.lightsOut[side];
+         if(!!lamp.intensity!==expected || !!sides.getComponent(side)===!!c.lightsOut[side])
+           throw Error('lamp state mismatch '+name);
+       }
+       if(!!mist.lampStrength.value!==!!(left.intensity||right.intensity))throw Error('mist mismatch '+name);
+       if(name==='fogBroken' && (v.body.fogSides.x||!v.body.fogSides.y))throw Error('fog damage');
        if(name==='off' && (left.intensity||right.intensity))throw Error('lamps still on');
        if(mode===2 && left.distance<=100)throw Error('short high beam');
        if(name==='fog' && !v.body.fogLens.emissiveIntensity)throw Error('fog lamp');
        return [v.renderer.info.render.calls,v.renderer.getContext().getError(),c.pitch,v.renderer.domElement.toDataURL('image/jpeg',.95).split(',')[1]];
      };
     }""")
-    cases=[['low',1,1,0],['high',2,1,0],['front',1,1,2.77],['rear',1,1,-.54],['brake',1,1,-.54,0,1],['traffic',1,4,0,1],['patrol',1,4,None,2],['chase',1,1,None],['off',0,1,0],['fog',0,1,2.77],['broken',1,1,0]]
+    cases=[['cabin',1,1,None],['cabinHigh',2,1,None],['fogRoad',0,1,0],['fogHigh',2,1,0],['rain',2,4,0],['low',1,1,0],['high',2,1,0],['front',1,1,2.77],['rear',1,1,-.54],['brake',1,1,-.54,0,1],['traffic',1,4,0,1],['patrol',1,4,None,2],['chase',1,1,None],['off',0,1,0],['fog',0,1,2.77],['broken',1,1,0],['rightBroken',1,1,0],['bothBroken',2,4,0],['fogBroken',0,4,2.77]]
     for args in cases:
       if len(sys.argv)>4 and args[0] not in sys.argv[4:]: continue
       n,err,pitch,img=t.evaluate('shoot',args)

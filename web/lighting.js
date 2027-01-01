@@ -1,7 +1,7 @@
-// Project an angular intensity profile through the two existing Three.js spots.
-// The map travels with the chassis, so steering, pitching and losing one lamp
-// all affect real lit geometry. Reuse maps between cars and mirror cameras.
+// The projection is linear in slope, not in angle. Negative y is below
+// the lamp. Keep a little more height on the right in right-hand traffic.
 const headlampProfiles=new Map();
+const scrubLight={value:0};
 function beamProfile(mode,fog){
   const key=mode+(fog?3:0);
   if(headlampProfiles.has(key))return headlampProfiles.get(key);
@@ -9,21 +9,25 @@ function beamProfile(mode,fog){
   const gauss=x=>Math.exp(-x*x);
   for(let i=0;i<w;i++){
     const x=(2*(i+.5)/w-1)*.86;
-    // RHD / LHD cabins share the same right-hand-traffic beam pattern.
-    const edge=-.014+.027*R((x-.006)/.126);
+    const edge=-.0125+.0085*R((x+.006)/.112);
+    const spot=gauss(x/.086),lane=gauss((x-.017)/.165),wide=gauss(x/.55);
     for(let j=0;j<h;j++){
       const y=(2*(j+.5)/h-1)*.86;
-      const cutoff=R(.5+(edge-y)/.016);
-      const width=.195+1.23*Math.max(0,-y);
-      const field=gauss(x/width)*gauss((y+.03)/.084);
-      const verge=gauss(x/.54)*gauss((y+.07)/.119);
-      const fill=gauss(x/.6)*gauss((y+.23)/.17);
-      const hot=gauss(x/.105)*gauss((y+.009)/.052);
-      let power=mode?(.78*field+.14*verge+.076*fill)*cutoff+.006*verge:0;
-      if(mode===2)power+=.8*hot+.13*gauss(x/.32)*gauss(y/.116);
-      if(fog)power+=.23*gauss(x/.72)*gauss((y+.102)/.093)*R(-y*32);
+      const t=R(.5+(edge-y)/.011),cut=t*t*(3-2*t);
+      const near=gauss(x/(.255+1.55*Math.max(0,-y)));
+      // Offset the grazing incidence of light on the pavement, while
+      // leaving a shallow pool just beyond the bumper for manoeuvring.
+      const road=.89*lane*gauss((y+.015)/.026)+.64*near*gauss((y+.05)/.068);
+      const spill=.24*wide*gauss((y+.085)/.09)+.056*wide*gauss((y+.22)/.17);
+      const dipped=mode?(road+spill)*cut+.003*wide*gauss(y/.1):0;
+      const far=mode===2?3.92*spot*gauss((y+.004)/.016)
+        +.51*lane*gauss((y+.014)/.041)+.048*wide*gauss(y/.075):0;
+      const bank=fog?.57*gauss(x/.74)*gauss((y+.087)/.086)*R((-y-.018)*53):0;
       const k=(j*w+i)*4;
-      data[k]=data[k+1]=data[k+2]=Math.round(255*R(power/1.82));data[k+3]=255;
+      data[k]=Math.round(255*R((dipped+far+bank)/6));
+      data[k+1]=Math.round(255*R((dipped+far+.83*bank)/6));
+      data[k+2]=Math.round(255*R((dipped+far+.59*bank)/6));
+      data[k+3]=255;
     }
   }
   const map=new Zr(data,w,h,Gi);
@@ -41,17 +45,46 @@ function driveBeams(view,car,input,night){
     return;
   }
   const profile=beamProfile(!mode&&!fog?1:mode,fog);
-  const output=(mode||fog)?(26+night*196)*(Ce?.68:1)*(1+.17*view.weather.wet):0;
+  const output=(mode||fog)?(39+night*373)*(Ce?.61:1)*(1+.21*view.weather.wet):0;
+  scrubLight.value=output && (!car.lightsOut[0]||!car.lightsOut[1]) ? night : 0;
+  // Counter part of the suspension dive, never the grade of the road.
+  const level=car.airTime || !Number.isFinite(car.grade) || !Number.isFinite(car.pitch)
+    ? 0 : R((Math.atan(car.grade)-car.pitch)*.57,-.015,.015);
+  const state=view.car.userData;
+  state.beamLevel=level;
+  state.beamY=lamps[0].position.y;
+  state.beamZ=lamps[0].position.z;
   for(const light of lamps){
     const side=light.position.x>0?1:0;
     light.map=profile;
     light.intensity=car.lightsOut[side]?0:output;
-    light.angle=Math.atan(.86);light.penumbra=.56;
-    light.distance=mode===2?164:mode?87:38;
-    light.decay=.74;
-    light.color.set(car.chaser?0xfff1de:car.volvex?0xfff5e6:0xffe6c6);
-    light.target.position.set(light.position.x+(side?.48:-.32),light.position.y,-18);
+    light.angle=Math.atan(.86);light.penumbra=.51;
+    light.distance=mode===2?212:mode?96:43;
+    light.decay=.49;
+    light.color.set(car.chaser?0xfff6e9:car.volvex?0xfffaf1:0xffeed7);
+    light.target.position.set(light.position.x+(side?.34:-.24),light.position.y+level*(18+light.position.z),-18);
   }
+}
+
+// Feed the existing mist pass with the same pose and failures as the spots.
+// Sample the pair at one depth. No extra light, shadow map or scene pass.
+function beamMist(u,body,car,input,origin,night){
+  if(Bt){
+    u.beamKind.value=-1;
+    u.lampForward.value.set(Math.sin(car.yaw),Math.sin(car.pitch||0)-.022,-Math.cos(car.yaw)).normalize();
+    u.lightOrigin.value.set(car.x,car.h+.66,origin-car.s).addScaledVector(u.lampForward.value,1.96);
+    u.lampStrength.value=(input.lights===2?.86:input.lights?.44:0)*(night+.17);
+    return;
+  }
+  const mode=input.lights, fog=input.fogLights, state=body.userData;
+  const left=+!car.lightsOut[0],right=+!car.lightsOut[1];
+  u.beamKind.value=mode||0;
+  u.lampSides.value.set(left,right);
+  u.lampStrength.value=(left||right)?((mode===2?.56:mode?.29:0)+(fog?.14:0))*(night+.17):0;
+  if(!u.lampStrength.value)return;
+  u.lampForward.value.set(0,state.beamLevel,-1).transformDirection(body.matrixWorld);
+  u.lampRight.value.set(1,0,0).transformDirection(body.matrixWorld);
+  u.lightOrigin.value.set(0,state.beamY,state.beamZ).applyMatrix4(body.matrixWorld);
 }
 
 // One batch for depth-tested lamp halos, nearby light pools and rain glints.
@@ -232,4 +265,22 @@ function separateE34Lenses(left,right){
     };
   }
   return mode;
+}
+
+
+// The two E34 fog lenses share a draw. Switch emission per side like the
+// paired spots, including the case where a single front corner is broken.
+function separateFogLenses(mat){
+  const sides={value:new xe(1,1)};
+  mat.customProgramCacheKey=()=> 'e34-fog-sides';
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.fogSides=sides;
+    shader.vertexShader='uniform vec2 fogSides; varying float fogOn;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',`#include <begin_vertex>
+      fogOn=position.x>0.?fogSides.y:fogSides.x;`);
+    shader.fragmentShader='varying float fogOn;\n'+shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      totalEmissiveRadiance*=fogOn;`);
+  };
+  return sides.value;
 }
