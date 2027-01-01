@@ -16,7 +16,7 @@ function adaState(c,p) {
     c.ada=a={source:p,mode,legacy,chassis:c.rb,input:{},prefs:legacy?p:Object.assign(Object.create(p),{
       easyDrift:false,classicDrift:false,magic:false,esp:false,assist:0,weaveGrip:0,weaveBalance:0,weaveSlip:0
     }),cut:0,esc:0,correction:0,weight:0,intent:0,dir:0,landing:0,air:0,hold:0,latch:false,
-      spin:0,manual:0,integral:0,demand:0,active:false};
+      rack:0,blend:0,spin:0,manual:0,integral:0,demand:0,active:false};
     if(!mode||legacy)c.cruise=false;
   }
   if(!legacy){
@@ -116,7 +116,7 @@ function adaUpdate(c,a,dt,input,mass,iz,base,radius){
   adaCruise(c,a,t,dt,speed);
   const master=R(+p.adaPower*.01)*(a.mode===1?.59:1);
   a.active=!!a.spin||!!master&&!a.manual;
-  if(!a.active||a.spin){a.esc=a.cut=a.weight=0;return t}
+  if(!a.active||a.spin){a.rack=a.blend=a.esc=a.cut=a.weight=0;return t}
   const index=c.x5?3:usingR3()?2:c.chaser?1:0,car=rbFleet[index],tune=adaTunes[index];
   const awd=index>=2;
   let front=0,rear=0,slip=0,load=0,compression=0;
@@ -174,7 +174,17 @@ function adaUpdate(c,a,dt,input,mass,iz,base,radius){
   const align=Math.atan2(c.v+car.front*c.w,Math.max(c.u,3));
   const solution=align+adaBrush(force,front,car.cf*(1-.21*soft))+.076*swinging*rate;
   const override=predicted*t.steer>0?Math.abs(t.steer):0;
-  a.correction=R(solution,-A0,A0);
+  // Reuse the 0.6.0 throttle / opposite-lock law, without its route
+  // follower or chassis forces. Unload the rack at lift-off and leave
+  // emergency catches to the predictive controller.
+  const trail=R(front/(mass*9.81*(-car.rear/base)))*Math.min(c.contact[0],c.contact[1]);
+  const grip=Su(-a.dir*beta,.025,.17)*intent*trail*counter*master;
+  const blend=grip*(1-.82*swinging)*(1-override);
+  a.blend=Qs(a.blend,blend,dt,blend>a.blend?.065:.095);
+  const classic=$x(c,t,solution,a.dir,1,car.front);
+  const offset=R(classic-solution,-.105,.105)*a.blend;
+  a.rack=Qs(a.rack,offset,dt,.052);
+  a.correction=R(solution+a.rack,-A0,A0);
   // At walking speed the CG moves sideways in a tight turn even when
   // the rear axle is tracking. Distinguish this from actual rear slip.
   a.entry=contact*intent*master*Su(speed,4,8)*(1-Su(speed,11,18))*Su(Math.abs(t.steer),.32,1)*

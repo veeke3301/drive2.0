@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.6 Adaptive Drive Assist</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.7 Adaptive Drive Assist</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -42522,8 +42522,7 @@ a=extmap-allow-mixed`) !== -1
       c = Math.min((f * 0.91) / o, i / s, r * (2.15 + 0.22 * Math.min(10, a.cap)) * n.throttle);
     return (R(c - l, 0, r * 4.2) * a.drive * As(n.throttle, 0.15, 0.86) * 0.93) / o;
   }
-  function $x(n, e, t) {
-    let i = n.driftSide;
+  function $x(n, e, t, i=n.driftSide, slide=n.slide, axle=1.32) {
     if (!i || e.wheel || n.aim != null) return t;
     let s = n.throttle,
       r = e.steer * i,
@@ -42534,7 +42533,7 @@ a=extmap-allow-mixed`) !== -1
       c = Math.max(0, -r),
       h = Su(s, 0.13, 0.48) * (1 - R(e.brake * 3)),
       u = (0.014 + 0.285 * s * (0.57 + 0.43 * s) + 0.015 * f) * h * (1 - 0.43 * l),
-      d = Math.atan2(n.v + 1.32 * n.w, n.u) * i,
+      d = Math.atan2(n.v + axle * n.w, n.u) * i,
       p = R((o - 0.59) / 0.35),
       _ =
         (0.126 + 0.018 * f - 0.049 * s + 0.044 * p - 0.083 * s * (1 - s)) * (0.5 + 0.5 * h) +
@@ -42543,7 +42542,7 @@ a=extmap-allow-mixed`) !== -1
         0.19 * c -
         0.048 * Su(i * n.slideRate, 0.07, 0.45),
       m = d + R(_, -0.2, 0.221),
-      b = n.slide * (0.34 + 0.66 * h) * R(1.16 - 1.6 * c);
+      b = slide * (0.34 + 0.66 * h) * R(1.16 - 1.6 * c);
     return He(t, i * m, b);
   }
 
@@ -56610,7 +56609,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.6 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.7 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -57057,7 +57056,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       t.querySelector("[data-ada-note]").textContent=old?"Прежняя система активна вместо ADA. Выбери классический стиль для версии 0.6.0.":
         !enabled?"Ручное управление. Выключены также ABS, круиз, 360° и помощь профиля «Шашки».":
         e.aidMode===1?"ADA 2.0 · Спортивный. Позже вмешивается, больше свободы для скольжения.":
-        "Adaptive Drive Assist 2.0 · Учитывает скорость, скольжение и нагрузку на колёса.";
+        "Adaptive Drive Assist 2.0 · Руление 0.6.0 с плавным самовыворотом под нагрузкой.";
     }
     if (n.tab === "Графика") {
       for(const key of ["sideMirrors","rearMirror"])
@@ -58864,7 +58863,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.6 Adaptive Drive Assist / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.7 Adaptive Drive Assist / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 

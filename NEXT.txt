@@ -1,3 +1,9 @@
+DRIVE HTML 0.9.7 · Руление 0.6.0 в Adaptive Drive Assist
+Играть https://veeke3301.github.io/drive2.0/?v=97
+В «Настройки → Заезд» выбрать «Адаптивный», переключатель прежней помощи оставить выключенным.
+В web/assist.js управление газом и контррулением из $x версии 0.6.0 работает вместе с прогнозом скольжения. Усилие зависит от нагрузки и контакта передних колёс. В web/physics.js сглажена скорость самовыворота. Старый режим доступен отдельно.
+Проверить на Astra ощущение возврата и перекладки на Chaser. Исходная версия main 08043b3, gh-pages c05160b. Сборка python3 web/build.py Drive97.html --site site.
+
 DRIVE HTML 0.9.6 · Adaptive Drive Assist 2.0
 Играть https://veeke3301.github.io/drive2.0/?v=96
 База main 16d4db9 и gh-pages 5684efc. Сборка python3 web/build.py Drive96.html --site site. Автономный HTML 57,86 МиБ.

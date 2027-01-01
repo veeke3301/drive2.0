@@ -65,7 +65,16 @@ function rbSteer(c,dt,input,p,speed,base,gain){
   const tau=(input.wheel&&!digital?.034:returning?release:mode.rise*(1.34-.57*feel))*
     (c.touring?1.12:1)*(1-.18*fast)*(1-.38*slide);
   const rate=(1.34+1.12*feel)*(1+.63*returnLock)*(returning?1.3:1);
-  c.steer=old+R(Qs(old,target,dt,tau)-old,-rate*dt,rate*dt);
+  let movement=R(Qs(old,target,dt,tau)-old,-rate*dt,rate*dt);
+  // Limit changes in rack velocity during self-steer. Keep normal taps
+  // and explicit corrections responsive.
+  if(c.ada?.blend>.001){
+    const dv=dt*(16+14*Math.abs(input.steer));
+    const travel=dt*(.94+.28*Math.abs(input.steer));
+    const eased=R(R(movement,-travel,travel),(c.steerRate-dv)*dt,(c.steerRate+dv)*dt);
+    movement=He(movement,eased,R(c.ada.blend*3));
+  }
+  c.steer=R(old+movement,-A0,A0);
   if(!target&&Math.abs(c.steer)<.00001)c.steer=0;
   c.steerRate=(c.steer-old)/dt;
   c.lastRim=c.rim;c.rim=-c.steer*lock;c.unwind=0;
