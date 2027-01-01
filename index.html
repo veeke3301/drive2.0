@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.5 Audio</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.6 Adaptive Drive Assist</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -37617,7 +37617,7 @@ function rbConfigure(c,p){
 }
 
 function rbSteer(c,dt,input,p,speed,base,gain){
-  const mode=c.rb, car=c.chassis, weave=c.weaving;
+  const mode=c.rb||rbModes[0], car=c.chassis||rbFleet[c.x5?3:usingR3()?2:c.chaser?1:0], weave=c.weaving;
   c.rbWeave=1+.0014*p.weaveBalance;
   const raw=R(input.steer,-1,1), magnitude=Math.abs(raw), sign=Math.sign(raw);
   const feel=R((weave?p.weaveTurn:p.sensitivity)*.01);
@@ -37644,6 +37644,7 @@ function rbSteer(c,dt,input,p,speed,base,gain){
   if(input.wheel&&!digital)target=raw*A0;
   if(c.aim!=null)target=c.aim;
   else if(gain)target=p.classicDrift?Dx(c,$x(c,input,target)):counterSteer(c,input,target,gain,dt);
+  if(c.ada?.active)target=adaSteer(c,target);
   target=R(target,-A0,A0);
   const old=c.steer, returning=!sign||old*target<0||Math.abs(old)>Math.abs(target);
   const release=weave?.15-.00114*p.weaveReturn:mode.release*(1.55-.01*(p.steerReturn??55));
@@ -37730,6 +37731,207 @@ function rbContact(c,n,dt,forward,side,limit,drive,service,aux,hand,abs,pressure
   const reacted=free-fx*response;
   c.omega[n]=R(Math.sign(reacted)*Math.max(0,Math.abs(reacted)-impulse)/radius,-320,320);
   c.rbFx=fx;c.rbFy=fy;
+}
+
+  // DRIVE 0.9.6 — Adaptive Drive Assist. SI, body axes +u forward, +v right.
+// This module writes controls only. It doesn't know where the road is.
+const adaSpinKmh=100;
+const adaTunes = [
+  // prediction horizon, slip budget, drift bias, yaw servo frequency
+  [.114,.097,1,5.7],   // E34
+  [.127,.112,1.05,5.9],// JZX
+  [.098,.083,.90,6.3], // STI
+  [.151,.089,.84,4.8]  // X5
+];
+function adaState(c,p) {
+  const mode=+(p.aidMode??2), legacy=!!mode&&!!p.legacyAids;
+  let a=c.ada;
+  if(!a || a.source!==p || a.mode!==mode || a.legacy!==legacy || a.chassis!==c.rb) {
+    Lw(c); c.arc=c.aim=null;
+    c.ada=a={source:p,mode,legacy,chassis:c.rb,input:{},prefs:legacy?p:Object.assign(Object.create(p),{
+      easyDrift:false,classicDrift:false,magic:false,esp:false,assist:0,weaveGrip:0,weaveBalance:0,weaveSlip:0
+    }),cut:0,esc:0,correction:0,weight:0,intent:0,dir:0,landing:0,air:0,hold:0,latch:false,
+      spin:0,manual:0,integral:0,demand:0,active:false};
+    if(!mode||legacy)c.cruise=false;
+  }
+  if(!legacy){
+    a.prefs.abs=!!mode&&p.abs!==false;
+    a.prefs.weave=mode?p.weave:0;
+  }
+  return a;
+}
+function adaCancel(c) {
+  if(!c)return;
+  c.cruise=false;
+  c.ada=null;
+}
+function adaCruise(c,a,t,dt,speed) {
+  if(!c.running||c.park||t.brake>.02||t.clutch||c.gear<=0||c.impact>0||c.bogged||c.u<-.5||a.spin)c.cruise=false;
+  if(!c.cruise){a.integral=a.demand=0;return}
+  // PI with conditional integration. Wheel spin is not ground speed.
+  const goal=a.source.cruiseKmh/3.6, error=goal-speed;
+  const coasting=t.hand||c.support<.65||t.gas>.03||Math.abs(c.slip)>.82;
+  const feed=.07+.00031*goal*goal+R(c.grade*2,-.23,.38);
+  const request=.24*error+a.integral+feed;
+  if(!coasting&&c.shiftTime<=0&&((request<1&&error>0)||(request>0&&error<0)))
+    a.integral=R(a.integral+.115*error*dt,-.35,.73);
+  a.demand=Qs(a.demand,coasting?0:R(request,-.24,1),dt,coasting?.06:.14);
+  if(coasting)return;
+  t.gas=Math.max(t.gas,a.demand);
+  if(error<-.7&&Math.abs(c.slip)<.12)t.brake=Math.max(0,-a.demand);
+}
+
+// Measure an accumulated turn, not an absolute compass heading. A second
+// gesture in reverse uses the remaining angle to the momentum vector.
+function adaGesture(c,a,t,dt,speed){
+  const sign=Math.sign(t.steer), full=t.hand&&Math.abs(t.steer)>=.96&&(t.digital||t.rimTouch||t.wheel);
+  if(!full){a.hold=0;a.latch=false}
+  else if(a.spin)a.latch=true;
+  const brake=t.brake>.02;
+  if(a.spin)a.elapsed+=dt;
+  if(a.spin&&(brake||c.impact>0||c.park||c.support<.32||t.clutch||
+     t.steer*a.spin<-.69||speed<2.8||a.elapsed>6)){
+    a.spin=0;a.manual=1;
+    a.latch=!!full;a.intent=a.esc=a.cut=0;
+  }
+  if(a.manual){
+    // No target attitude on cancellation. Brake torque and momentum decide
+    // whether the car stops, rolls backwards or keeps sliding.
+    if(speed<1.6||c.u>0&&Math.abs(c.v)<speed*.12&&Math.abs(c.w)<.48&&!brake)a.manual=0;
+    if(a.latch){t.hand=false;t.steer=0}
+  }
+  a.slow=false;
+  if(!a.spin&&full&&!a.latch&&!brake&&!t.clutch&&c.running&&!c.park&&!c.bogged&&c.support>.72){
+    if(!a.hold||sign!==a.direction){
+      a.direction=sign;a.hold=0;a.origin=c.yaw;a.reverse=c.u<0;
+      a.entrySpeed=speed;
+      a.goal=a.reverse?Math.PI-Math.atan2(sign*c.v,-c.u):Math.PI*2;
+    }
+    a.hold+=dt;
+    if(a.hold>=(a.reverse?.2:.4)){
+      if(a.entrySpeed>=(a.reverse?5:adaSpinKmh/3.6)&&speed>3){
+        a.spin=sign;a.elapsed=0;a.latch=true;a.manual=0;
+        a.esc=a.cut=a.intent=0;c.cruise=false;
+      }else a.slow=!a.reverse;
+    }
+  }else if(!a.spin){a.hold=0}
+  if(a.spin){
+    const done=(c.yaw-a.origin)*a.spin, left=a.goal-done;
+    a.progress=done;
+    const rate=c.w*a.spin;
+    // Build yaw on locked rears, unwind while broadside, then use opposite
+    // lock as the car rolls backwards. Start recovery earlier at high speed.
+    const fast=Su(a.entrySpeed,25,53);
+    // Extra speed increases the side-wind moment while broadside. Keep
+    // front force available longer instead of stalling halfway through.
+    const wind=c.rb?Su(a.entrySpeed,51,67):0;
+    const pivot=2.65-.09*fast+.16*wind;
+    if(left<1.70&&speed>8)a.turn=0;
+    else if(a.reverse||done>pivot)a.turn=-1;
+    else a.turn=done<1.05+.55*wind?1:.4*wind;
+    t.hand=!a.reverse&&done<(c.rb?2.90:.92);
+    t.gas=0;t.clutch=true;
+    if(left<.15+Math.max(0,rate)*.14){a.spin=0;a.manual=0;a.hold=0}
+  }else if(a.latch&&!a.manual){t.hand=false;t.steer=0}
+}
+
+// Invert the monotone pre-saturation branch of the Fiala brush model.
+// The actual tyre forces still come exclusively from the chassis.
+function adaBrush(force,capacity,stiffness) {
+  const q=R(Math.abs(force)/Math.max(100,capacity),0,.973);
+  return Math.sign(force)*Math.atan(3*(1-Math.cbrt(1-q))/stiffness);
+}
+function adaUpdate(c,a,dt,input,mass,iz,base,radius){
+  if(a.legacy||!a.mode)return input;
+  const p=a.source,t=a.input;
+  t.steer=input.steer;t.hand=input.hand;t.gas=input.gas;t.brake=input.brake;t.clutch=input.clutch;
+  t.digital=input.digital;t.wheel=input.wheel;t.rimTouch=input.rimTouch;
+  const speed=Math.hypot(c.u,c.v);
+  adaGesture(c,a,t,dt,speed);
+  adaCruise(c,a,t,dt,speed);
+  const master=R(+p.adaPower*.01)*(a.mode===1?.59:1);
+  a.active=!!a.spin||!!master&&!a.manual;
+  if(!a.active||a.spin){a.esc=a.cut=a.weight=0;return t}
+  const index=c.x5?3:usingR3()?2:c.chaser?1:0,car=rbFleet[index],tune=adaTunes[index];
+  const awd=index>=2;
+  let front=0,rear=0,slip=0,load=0,compression=0;
+  for(let n=0;n<4;n++){
+    const normal=c.load[n],capacity=c.grip[n]*normal;
+    if(n<2)front+=capacity;else rear+=capacity;
+    load+=normal;
+    compression+=Math.abs(c.spring[n]);
+    if((n>=2||awd)&&normal>mass*.48){
+      const theta=n<2?c.frontAngles[n]:0;
+      const arm=c.x5?.765:index===2?(n<2?In.frontTrack:In.rearTrack):.74;
+      const vx=(c.u-c.w*(n%2?arm:-arm))*Math.cos(theta)+(c.v+c.w*car.front)*Math.sin(theta);
+      slip=Math.max(slip,(c.omega[n]*radius-vx)/Math.max(5,Math.abs(vx)));
+    }
+  }
+  const mu=p.adaSurface?R((front+rear)/Math.max(300,load),.24,1.35):1;
+  const soft=R((1.02-mu)/.68);
+  const unloaded=R(1-rear/Math.max(1,mass*9.81*mu*car.front/base));
+  if(c.support<.48)a.air+=dt;
+  else if(a.air>0){a.landing=Math.max(a.landing,R(a.air*5));a.air=0}
+  a.landing=Math.max(0,a.landing-dt*1.9);
+  const bump=R(a.landing+.45*R(compression*3)+.26*unloaded+.18*R(c.shock));
+  const contact=Su(c.support,.28,.92)*Su(c.u,2,6)*(c.impact>0||c.park||c.bogged?0:1);
+  const beta=Math.atan2(c.v,Math.max(c.u,3));
+  const course=R((c.u*c.ay-c.v*c.ax)/Math.max(25,speed*speed),-2,2);
+  // During a transition the yaw rate changes sign before sideslip does.
+  // Reserve extra lead while stored rotation can overshoot the next slide.
+  const swinging=Su(Math.abs(c.w-course),.56,1.22)*Su(speed,10,19);
+  const lead=tune[0]*(1+.32*soft+.24*bump+.85*swinging);
+  const rate=R(course-c.w,-2.8,2.8);
+  const predicted=beta+lead*rate, angle=Math.abs(predicted);
+  const drift=R(+p.adaDrift*.01),stability=R(+p.adaStability*.01);
+  const counter=R(+p.adaCounter*.01);
+  const entry=t.hand&&Math.abs(t.steer+c.w)>.16;
+  const power=t.gas>.59&&Math.abs(t.steer)>.31&&angle>.102&&slip>.105;
+  if(entry||power&&a.intent<.05)a.dir=Math.sign(t.steer||c.w);
+  if(entry||power)a.intent=1;
+  else {
+    const sustain=(angle>.08||c.cruise&&Math.abs(t.steer)>.35)&&(t.gas>.14||c.cruise);
+    a.intent=Math.max(0,a.intent-dt*(t.brake>.07?6:sustain?.21:1.55));
+  }
+  if(a.intent&&!entry&&a.dir*c.w<-.18&&a.dir*predicted>.08)a.dir=-a.dir;
+  const intent=a.intent*drift*contact;
+  const wanted=-a.dir*Math.min(.70,p.adaAngle*Math.PI/180*tune[2])*
+    intent*(.58+.42*R(Math.max(t.gas,c.cruise?.65:0)+(t.hand?.65:0)));
+  // beta' = course rate - yaw rate. Use a short prediction to catch a
+  // breakaway before a large angle develops, then allow a deliberate slide.
+  const error=predicted-wanted, excess=Math.max(0,(intent>.15?-a.dir:Math.sign(predicted))*error-.055);
+  const delay=a.mode===1?.021:0;
+  const rolling=predicted*c.w>0?Su(speed,6,13):1;
+  const risk=Su(angle,.049-.012*soft+delay,.225-.033*soft+delay)*rolling;
+  const desired=course+R(3.35*error,-1.7,1.7);
+  const yawAccel=R((desired-c.w)*tune[3],-8,8);
+  const force=(iz*yawAccel-car.rear*mass*c.ay)/base;
+  const align=Math.atan2(c.v+car.front*c.w,Math.max(c.u,3));
+  const solution=align+adaBrush(force,front,car.cf*(1-.21*soft))+.076*swinging*rate;
+  const override=predicted*t.steer>0?Math.abs(t.steer):0;
+  a.correction=R(solution,-A0,A0);
+  // At walking speed the CG moves sideways in a tight turn even when
+  // the rear axle is tracking. Distinguish this from actual rear slip.
+  a.entry=contact*intent*master*Su(speed,4,8)*(1-Su(speed,11,18))*Su(Math.abs(t.steer),.32,1)*
+    (1-Su(-a.dir*predicted,.08,.28))*R(1.7*a.dir*t.steer);
+  const need=R(master*counter*(1.17+.54*risk+(a.mode===1?1.06*risk*risk:0)));
+  a.weight=Qs(a.weight,contact*risk*need*(1-.42*override*(1-swinging)),dt,.038);
+  a.sensitivity=1-contact*master*Su(speed,16,54)*(.055+.13*soft+.17*bump);
+  const danger=Su(excess,.055,.245)*Su(-Math.sign(beta)*rate,-.24,.6);
+  const emergency=R(danger+.36*bump*Su(angle,.02,.15)+.48*swinging);
+  a.esc=Qs(a.esc,t.hand?0:contact*master*stability*emergency*Math.min(front*.43*radius,1550),dt,.061);
+  const budget=tune[1]+.067*soft+.31*intent;
+  const spin=Su(slip,budget,budget+.29);
+  const torque=R(p.adaTraction*.01)*master;
+  const reduce=R((spin*(1-.58*intent)+.57*danger+.24*bump)*torque*1.68,0,.93);
+  a.cut=Qs(a.cut,(t.hand||c.bogged?0:reduce*contact)+
+    (c.u>=0&&!c.bogged&&!t.hand?torque*Su(slip,budget,budget+.4)*(1-Su(c.u,2,6)):0),dt,reduce>a.cut?.046:.13);
+  return t;
+}
+function adaSteer(c,target) {
+  const a=c.ada;
+  if(a.spin)return a.spin*A0*a.turn;
+  return He(He(target*a.sensitivity,Math.sign(target)*A0,a.entry),a.correction,a.weight);
 }
 
   // Two front rails, two rear rails, door beams and roof. The rest displacement
@@ -46499,6 +46701,7 @@ function usingR3(){return he || !!de?.volvex}
           this.reset(e));
       }
       reset(e = this.s) {
+        adaCancel(this);
         this.weaveHeading=null;
         this.district=this.cityFlow=this.dmFleet=this.stream=this.highway=null;
         this.pursuit=this.patrols=this.police=this.remotePatrols=null;
@@ -46661,7 +46864,8 @@ function usingR3(){return he || !!de?.volvex}
       }
       step(e, t, i, s, r) {
         flexPanels(this,e);
-        const reborn=rbConfigure(this,i);
+        const reborn=rbConfigure(this,i), driver=adaState(this,i);
+        i=driver.prefs;
         const touring=!!i.tourHandling&&!Bt;
         if(touring!==this.touring)this.tourPitchRate=this.tourRollRate=0;
         this.touring=touring;
@@ -46682,7 +46886,7 @@ function usingR3(){return he || !!de?.volvex}
           (this.shiftTime = Math.max(0, this.shiftTime - e)),
           this.rollAngle || this.rollSpeed)
         ) {
-          (Lw(this),
+          (adaCancel(this), Lw(this),
             (this.arc = null),
             cT(this, e),
             desert && desertPhysics(this,e),
@@ -46710,12 +46914,13 @@ function usingR3(){return he || !!de?.volvex}
           u = (i.pressure ?? 22) / 22,
           d = (i.diff ?? 58) / 58;
         this.boost = i.boost === 3 ? 3 : i.boost === 2 ? 2 : 1;
+        t=adaUpdate(this,driver,e,t,a,o,l,radius);
         let p = t.gas,
           g = t.brake;
         if (
           (g < 0.15 && (this.blockReverse = !1),
           !i.manual &&
-            (this.gear > 0 && c < 0.45 && (Bt || Math.hypot(c,this.v)<.45) && g > 0.5 && !p && !this.park && !this.blockReverse
+            (this.gear > 0 && c < 0.45 && (Bt && driver.legacy || Math.hypot(c,this.v)<.45) && g > 0.5 && !p && !this.park && !this.blockReverse
               ? ((this.reverseHold += e), this.reverseHold > 0.52 && this.requestGear(-1))
               : (this.reverseHold = 0),
             // Keep braking in R until the clutch delay has ended and first is engaged.
@@ -46812,7 +47017,7 @@ function usingR3(){return he || !!de?.volvex}
           oe = this.x5 ? 1+.30*R(1-c/18) : reborn||this.chaser ? 1 : usingR3() ? 1.46 : 1 + 2.32 * Q * Q * (3 - 2 * Q),
           // Optional x2/x3 belongs upstream of tyre contact on the new chassis.
           power = reborn && this.gear>0 && !this.bogged && !t.hand && !t.clutch && g<.06 ? this.boost : 1,
-          Se = (Z * oe * power * I * (1 - ((this.arc?.cut || 0) * gain * (classic ? 1 : .5))) - A) * M * this.engagement * 0.9 * (1 - 0.28 * this.damage),
+          Se = (Z * oe * power * I * (1-driver.cut) * (1 - ((this.arc?.cut || 0) * gain * (classic ? 1 : .5))) - A) * M * this.engagement * 0.9 * (1 - 0.28 * this.damage),
           Ee = this.grip[2] * this.load[2],
           z = this.grip[3] * this.load[3],
           ge = pn ? R((16 - c) / 4) * R(1 - Math.abs(this.steer) * 28) : 0,
@@ -46825,7 +47030,7 @@ function usingR3(){return he || !!de?.volvex}
           Je = Math.max(0, Math.abs(Se) - Ue * 0.972),
           Pe = this.bogged ? Se : Se - Math.sign(Se) * Je * Math.max(ge, R(1 - c / 12)) * R(i.assist / 30),
           Ve = (i.esp === !1 ? 0 : i.assist / 100) * R((this.u - 4) / 8);
-        if(reborn)rbSteer(this,e,t,i,c,l,gain);else if(assisted)weaveSteering(this,e,t,i,c,Q$(i));else this.steering(e, t, i, c, Ve);
+        if(reborn||driver.active)rbSteer(this,e,t,i,c,l,gain);else if(assisted)weaveSteering(this,e,t,i,c,Q$(i));else this.steering(e, t, i, c, Ve);
         let bt = 0,
           Ut = 0,
           J = 0,
@@ -46876,7 +47081,7 @@ function usingR3(){return he || !!de?.volvex}
             sc = (this.v + this.w * Re) * Zo - (this.u - this.w * ye) * Os,
             Wa = !Me && w,
             na = Me ? Pe * O * 0.5 : Pe * (1 - O) * 0.5 + (pe === 2 ? -lt : lt),
-            rc = Me && Qe * this.w < 0 ? pt * 1350 : 0,
+            rc = Me && Qe * this.w < 0 ? pt * 1350 + driver.esc : 0,
             et, Rt;
           if(reborn){
             const bias=this.x5?.64:usingR3()?.68:.66;
@@ -46988,7 +47193,7 @@ function usingR3(){return he || !!de?.volvex}
           ((this.w += pe * e), (this.v = Qs(this.v, 0, e, 0.19)));
         }
         if (
-          (c < 0.35 && (Bt || Math.hypot(c,this.v)<.35 && Math.abs(this.w)<.5) &&
+          (c < 0.35 && (Bt && driver.legacy || Math.hypot(c,this.v)<.35 && Math.abs(this.w)<.5) &&
             (g > 0.1 || t.hand || this.park || (c < 0.025 && (Bt || Math.abs(this.v)<.025) && !this.towX && !this.towS)) &&
             (!p || t.clutch || !M || t.hand || this.park || !this.engagement) &&
             ((this.u = this.v = this.w = 0), this.omega.fill(0)),
@@ -46997,7 +47202,7 @@ function usingR3(){return he || !!de?.volvex}
           let pe = Math.hypot(this.u, this.v);
           pe > Rw && ((this.u *= Rw / pe), (this.v *= Rw / pe));
         }
-        if(!reborn&&assisted)weaveAssist(this,e,t,i,l);
+        if(!reborn&&assisted&&driver.legacy)weaveAssist(this,e,t,i,l);
         // Taper yaw support away as the driver enters a slide.
         if(!reborn && touring && i.esp!==false && this.u>10 && !t.hand && this.support){
           const limit=9.5/this.u, target=R(this.u*Math.tan(this.steer)/l,-limit,limit);
@@ -47346,6 +47551,8 @@ function usingR3(){return he || !!de?.volvex}
       vsync: !1,
       day: 0,
       hud: !0,
+      aidMode:2,legacyAids:false,adaPower:75,adaCounter:90,adaDrift:90,adaAngle:32,
+      adaTraction:45,adaStability:60,adaSurface:true,cruiseKmh:40,
       assist: 46,
       sensitivity: 60,
       lock: 720,
@@ -47392,6 +47599,8 @@ function usingR3(){return he || !!de?.volvex}
     if (["atmosphere","sprint"].includes(n.lastTour)) n.lastTour = "stage";
     // 0 wheel, 1 buttons, 2 motion. Preserve old mobile layouts once.
     n.chase=n.chase===2?2:+!!n.chase;
+    if(![0,1,2].includes(n.aidMode))n.aidMode=2;
+    n.cruiseKmh=R(Math.round(+n.cruiseKmh/10)||4,2,25)*10;
     if(n.tilt)n.tourSteering=2;
     else if(n.tourHud===false||![0,1,2].includes(n.tourSteering))n.tourSteering=1;
     delete n.tourHud;
@@ -47488,6 +47697,7 @@ function usingR3(){return he || !!de?.volvex}
         horn: !!c.horn,
         clutch: !!c.clutch,
         steer: e && Number.isFinite(c.tourAxis) ? c.tourAxis : c.left ? -1 : c.right ? 1 : e && c.turnTap ? c.turnTap : h ? this.tilt.axis() : f,
+        rimTouch:e && Number.isFinite(c.tourAxis),
         digital: !!(c.left || c.right || (e && c.turnTap)) && !(e && Number.isFinite(c.tourAxis)),
         wheel: !h && !!i && (t.throttleAxis >= 0 || t.brakeAxis >= 0),
       };
@@ -48934,6 +49144,15 @@ function tourCreate(ui,settings){
 #tourDeck [data-hold=hand] :is(path,circle){stroke:currentColor}
 #ui #tourDeck .tourFoot [data-hold=hand]:active{color:#6de3ff}
 #tourDeck [data-hold=hand]:after,#tourDeck [data-hold=hand]:before{display:none!important}
+#tourDeck .tourCruise{position:absolute;display:flex;bottom:max(.7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:linear-gradient(100deg,#10161ecc,#1219219e);border:1px solid #ffffff47;border-radius:calc(var(--btn)*.36);font-variant-numeric:tabular-nums}
+#tourDeck .tourCruise button{width:var(--btn);height:var(--btn);font:500 calc(var(--btn)*.53)/1 system-ui}
+#tourDeck .tourCruise button:active{color:#7df6ca}
+#tourDeck .tourCruise button:disabled{opacity:.33}
+#tourDeck .tourCruise [data-cc="0"]{width:calc(var(--btn)*1.85);font:700 calc(var(--btn)*.43)/1 system-ui;gap:1px;align-content:center;border-inline:1px solid #fff3}
+#tourDeck .tourCruise small{font:650 clamp(8px,1.3vh,12px)/1.1 system-ui;letter-spacing:.08em}
+#tourDeck .tourCruise [aria-pressed=true]{color:#8cfbd4;background:#055e4b85}
+#tourDeck .tourManeuver{position:absolute;bottom:calc(max(.7vh,env(safe-area-inset-bottom)) + var(--btn) + 8px);left:50%;transform:translateX(-50%);color:#afffe2;font:650 clamp(10px,1.8vh,16px)/1.3 system-ui;background:#081318bc;white-space:nowrap;border-radius:9px;padding:.42em .86em}
+@media(max-aspect-ratio:11/10){#tourDeck .tourCruise{left:auto;transform:none;right:var(--edge);--btn:clamp(28px,9vw,50px)}}
 </style>
 <div class="tourRead"><div class="tourNumbers"><i>N</i><small>${settings.manual?'MT':'AT'}</small><b>0</b><span>КМ/Ч</span></div><div class="tourDials">${tourDial(8,8,"RPM × 1000")}${tourDial(300,6,"КМ/Ч")}</div></div>
 <canvas class="tourMap" width="300" height="300"></canvas>
@@ -48945,10 +49164,25 @@ function tourCreate(ui,settings){
 <circle cx="60" cy="60" r="15" fill="#1e1d22" stroke="#ffffff3a"/><path d="M53 59H65L62 63H57M55 56H67" fill="none" stroke="#d4d7db" stroke-width="1.5"/>
 <path d="M57 6H63" stroke="#ef4951" stroke-width="8"/></svg></button>
 <div class="tourFoot">${pad("hand",'<svg viewBox="0 0 95 60"><path d="M4 54V34L10 26 21 24 48 10 87 2Q96 2 92 14L52 22 27 34H45L50 40V55Z" fill="#0b0c11ce" stroke="#ccc9"/><circle cx="16" cy="40" r="4" fill="none" stroke="#eee9"/></svg>')}${pad("up","+")}${pad("brake","")}${pad("gas","")}${pad("down","−")}${settings.manual?pad("clutch","СЦ"):""}</div>
+<div class="tourCruise" role="group" aria-label="Круиз-контроль" hidden>
+<button data-cc="-10" aria-label="Снизить на 10 км/ч">−</button>
+<button data-cc="0" aria-label="Включить круиз" aria-pressed="false"><small>КРУИЗ</small><span></span></button>
+<button data-cc="10" aria-label="Добавить 10 км/ч">+</button></div><div class="tourManeuver" hidden></div>
 <div class="tourShortcuts">${["lights","fogLights","wiper","hazard","chase"].map(key=>'<button aria-label="'+Jf[key][1]+'" data-act="'+key+'">'+K2(key)+'</button>').join("")}</div>`;
   if(!pi)for(const part of host.querySelectorAll(".tourFoot,.tourWheel,.tourArrows,.tourShortcuts"))part.style.display="none";
   ui.root.append(host);
   const el=s=>host.querySelector(s),wheel=el(".tourWheel"),input=ui.input;
+  const cruise=el(".tourCruise"),set=el('[data-cc="0"]'),maneuver=el(".tourManeuver");
+  cruise.onclick=e=>{
+    const button=e.target.closest("[data-cc]");
+    if(!button||!de||ue.mode!=="drive"||!settings.aidMode||settings.legacyAids)return;
+    e.stopPropagation();
+    const delta=+button.dataset.cc;
+    if(delta){settings.cruiseKmh=R(settings.cruiseKmh+delta,20,250);Ro(mi?{...settings,...mi}:settings)}
+    else if(!de.cruise&&(de.park||!de.running||de.gear<=0||de.ada?.spin||de.u<-.5))ui.message("Круиз доступен при движении вперёд");
+    else de.cruise=!de.cruise;
+    tourAssist(cruise,set,maneuver,de,settings);
+  };
   const cleanup=[];
   function hold(target,start,drag,release){
     let id=null;
@@ -48988,7 +49222,7 @@ function tourCreate(ui,settings){
       input.held[key]=v;button.style.setProperty("--force",v*100+"%");
     }:null,()=>{input.held[key]=false;button.style.removeProperty("--force")});
   }
-  return {host,steering:settings.tourSteering,dispose(){for(const f of cleanup)f();host.remove()},read:el(".tourRead"),map:el(".tourMap"),gear:el(".tourNumbers i"),speed:el(".tourNumbers b"),wheel:wheel.firstElementChild,needles:host.querySelectorAll(".tourPointer"),keys:host.querySelectorAll(".tourShortcuts button"),next:0};
+  return {host,cruise,set,maneuver,steering:settings.tourSteering,dispose(){for(const f of cleanup)f();host.remove()},read:el(".tourRead"),map:el(".tourMap"),gear:el(".tourNumbers i"),speed:el(".tourNumbers b"),wheel:wheel.firstElementChild,needles:host.querySelectorAll(".tourPointer"),keys:host.querySelectorAll(".tourShortcuts button"),next:0};
 }
 function tourMapDraw(canvas,car){
   const g=canvas.getContext("2d");
@@ -49005,6 +49239,24 @@ function tourMapDraw(canvas,car){
   g.beginPath();g.moveTo(150,134);g.lineTo(161,162);g.lineTo(150,157);g.lineTo(139,162);
   g.closePath();g.fillStyle="#ff3457";g.fill();g.strokeStyle="#190913";g.lineWidth=3;g.stroke();
 }
+function tourAssist(panel,button,note,c,p){
+  const show=p.aidMode!==0&&!p.legacyAids&&(p.hud||pi);
+  if(panel.hidden===show)panel.hidden=!show;
+  if(!show){if(!note.hidden){note.hidden=true;note.textContent=""}return}
+  if(panel.targetSpeed!==p.cruiseKmh||panel.on!==!!c.cruise){
+    panel.targetSpeed=p.cruiseKmh;panel.on=!!c.cruise;
+    button.setAttribute("aria-pressed",String(panel.on));
+    button.setAttribute("aria-label",(panel.on?"Отключить":"Включить")+" круиз "+panel.targetSpeed+" км/ч");
+    button.lastElementChild.textContent=panel.targetSpeed;
+    button.firstElementChild.textContent=panel.on?"КМ/Ч":"КРУИЗ";
+    panel.firstElementChild.disabled=panel.targetSpeed<=20;
+    panel.lastElementChild.disabled=panel.targetSpeed>=250;
+  }
+  const a=c.ada;
+  const text=a?.spin?(a.reverse?"ВЫХОД":"360°")+" · "+(a.spin>0?"↻":"↺")+" "+Math.round(a.progress*180/Math.PI)+"°":
+    a?.manual&&c.u< -5?"ВЫХОД · РУЧНИК + ПОВОРОТ":a?.slow?"360° · ОТ "+adaSpinKmh+" КМ/Ч":"";
+  if(note.textContent!==text){note.textContent=text;note.hidden=!text}
+}
 function tourHud(ui,car,controls,settings){
   if(!car){
     if(tourDeck){tourDeck.dispose();tourDeck=null}
@@ -49012,6 +49264,7 @@ function tourHud(ui,car,controls,settings){
   }
   if(!tourDeck?.host.isConnected||tourDeck.steering!==settings.tourSteering){tourDeck?.dispose();tourDeck=tourCreate(ui,settings)}
   const d=tourDeck;
+  tourAssist(d.cruise,d.set,d.maneuver,car,settings);
   d.read.hidden=!settings.hud;
   d.map.hidden=!settings.hud||Ie||dmCity||Bt;
   const tilt=settings.tourSteering===2&&ui.input.tilt?.state==="ready";
@@ -64086,7 +64339,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.5 AUDIO</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.6 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -64191,6 +64444,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       camDistance:n=>(n/10).toFixed(1)+" м", camHeight:n=>n+" см",
       camSmooth:n=>n+"%", camSwing:n=>n+"%", camLevel:n=>n+"%",
       pressure: (n) => (n / 10).toFixed(1),
+      adaPower:n=>n+"%", adaCounter:n=>n+"%", adaStability:n=>n+"%", adaTraction:n=>n+"%", adaDrift:n=>n+"%", adaAngle:n=>n+"°",
       driftAngle: (n) => n + "\xB0",
       tiltAngle: (n) => n + "\xB0",
       tiltDead: (n) => n + "\xB0",
@@ -64362,6 +64616,18 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
                   : i("weather", "Погода", ["Динамическая", "Солнце", "Пасмурно", "Морось", "Дождь", "Гроза"])) +
                 (n.lastRide ? "" : i("day", "Время суток", ["Утро", "День", "Вечер", "Ночь", "Смена суток"])),
           l =
+            '<p class="assistNote" data-ada-note></p>' +
+            i("legacyAids","Прежняя помощь · 0.6.0 / 0.9.5") +
+            i("adaPower","Общая сила помощи",0,100) +
+            i("adaDrift","Помощь в дрифте",0,100) +
+            i("adaAngle","Желаемый угол",12,42) +
+            i("adaCounter","Автоконтрруление",0,100) +
+            i("adaTraction","Контроль тяги",0,100) +
+            i("adaStability","Стабилизация",0,100) +
+            i("adaSurface","Адаптация к покрытию") +
+            '<p class="assistNote" data-ada-controls>Круиз · выбери скорость кнопками − и +. Нажми на число для включения. Тормоз отключает круиз.<br>360° · от '+adaSpinKmh+' км/ч на широкой площадке. Удерживай ручник 0,4 с вместе со стрелкой или с рулём, вывернутым до упора. Для дрифта коснись ручника коротко. Тормоз прерывает манёвр. Если катишься назад, повтори жест для выхода.</p>' +
+          i("easyDrift", "Помощник дрифта") + i("classicDrift","Стиль помощи",["Плавный","Классический · 0.6.0"]) + i("driftPower", "Сила помощи, %", 0, 100) +
+          (r || a ? "" : i("magic", "Magic \xB7 помощь рулём")) +
             i("cornerHelp", "Помощь в поворотах") +
             i("fastRally", "Скоростное ралли") +
             i("driftAngle", "Угол дрифта", 16, 40) +
@@ -64379,8 +64645,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
           ((n.backdrop.hidden?desert&&!ridgeActive:s==="desert")&&!n.online ? i("police","Полицейские погони")+
             '<p class="assistNote">Патруль реагирует на скорость выше 120 км/ч, встречную полосу и ДТП. Оторвись на 150 м и продержись 6 секунд.</p>' : "") +
           (a ? "" : i("manual", "Коробка передач", ["Автомат", "Механика"])) +
-          i("easyDrift", "Помощник дрифта") + i("classicDrift","Стиль помощи",["Плавный","Классический · 0.6.0"]) + i("driftPower", "Сила помощи, %", 0, 100) +
-          (r || a ? "" : i("magic", "Magic \xB7 помощь рулём")) +
+          i("aidMode","Помощь в управлении",["Выключено","Спортивный","Адаптивный"]) +
           ((n.backdrop.hidden?dmCity:s==="dimitrov")&&!n.online ? i("cityDensity","Трафик",["Выкл.","Редкий","Обычный","Плотный"]) : (desert||s==="desert"||s==="ridge")&&!n.online ? i("desertDensity","Трафик",["Выкл.","Редкий","Обычный","Плотный"]) : r || n.online ? "" : i("traffic", "Трафик")) +
           (o ? ja("Погода и время", "weather", o) : "") +
           ja("Автомобиль", "car", zC(t, i, s === "stage" || t.volvex || he)) +
@@ -64497,8 +64762,31 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
           : "Включи \xABПомощь в поворотах\xBB"
         : "Включи помощь и задай силу выше нуля";
       for (let r of ["fastRally", "driftAngle"]) t.querySelector('[data-setting="' + r + '"]').disabled = !!i;
-      let s = t.querySelector("[data-fold=aids] .assistNote");
+      let s = t.querySelector("[data-setting=driftAngle]").closest("label").nextElementSibling;
       ((s.hidden = !i), (s.textContent = active ? i : i ? i + ", чтобы менять скорость прохождения поворотов и угол." : ""));
+      const enabled=!!e.aidMode, old=enabled&&e.legacyAids, modern=enabled&&!old;
+      const show=(keys,on)=>{for(const key of keys){
+        const field=t.querySelector("[data-setting="+key+"]");
+        if(field)field.closest("label").hidden=!on;
+      }};
+      show(["legacyAids","abs"],enabled);
+      show(["adaPower","adaDrift","adaAngle","adaCounter","adaTraction","adaStability","adaSurface"],modern);
+      show(["classicDrift","easyDrift","assist","esp","magic","cornerHelp","fastRally","driftAngle"],old);
+      show(["driftPower"],old&&!e.classicDrift);
+      show(["weaveGrip","weaveBalance","weaveSlip"],old);
+      const profile=t.querySelector("[data-setting=weave]");
+      if(profile){
+        profile.disabled=!enabled;
+        const note=t.querySelector("[data-fold=weave] .assistNote");
+        note.textContent=old?"При 0% подавления можно свободно уйти в занос. При 100% помощь максимальная. Ручник остаётся доступен.":
+          "Профиль меняет чувствительность и возврат руля. Тяга и стабилизация регулируются в разделе «Помощники и дрифт».";
+      }
+      s.hidden=!old||s.hidden;
+      t.querySelector("[data-ada-controls]").hidden=!modern;
+      t.querySelector("[data-ada-note]").textContent=old?"Прежняя система активна вместо ADA. Выбери классический стиль для версии 0.6.0.":
+        !enabled?"Ручное управление. Выключены также ABS, круиз, 360° и помощь профиля «Шашки».":
+        e.aidMode===1?"ADA 2.0 · Спортивный. Позже вмешивается, больше свободы для скольжения.":
+        "Adaptive Drive Assist 2.0 · Учитывает скорость, скольжение и нагрузку на колёса.";
     }
     if (n.tab === "Графика") {
       for(const key of ["sideMirrors","rearMirror"])
@@ -64835,6 +65123,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
               a = r.dataset.setting;
             a &&
               ((e[a] = r.type === "checkbox" ? r.checked : r.hasAttribute("data-bool") ? !!+r.value : +r.value),
+              a==="legacyAids" && e[a] && (e.classicDrift=e.easyDrift=true,this.root.querySelector("[data-setting=classicDrift]").value="1",this.root.querySelector("[data-setting=easyDrift]").checked=true),
               a==="tourSteering" && chooseSteering(e[a]),
               a==="chase" && canTuneView() && !r.closest(".viewTune") && openViewTune(this),
               r.closest(".viewTune") && refreshViewTune(this,a),
@@ -65620,7 +65909,7 @@ setTimeout(() => {
       Ro(mi ? { ...ve, ...mi } : ve));
   }
   function Ft(n) {
-    if(n!=="drive"){updateDispatch(null,ve);tourHud(ze,null,Tt,ve)}
+    if(n!=="drive"){adaCancel(de);updateDispatch(null,ve);tourHud(ze,null,Tt,ve)}
     ((ze.refit = null), (ze.root.dataset.screen = n));
     let e = n === "settings" ? tv : n;
     ((ze.backdrop.hidden = !["home", "snow", "online", "connecting"].includes(e)),
@@ -66304,7 +66593,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.5 Audio / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.6 Adaptive Drive Assist / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 
