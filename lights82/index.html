@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ночные заезды · DRIVE 2.0</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:28px 4vw 50px;max-width:1220px;background:#0b0e13;color:#f4f6fb;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;font-weight:700;letter-spacing:.08em}
+header span,small{color:#eac48b}a{color:inherit;text-underline-offset:4px}h1{font-size:clamp(28px,5vw,52px);line-height:1.13;margin:36px 0 15px;letter-spacing:-.03em}p{color:#b4bdcb;margin:12px 0 20px}
+button,header a{padding:10px 14px;border:1px solid #3c4657;background:#1a202b;border-radius:10px;color:inherit;font:inherit;cursor:pointer;text-decoration:none}
+button[aria-pressed=true],header a{color:#11161e;background:#f6cb90;border-color:#f6cb90}
+figure{margin:18px 0 12px;position:relative;overflow:hidden;border-radius:14px;aspect-ratio:2;background:#151a20}
+img{display:block;width:100%}figure img{position:absolute;inset:0}#old{clip-path:inset(0 50% 0 0)}
+figure span{position:absolute;top:10px;padding:4px 9px;background:#10131bcc;border-radius:7px;pointer-events:none}
+#bar{position:absolute;top:0;bottom:0;left:50%;border-left:2px solid white;pointer-events:none}
+input{width:100%;margin:0;height:32px;accent-color:#f2c284;cursor:ew-resize}
+footer{justify-content:space-between;font-size:14px;color:#cad2dc}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:20px}section img{border-radius:12px;margin-bottom:6px}section a{text-decoration:none}h2{margin:46px 0 12px}
+</style>
+<header><div>DRIVE 2.0 <span> / 0.8.2</span></div><a href="../?v=82">Играть ↗</a></header>
+<h1>Ночное шоссе</h1>
+<p>BMW E34 на одной точке дороги. Выбери режим и двигай ползунок, чтобы сравнить освещение.</p>
+<nav id="modes" aria-label="Режим освещения"></nav>
+<figure><img id="fresh" src="82high.jpg" alt="Новый свет"><img id="old" src="81high.jpg" alt="Прежний свет"><span style="left:10px">0.8.1</span><span style="right:10px">0.8.2</span><div id="bar"></div></figure>
+<input id="split" type="range" min="0" max="100" value="50" aria-label="Доля прежнего кадра">
+<footer><a id="before" href="81high.jpg">Открыть 0.8.1</a><a id="after" href="82high.jpg">Открыть 0.8.2</a></footer>
+<h2>Кадры из игры</h2>
+<section>
+<a href="82chase.jpg"><img loading="lazy" src="82chase.jpg" alt="">Вид сзади</a>
+<a href="82front.jpg"><img loading="lazy" src="82front.jpg" alt="">BMW E34</a>
+<a href="subaru.jpg"><img loading="lazy" src="subaru.jpg" alt="">Subaru Impreza WRX STI</a>
+<a href="chaser.jpg"><img loading="lazy" src="chaser.jpg" alt="">Toyota Chaser JZX100</a>
+<a href="82broken.jpg"><img loading="lazy" src="82broken.jpg" alt="">Разбита левая фара</a>
+<a href="82bothBroken.jpg"><img loading="lazy" src="82bothBroken.jpg" alt="">Разбиты обе фары в дождь</a>
+<a href="winter-night.png"><img loading="lazy" src="winter-night.png" alt="">Зимняя дорога</a>
+<a href="pass-night.png"><img loading="lazy" src="pass-night.png" alt="">Перевал</a>
+</section>
+<p>Кадры сняты в Chromium со SwiftShader. Для сравнения трафик выставлен в заданных точках. Яркость и цвета изображений после съёмки не менялись.</p>
+<footer><a href="../download.html">Скачать HTML и исходники</a><a href="../?v=82">Открыть игру</a></footer>
+<script>
+const el=id=>document.getElementById(id);
+for(const [key,name] of Object.entries({high:"Дальний",low:"Ближний",cabinHigh:"Из салона · дальний",cabin:"Из салона · ближний",fogRoad:"Противотуманки",rain:"Дождь",traffic:"Трафик"})){
+ const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',key==='high');
+ b.onclick=()=>{
+  el('before').href=el('old').src='81'+key+'.jpg';
+  el('after').href=el('fresh').src='82'+key+'.jpg';
+  for(const item of el('modes').children)item.setAttribute('aria-pressed',item===b);
+ };
+ el('modes').appendChild(b);
+}
+el('split').oninput=e=>{
+ el('old').style.clipPath='inset(0 '+(100-e.target.value)+'% 0 0)';
+ el('bar').style.left=e.target.value+'%';
+};
+</script>
+</html>
