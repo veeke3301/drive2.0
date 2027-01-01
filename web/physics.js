@@ -9,7 +9,8 @@ const rbModes = [
 const rbFleet = [
   {cg:.535,front:1.32,rear:-1.44,cf:13.6,cr:16.5,roll:.0059,pitch:.0034,axle:.54,inertia:1.65},
   {cg:.508,front:1.353,rear:-1.407,cf:14,cr:16.6,roll:.0051,pitch:.0031,axle:.52,inertia:1.58},
-  {cg:.463,front:1.145,rear:-1.3525,cf:14.5,cr:17.8,roll:.0047,pitch:.0035,axle:.6,inertia:1.32}
+  {cg:.463,front:1.145,rear:-1.3525,cf:14.5,cr:17.8,roll:.0047,pitch:.0035,axle:.6,inertia:1.32},
+  {cg:.674,front:1.435,rear:-1.435,cf:13,cr:16.5,roll:.0078,pitch:.0046,axle:.56,inertia:2.25}
 ];
 // Separate road tunes, without the old speed-triggered engine multiplier.
 const rbM50 = [111,189,259,314,358,366,339,252];
@@ -25,7 +26,7 @@ function rbConfigure(c,p){
     c.arc=c.weaveHeading=null;
     Lw(c);
   }
-  if(mode)c.chassis=rbFleet[usingR3()?2:c.chaser?1:0];
+  if(mode)c.chassis=rbFleet[c.x5?3:usingR3()?2:c.chaser?1:0];
   return mode;
 }
 
@@ -67,7 +68,7 @@ function rbSteer(c,dt,input,p,speed,base,gain){
   if(!target&&Math.abs(c.steer)<.00001)c.steer=0;
   c.steerRate=(c.steer-old)/dt;
   c.lastRim=c.rim;c.rim=-c.steer*lock;c.unwind=0;
-  const track=usingR3()?In.frontTrack:.74;
+  const track=c.x5?.765:usingR3()?In.frontTrack:.74;
   c.frontAngles[0]=Ex(c.steer,-track,base);
   c.frontAngles[1]=Ex(c.steer,track,base);
 }
@@ -123,15 +124,16 @@ function rbContact(c,n,dt,forward,side,limit,drive,service,aux,hand,abs,pressure
     if(c.weaving)stiffness*=c.rbWeave;
     if(mode===rbModes[3])limit*=.955;
   }
-  const spin=c.omega[n]*Ws, slip=(spin-forward)/speed;
-  const response=dt*Ws*Ws/inertia;
+  const radius=c.x5?.37:Ws;
+  const spin=c.omega[n]*radius, slip=(spin-forward)/speed;
+  const response=dt*radius*radius/inertia;
   const demand=service+aux;
   // Limit only the hydraulic service torque when ABS is enabled. The
   // parking brake and lever always remain able to lock the rear wheels.
   const braking=abs&&Math.abs(forward)>1.3&&demand>0?
-    Math.min(demand,limit*Ws*R(1.02+(.105+slip*Math.sign(forward))*1.65,.18,1.14)):demand;
-  const free=spin+drive*response/Ws;
-  const impulse=(braking+hand)*response/Ws;
+    Math.min(demand,limit*radius*R(1.02+(.105+slip*Math.sign(forward))*1.65,.18,1.14)):demand;
+  const free=spin+drive*response/radius;
+  const impulse=(braking+hand)*response/radius;
   const trial=Math.sign(free)*Math.max(0,Math.abs(free)-impulse);
   const x=(trial-forward)/(speed/15+response*limit);
   const y=-relaxed*stiffness;
@@ -140,6 +142,6 @@ function rbContact(c,n,dt,forward,side,limit,drive,service,aux,hand,abs,pressure
   const scale=limit*peak*(1-mode.loss*sliding);
   const fx=x*scale, fy=y*scale;
   const reacted=free-fx*response;
-  c.omega[n]=R(Math.sign(reacted)*Math.max(0,Math.abs(reacted)-impulse)/Ws,-320,320);
+  c.omega[n]=R(Math.sign(reacted)*Math.max(0,Math.abs(reacted)-impulse)/radius,-320,320);
   c.rbFx=fx;c.rbFy=fy;
 }

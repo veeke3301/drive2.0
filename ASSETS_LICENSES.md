@@ -1,5 +1,12 @@
 # DRIVE 2.0 · источники ресурсов
 
+## BMW X5 E53 и гараж 0.9.1
+
+* [BMW X5 E53 RESTYLING | High Quality](https://sketchfab.com/3d-models/bmw-x5-e53-restyling-high-quality-1dfdb422f05d44b287e332bec4311c50) — [takeover](https://sketchfab.com/takeoverteam), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Чёрная машина, салон и колёса.
+* [BMW X5 (E53)](https://sketchfab.com/3d-models/bmw-x5-e53-996ef8c41d324846b5b8cfd3ff8c7031) — [GT Cars: Hyperspeed](https://sketchfab.com/Car2022), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Использована текстура задних фонарей.
+
+Источник сведений — метаданные двух переданных автором игры GLB. Для DRIVE объединены детали по материалам, преобразованы координаты, подготовлены подвижные узлы, изменены материалы и UV родных рассеивателей. Фото гаража отрисованы на основе тех же четырёх игровых моделей. Авторство прежних моделей см. в титрах web/main.html.
+
 ## BMW M5 Competition 2020
 
 [2020 BMW M5 Competition](https://sketchfab.com/3d-models/2020-bmw-m5-competition-6ef16e31bb474d53a4cbac6ec6c10a2f) — [mdobby26](https://sketchfab.com/mdobby26), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Авторство и условия указаны в метаданных glTF и [реестре производной версии](https://github.com/tuanminh2409bn/xeoto/blob/9491adf3e8a4c796ab5466d31d5fd03fca393693/docs/model-sources.md). Страница Sketchfab из облака недоступна.

@@ -6,14 +6,14 @@ from playwright.sync_api import sync_playwright
 
 script="""window.runCar=({mode,model,kmh,route='strip',wet=0,steps,options={},trace=false})=>{
  jo(true,0,false,route==='strip'); desert=route==='desert';
- Object.assign(ve,{physicsMode:mode,volvex:model===2,chaser:model===1,magic:false,esp:false,
+ Object.assign(ve,{physicsMode:mode,x5:model===3,volvex:model===2,chaser:model===1,magic:false,esp:false,
   assist:0,easyDrift:false,classicDrift:false,cornerHelp:false,abs:false,tourHandling:false,
   weave:0,traffic:false,police:false,desertDensity:0,boost:1,manual:false},options);
  const world={tiles:new Map()},c=de=new Ja(200),p=Ri.pad(false);
  const start=desert?1.85:0;
  Object.assign(c,{x:start,yaw:0,u:kmh/3.6,v:0,gear:kmh<38?1:kmh<80?2:kmh<115?3:kmh<160?4:model===2?6:5,
-                  chaser:ve.chaser,volvex:ve.volvex,park:false});
- c.omega.fill(c.u/Ws);Lo(c);
+                  x5:ve.x5,chaser:ve.chaser,volvex:ve.volvex,park:false});
+ c.omega.fill(c.u/(c.x5?.37:Ws));Lo(c);
  let yaw=0,slip=0,steer=0,roll=0,side=0,off=0,driftTicks=0,ticks=0,lines=[],peakYawRate=0;
  const deg=180/Math.PI;
  for(const [count,direction,gas=0,brake=0,hand=false] of steps){
@@ -105,7 +105,7 @@ if __name__=='__main__':
         b,p=browser(pw,sys.argv[1])
         out={}
         for mode in (list(map(int,sys.argv[3:])) or range(5)):
-            for model in range(3):
+            for model in range(4):
                 key=f'{mode}-{model}'
                 group=out[key]={name:p.evaluate('runCar',dict(mode=mode,model=model,**args)) for name,args in runs()}
                 print(key,'stop',*[round(group['brake'+n]['m'],1) for n in ('00','01','10','11')],

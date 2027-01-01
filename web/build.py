@@ -16,7 +16,7 @@ GROUPS = {
     'sound': 'Bd v4 y4 M4 T4 x4 Zx',
     'traffic': 'U5 _5',
     'Subaru': 'Subaru',
-    'Chaser': 'Chaser',
+    'Chaser': 'Chaser', 'X5': 'X5',
 }
 
 
@@ -46,8 +46,8 @@ def offline(doc, out):
     local = ''.join("ridgeImages.%s=new Image();ridgeImages.%s.src='data:image/webp;base64,%s';" %
                     (k,k,b64(asset('small-'+k+'.webp'))) for k in ('road','grass','rock'))
     doc=doc.replace('/*RIDGE_SMALL*/',local)
-    cars = [asset(name + '.glb') for name in ('Subaru', 'Chaser')]
-    wrapper = read('wrapper.html').replace('a=6103272,b2=a+8914472',
+    cars = [asset(name + '.glb') for name in ('Subaru', 'Chaser', 'X5')]
+    wrapper = read('wrapper.html').replace('X5_SIZE',str(len(cars[2]))).replace('a=6103272,b2=a+8914472',
                                            f'a={len(cars[0])},b2=a+{len(cars[1])}')
     data = b''.join(cars) + embed(doc).encode()
     payload = b64(gzip.compress(data, 6, mtime=0))
@@ -59,7 +59,7 @@ def offline(doc, out):
 def pages(doc, out):
     folder = out / 'packs'
     folder.mkdir(exist_ok=True, parents=True)
-    inputs = {name: (name + '.glb', '') for name in ('Subaru', 'Chaser')}
+    inputs = {name: (name + '.glb', '') for name in ('Subaru', 'Chaser', 'X5')}
 
     def defer(m):
         inputs[m[1]] = (m[3], m[2] or '')
@@ -105,7 +105,7 @@ def pages(doc, out):
         raise ValueError(f'Unassigned assets: {inputs}')
     # Only prune our own generated bundles when rebuilding in the same folder.
     for file in folder.glob('*.bin'):
-        if file not in keep and re.fullmatch(r'(?:world|sound|traffic|ridge|Subaru|Chaser|preview-[a-z]+)-[a-f0-9]{20}\.bin', file.name):
+        if file not in keep and re.fullmatch(r'(?:world|sound|traffic|ridge|Subaru|Chaser|X5|preview-[a-z]+)-[a-f0-9]{20}\.bin', file.name):
             file.unlink()
     loader = read('stream.js').replace('/*PACKS*/', json.dumps(manifest, separators=(',', ':')))
     shell = embed(doc.replace('/*STREAM*/', loader)).encode()
@@ -121,7 +121,7 @@ if __name__ == '__main__':
     parser.add_argument('--site', type=Path, help='Output directory for GitHub Pages')
     args = parser.parse_args()
     doc = read('main.html').replace('/*RIDGE_PACK*/',read('ridge-pack.js'))
-    for src in ('flora', 'surface', 'tyres', 'desert', 'highway', 'physics', 'damage', 'flow', 'pursuit', 'patrol', 'police', 'dispatch', 'lighting', 'ridge', 'tourhud', 'net-link', 'net-motion', 'net-car'):
+    for src in ('flora', 'surface', 'tyres', 'desert', 'highway', 'physics', 'damage', 'flow', 'pursuit', 'patrol', 'police', 'dispatch', 'lighting', 'ridge', 'tourhud', 'garage', 'x5', 'net-link', 'net-motion', 'net-car'):
         doc = doc.replace('/*' + src.upper() + '*/', read(src + '.js'))
     doc = doc.replace('/*CITY*/', read('city.js'))
     for name in ('city-flow', 'district', 'city-asphalt', 'city-map'):
@@ -130,4 +130,4 @@ if __name__ == '__main__':
     if args.site:
         pages(doc, args.site)
     if args.output or not args.site:
-        offline(doc, args.output or Path('Drive90.html'))
+        offline(doc, args.output or Path('Drive91.html'))

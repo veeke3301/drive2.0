@@ -81,6 +81,7 @@ driveSite = (() => {
 
   function required(action){
     const need=[];
+    if(ve.x5&&action!=="stage"&&!online.includes(action)&&!qe.showX5)need.push("X5");
     if(action==="ridge"&&!ridgeImages.road)need.push("ridge");
     if(!state.ready)need.push('world','sound');
     if(['desert','ridge','dimitrov','join'].includes(action)||online.includes(action)&&['desert','ridge','dimitrov'].includes(document.querySelector('#roomMap')?.value)){
@@ -125,6 +126,7 @@ driveSite = (() => {
       qe.showSubaru=await d5(qe.body,qe,data.Subaru);
       qe.stiMirrors.forEach(face=>face.layers.set(2));
     }
+    if(data.X5)qe.showX5=await loadX5(qe,data.X5);
     if(data.Chaser){
       qe.setChaser=await loadChaser(qe,data.Chaser);
       qe.jzxMirrors.forEach(face=>face.layers.set(2));

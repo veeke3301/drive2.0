@@ -3,9 +3,9 @@
 const s=document.getElementById('payload').textContent;
 const b=Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),x=>x.charCodeAt(0));
 const bytes=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-const a=6103272,b2=a+8914472;
-window.driveCars=[bytes.slice(0,a),bytes.slice(a,b2)];
-const html=new TextDecoder().decode(bytes.subarray(b2));
+const a=6103272,b2=a+8914472,b3=b2+X5_SIZE;
+window.driveCars=[bytes.slice(0,a),bytes.slice(a,b2),bytes.slice(b2,b3)];
+const html=new TextDecoder().decode(bytes.subarray(b3));
 document.open();document.write(html);document.close()
 }catch{document.body.style.color='white';document.body.textContent='Откройте файл в обновлённом Chrome'}})()
 </script>

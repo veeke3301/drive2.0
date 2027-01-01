@@ -61,7 +61,7 @@ function driveBeams(view,car,input,night){
     light.angle=Math.atan(.86);light.penumbra=.51;
     light.distance=mode===2?212:mode?96:43;
     light.decay=.49;
-    light.color.set(car.chaser?0xfff6e9:car.volvex?0xfffaf1:0xffeed7);
+    light.color.set(car.x5?0xfff8ef:car.chaser?0xfff6e9:car.volvex?0xfffaf1:0xffeed7);
     light.target.position.set(light.position.x+(side?.34:-.24),light.position.y+level*(18+light.position.z),-18);
   }
 }
@@ -194,19 +194,19 @@ class RoadOptics {
     }
   }
   vehicle(root,kind,lights,brake,damage,local=false){
-    if(!root.visible||kind<0||kind>6||!Number.isInteger(kind))return;
+    if(!root.visible||kind<0||kind>7||!Number.isInteger(kind))return;
     const m=root.matrixWorld.elements,dist=Math.hypot(m[12]-this.car.x,m[14]+this.car.s-this.origin);
     if(dist>180||m[5]<.35)return;
     const fade=R((180-dist)/66);
-    const front=[2.225,1.985,2.18,2.5,2.06,3.8,4.7][kind];
-    const rear=[2.312,2.38,2.19,2.54,2.08,3.84,4.74][kind];
+    const front=[2.225,1.985,2.18,2.5,2.06,3.8,4.7,2.1][kind];
+    const rear=[2.312,2.38,2.19,2.54,2.08,3.84,4.74,2.312][kind];
     for(let k=0;k<4;k++){
       const head=k<2,side=k&1;
       if(head&&(!lights||damage?.[side]))continue;
       if(!head&&!lights&&!brake)continue;
       this.facing=head?1:-1;
-      const x=(side?1:-1)*(kind>=5?.84:head?(kind===1?.609:kind===0?(lights===2?.486:.565):.578):kind===0?.55:.656);
-      const y=kind>=5?.89:head?(kind===1?.617:kind===0?.67:.70):.73;
+      const x=(side?1:-1)*(kind===7?(head?.61:.718):kind>=5?.84:head?(kind===1?.609:kind===0?(lights===2?.486:.565):.578):kind===0?.55:.656);
+      const y=kind===7?(head?.84:.96):kind>=5?.89:head?(kind===1?.617:kind===0?.67:.70):.73;
       const z=head?-front:rear;
       this.x=m[12]+m[0]*x+m[4]*y+m[8]*z;
       this.y=m[13]+m[1]*x+m[5]*y+m[9]*z;
@@ -224,7 +224,7 @@ class RoadOptics {
     this.car=car;this.origin=origin;this.used=0;
     this.wet.value=Ce?0:view.weather.wet;
     this.night=night;
-    this.vehicle(view.car,car.chaser?1:(he||car.volvex)?2:0,input.lights,car.brake>.05||car.park,car.lightsOut,true);
+    this.vehicle(view.car,car.x5?7:car.chaser?1:(he||car.volvex)?2:0,input.lights,car.brake>.05||car.park,car.lightsOut,true);
     if(view.room?.connected)view.room.peers.forEach((g,i)=>{
       const peer=view.friends?.models[i],f=g.visual;
       if(peer?.root.visible&&f)this.vehicle(peer.root,0,f.lights,f.brake);

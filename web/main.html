@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.0 Physics Reborn</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.1 Garage</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -7167,7 +7167,7 @@ t=0 0\r
       this.length ||
         ((this.settings = { ...s }),
         // Actual spawn can differ from the garage selection in rally and multiplayer.
-        (this.vehicle = { chaser: !!e.chaser, volvex: !!(he || e.volvex) }),
+        (this.vehicle = { x5: !!e.x5, chaser: !!e.chaser, volvex: !!(he || e.volvex) }),
         (this.start = r.weather.time),
         (this.wet = r.weather.wet),
         (this.aspect = globalThis.innerWidth / globalThis.innerHeight || 16 / 9),
@@ -10301,11 +10301,11 @@ If you want to offset all timestamps of a track such that the first one is zero,
         let _ = a || i.chase ? 1 : l.window * 0.61,
           m = this.lift * (0.42 + 0.58 * l.high),
           b = 1 - R((l.rpm - 6470) / 255) * (0.31 + 0.29 * Math.sin(e.clock * 72));
-        (Bn(this.exhaust.gain, (he ? 0.31 : e.chaser?.237:.187) + 0.22 * _ + 0.21 * m + (l.sport ? 0.23 : 0), r, 0.038),
-          Bn(this.pipe.frequency, (e.chaser?82:92) + l.high * 81, r, 0.061),
-          Bn(this.tail.frequency, 375 + 570 * _ + 165 * l.load, r, 0.055),
+        (Bn(this.exhaust.gain, (e.x5 ? .295 : he ? 0.31 : e.chaser?.237:.187) + 0.22 * _ + 0.21 * m + (l.sport ? 0.23 : 0), r, 0.038),
+          Bn(this.pipe.frequency, (e.x5?67:e.chaser?82:92) + l.high * 81, r, 0.061),
+          Bn(this.tail.frequency, (e.x5?265:375) + 570 * _ + 165 * l.load, r, 0.055),
           Bn(this.rasp.gain, 0.12 + 0.38 * l.load + 0.19 * this.intake, r, 0.027),
-          Bn(this.inlet.frequency, (he ? 530 : e.chaser?465:372) + 978 * l.high + 165 * l.load, r, 0.036),
+          Bn(this.inlet.frequency, (e.x5 ? 306 : he ? 530 : e.chaser?465:372) + 978 * l.high + 165 * l.load, r, 0.036),
           Bn(this.pull.gain, l.pull * p * b, r, 0.019),
           Bn(this.coast.gain, (l.dry + 0.14 * m) * p, r, 0.028),
           Bn(
@@ -37010,7 +37010,7 @@ void main() {
       d = n.u * h + n.v * c + u * n.w,
       p = R(o - 6e-4, 0, 0.68);
     if (((n.x += r * p), (n.s += a * p), d >= 0 && s <= 0)) return;
-    const yawRatio=Bt?rg:n.chaser?1480/2350:n.volvex||he?1050/1510:rg;
+    const yawRatio=n.x5?2200/3970:Bt?rg:n.chaser?1480/2350:n.volvex||he?1050/1510:rg;
     let g = Math.max(0, -d) / (1 + u * u * yawRatio);
     ((n.u += h * g), (n.v += c * g), (n.w += u * g * yawRatio));
     let _ = a,
@@ -37022,7 +37022,7 @@ void main() {
       y = R(-M / (1 + U * U * yawRatio), -0.22 * g, 0.22 * g);
     if (((n.u += v * y), (n.v += b * y), (n.w += U * y * yawRatio), g > 1.3)) {
       n.w = R(n.w * 0.68, -2.5, 2.5);
-      for (let T = 0; T < 4; T++) n.omega[T] = (n.u - n.w * (T % 2 ? 0.74 : -0.74)) / 0.316;
+      for (let T = 0; T < 4; T++) n.omega[T] = (n.u - n.w * (T % 2 ? 1 : -1)*(n.x5?.765:.74)) / (n.x5?.37:.316);
       Math.hypot(n.u, n.v) < 0.45 && ((n.u = 0), (n.v = 0), (n.w = 0), n.omega.fill(0));
     }
     (Jl(n, i, Math.max(s * 0.54, Math.hypot(g, y)), l * e.rx + f * e.rs, !1, Math.max(0, s - d)),
@@ -37566,7 +37566,7 @@ void main() {
     w$ = (n) => new Promise((e) => setTimeout(e, n));
   function rideMonitor(dialog, tape, size) {
     const [width,height]=size;
-    const model=tape.vehicle.chaser?"Toyota Chaser":tape.vehicle.volvex?"Subaru Impreza WRX STI":"BMW E34";
+    const model=tape.vehicle.x5?"BMW X5 E53":tape.vehicle.chaser?"Toyota Chaser":tape.vehicle.volvex?"Subaru Impreza WRX STI":"BMW E34";
     dialog.innerHTML=`<section class="rideMonitor">
       <div class="rideScreen">
         <canvas aria-label="Предпросмотр видео"></canvas><span>Подготовка сцены…</span>
@@ -41495,12 +41495,12 @@ a=extmap-allow-mixed`) !== -1
     n.roll=R(n.roll+dt*n.tourRollRate,-.32,.32);
   }
   function cw(n, e, t) {
-    let i = (he || n.volvex) ? In.front : lw,
-      s = (he || n.volvex) ? In.rear : fw,
-      r = (he || n.volvex) ? In.frontTrack : Cg,
-      a = (he || n.volvex) ? In.rearTrack : Cg,
-      o = he ? 0.126 : k$,
-      l = he ? 0.16 : C$,
+    let i = n.x5 ? 1.435 : (he || n.volvex) ? In.front : lw,
+      s = n.x5 ? -1.435 : (he || n.volvex) ? In.rear : fw,
+      r = n.x5 ? .765 : (he || n.volvex) ? In.frontTrack : Cg,
+      a = n.x5 ? .765 : (he || n.volvex) ? In.rearTrack : Cg,
+      o = n.x5 ? .131 : he ? 0.126 : k$,
+      l = n.x5 ? .157 : he ? 0.16 : C$,
       f = Math.cos(n.yaw),
       c = Math.sin(n.yaw),
       h = n.patch,
@@ -41511,7 +41511,7 @@ a=extmap-allow-mixed`) !== -1
     for (let Z = 0; Z < 4; Z++) {
       let H = (Z % 2 ? 1 : -1) * (Z < 2 ? r : a),
         G = Z < 2 ? i : s,
-        ee = 0.319 + n.spring[Z],
+        ee = (n.x5?.37:.319) + n.spring[Z],
         te = H * p + ee * g,
         re = G * u - d * (ee * p - H * g),
         Te = n.s + re * f - te * c;
@@ -41536,7 +41536,8 @@ a=extmap-allow-mixed`) !== -1
       let G = U - n.h,
         ee = R(1 + G / l),
         te = (he ? 135 + 53 * t : 99 + 78 * t) * G + (he ? 13 + 5 * t : 13 + 6 * t) * (n.roadSpeed - x);
-      if(n.touring)te=(he?124+52*t:103+64*t)*G+(n.roadSpeed>x?11+4*t:15+5*t)*(n.roadSpeed-x);
+      if(n.x5)te=(93+60*t)*G+(n.roadSpeed>x?10+5*t:15+6*t)*(n.roadSpeed-x);
+      else if(n.touring)te=(he?124+52*t:103+64*t)*G+(n.roadSpeed>x?11+4*t:15+5*t)*(n.roadSpeed-x);
       ((n.heave += R((te + 9.81) * ee, 0, 47) * e - 9.81 * e),
         (n.h += n.heave * e),
         n.airborne
@@ -41554,7 +41555,7 @@ a=extmap-allow-mixed`) !== -1
       P = T * S,
       V = vt(n.s, n.x - we(n.s)) - 0.049;
     for (let Z = 0; Z < 4; Z++) {
-      let H = h[Z] - (Z < 2 ? i : s) * w + (Z % 2 ? O : -O) * (Z < 2 ? r : a) + 0.319 * (1 - P);
+      let H = h[Z] - (Z < 2 ? i : s) * w + (Z % 2 ? O : -O) * (Z < 2 ? r : a) + (n.x5?.37:.319) * (1 - P);
       ((n.spring[Z] = H), (V = Math.max(V, H - o * P)));
     }
     for (let Z = 0; Z < 4; Z++) {
@@ -43348,7 +43349,10 @@ function usingR3(){return he || !!de?.volvex}
     // Approximate 1JZ-GTE torque curve (Nm per 1000 rpm) and R154 gearbox.
     jzxTorque = [105, 166, 285, 365, 378, 363, 324, 246],
     jzxRatios = [-3.18, 0, 3.251, 1.955, 1.310, 1, .753],
-    Pw = (n, chaser, reborn) => (reborn && usingR3() && n===6 ? .76*4.01 : chaser ? jzxRatios[n+1]*3.727 : usingR3() ? W$[n + 1] * 4.01 : F$[n + 1] * A$),
+    // 4.8 V8 game tune, Nm per 1,000 rpm and six-speed automatic.
+    x5Torque = [180,330,414,471,500,482,420,310],
+    x5Ratios = [-3.403,0,4.171,2.34,1.521,1.143,.867,.691],
+    Pw = (n, chaser, reborn, x5) => (x5 ? x5Ratios[n+1]*3.91 : reborn && usingR3() && n===6 ? .76*4.01 : chaser ? jzxRatios[n+1]*3.727 : usingR3() ? W$[n + 1] * 4.01 : F$[n + 1] * A$),
     Cx = [110, 165, 208, 239, 265, 267, 240, 159],
     Ts = 1 / 120,
     A0 = 0.57,
@@ -43458,11 +43462,11 @@ function usingR3(){return he || !!de?.volvex}
         this.shiftTime > 0 ||
           e === this.gear ||
           e < -1 ||
-          e > (usingR3() ? 6 : 5) ||
+          e > (this.x5 || usingR3() ? 6 : 5) ||
           (e < 0 && this.u > 1) ||
           (e > 0 && this.u < -1) ||
-          (e > 0 && ((this.u * Pw(e,this.chaser,this.rb)) / Ws) * 9.55 > 6850) ||
-          ((this.gear = e), (this.shiftTime = usingR3() ? 0.185 : 0.38), this.shiftId++);
+          (e > 0 && ((this.u * Pw(e,this.chaser,this.rb,this.x5)) / (this.x5?.37:Ws)) * 9.55 > 6850) ||
+          ((this.gear = e), (this.shiftTime = this.x5 ? .21 : usingR3() ? 0.185 : 0.38), this.shiftId++);
       }
       steering(e, t, i, s, r) {
         let a = R(i.sensitivity / 100);
@@ -43533,8 +43537,8 @@ function usingR3(){return he || !!de?.volvex}
           : ((this.steer = R(oe, -A0, A0)), oe !== this.steer && (this.steerRate = 0)),
           Math.abs(T) < 3e-5 && Math.abs(this.steerRate) < 5e-4 && ((this.steer = x), (this.steerRate = 0)),
           (this.rim = -this.steer * o));
-        let Se = usingR3() ? In.frontTrack : 0.74;
-        ((this.frontAngles[0] = Ex(this.steer, -Se)), (this.frontAngles[1] = Ex(this.steer, Se)));
+        let Se = this.x5 ? .765 : usingR3() ? In.frontTrack : 0.74;
+        ((this.frontAngles[0] = Ex(this.steer, -Se, this.x5?2.87:undefined)), (this.frontAngles[1] = Ex(this.steer, Se, this.x5?2.87:undefined)));
       }
       step(e, t, i, s, r) {
         flexPanels(this,e);
@@ -43547,10 +43551,11 @@ function usingR3(){return he || !!de?.volvex}
           this.weaving=assisted;this.weaveHeading=null;
           Lw(this);this.arc=null;this.previousStyle=i.classicDrift;
         }
-        let a = this.chaser ? 1480 : usingR3() ? 1050 : 1520,
-          o = this.chaser ? 2350 : usingR3() ? 1510 : 2430,
-          l = usingR3() ? In.front - In.rear : 2.76,
-          f = usingR3() ? In.frontTrack + In.rearTrack : 1.48,
+        const radius=this.x5?.37:Ws, wheelInertia=this.x5?2.25:1.65;
+        let a = this.x5 ? 2200 : this.chaser ? 1480 : usingR3() ? 1050 : 1520,
+          o = this.x5 ? 3970 : this.chaser ? 2350 : usingR3() ? 1510 : 2430,
+          l = this.x5 ? 2.87 : usingR3() ? In.front - In.rear : 2.76,
+          f = this.x5 ? 1.53 : usingR3() ? In.frontTrack + In.rearTrack : 1.48,
           c = Math.abs(this.u);
         if (
           ((this.clock += e),
@@ -43601,11 +43606,11 @@ function usingR3(){return he || !!de?.volvex}
             this.gear === 0 && this.requestGear(1),
             this.gear > 0 && this.shiftTime === 0))
         ) {
-          let pe = ((c * Pw(this.gear,this.chaser,reborn)) / Ws) * 9.55,
+          let pe = ((c * Pw(this.gear,this.chaser,reborn,this.x5)) / radius) * 9.55,
             Me = this.driftSide || this.handPulse > 0 || t.hand || Math.abs(this.slip) > 0.085;
-          pe > (Me ? 6200 : 4100 + 1540 * p) && this.gear < (usingR3() ? 6 : 5) && !g
+          pe > (this.x5 ? 2700 + (this.gear===5 ? 2900 : 3300) * p : Me ? 6200 : 4100 + 1540 * p) && this.gear < (this.x5 || usingR3() ? 6 : 5) && !g
             ? this.requestGear(this.gear + 1)
-            : pe < (Me ? 1320 : 1520 + 560 * p) && this.gear > 1 && this.requestGear(this.gear - 1);
+            : pe < (this.x5 ? 1230 + 970 * p : Me ? 1320 : 1520 + 560 * p) && this.gear > 1 && this.requestGear(this.gear - 1);
         }
         let _ = Gn(this.s),
           m = Math.abs(this.x - we(this.s));
@@ -43646,7 +43651,7 @@ function usingR3(){return he || !!de?.volvex}
         let b = p > this.throttle,
           v = b ? (0.067 + 0.031 * R(1 - c / 6)) / Math.sqrt(this.boost) : 0.063,
           U = (this.throttle = Qs(this.throttle, p, e, He(v, b ? 0.058 : 0.079, this.slide)*(reborn&&b?reborn.throttle:1))),
-          M = Pw(this.gear,this.chaser,reborn),
+          M = Pw(this.gear,this.chaser,reborn,this.x5),
           classic = !assisted && i.classicDrift && i.easyDrift, gain = assisted?0:classic ? 1 : driftStrength(i,t),
           y = gain > 0 && this.u > (this.handModulated ? 4 : 7) && !this.park && this.gear > 0,
           x = (this.slip = Math.atan2(this.v, Math.max(3, c)));
@@ -43659,16 +43664,17 @@ function usingR3(){return he || !!de?.volvex}
           S = (this.clutchLead>0 && this.clutchLead<.063) || this.shiftTime > 0.09 || t.clutch || !M || w || this.handPressure > 0.56 ? 0 : 1;
         this.engagement = S ? Math.min(1, this.engagement + e * 6.2) : 0;
         let L = (this.omega[2] + this.omega[3]) * 0.5,
-          O = usingR3() && this.gear !== 0 && !w ? 0.44 * (1 - R(this.handPressure * 2.7)) : 0,
+          // Rear-biased AWD feeds extra torque to the front axle on rear slip.
+          O = (this.x5 || usingR3()) && this.gear !== 0 && !w ? (this.x5 ? .40+.12*R((Math.abs(L)-Math.abs(this.omega[0]+this.omega[1])*.5)*.11) : .44) * (1 - R(this.handPressure * 2.7)) : 0,
           P = He(L, (this.omega[0] + this.omega[1]) * 0.5, O),
           N = Math.abs(P * M * 9.5493),
           V = 830 + U * (this.shiftTime > 0 ? 910 : S ? 1260 : 5640),
-          $ = this.shiftTime > 0 ? Math.max(V, (c * Math.abs(M) * 9.55) / Ws) : Math.max(V, N * S);
+          $ = this.shiftTime > 0 ? Math.max(V, (c * Math.abs(M) * 9.55) / radius) : Math.max(V, N * S);
         this.rpm = Qs(this.rpm, this.running ? R($, 800, 6830) : 0, e, 0.09);
         let j = Math.floor(this.rpm / 1e3),
-          curve = this.chaser ? jzxTorque : reborn ? (usingR3()?rbEJ:rbM50) : Cx,
+          curve = this.x5 ? x5Torque : this.chaser ? jzxTorque : reborn ? (usingR3()?rbEJ:rbM50) : Cx,
           Z = He(curve[j], curve[j + 1], this.rpm / 1e3 - j) * R((6780 - this.rpm) / 310) * U,
-          H = Math.abs(P * Ws) - c,
+          H = Math.abs(P * radius) - c,
           G = R(1 - c / 5),
           ee = Math.abs(x),
           te = this.slide * R((U - 0.3) / 0.72),
@@ -43684,7 +43690,7 @@ function usingR3(){return he || !!de?.volvex}
               (1 - 0.13 * G),
           A = this.running ? (17 + this.rpm * 0.0033) * (1 - U) ** 3 * R((c - 1) / 2.8) * Math.sign(this.u * M) : 0,
           Q = this.gear >= 4 ? R((c - 32) / 24) : 0,
-          oe = reborn||this.chaser ? 1 : usingR3() ? 1.46 : 1 + 2.32 * Q * Q * (3 - 2 * Q),
+          oe = this.x5 ? 1+.30*R(1-c/18) : reborn||this.chaser ? 1 : usingR3() ? 1.46 : 1 + 2.32 * Q * Q * (3 - 2 * Q),
           // Optional x2/x3 belongs upstream of tyre contact on the new chassis.
           power = reborn && this.gear>0 && !this.bogged && !t.hand && !t.clutch && g<.06 ? this.boost : 1,
           Se = (Z * oe * power * I * (1 - ((this.arc?.cut || 0) * gain * (classic ? 1 : .5))) - A) * M * this.engagement * 0.9 * (1 - 0.28 * this.damage),
@@ -43694,8 +43700,8 @@ function usingR3(){return he || !!de?.volvex}
           _e = 1 + 0.125 * R((0.91 - (this.grip[2] + this.grip[3]) * 0.5) / 0.26) * ge * U * R(1 - ee * 12),
           Ue =
             (He(Ee + z, 1.9 * Math.min(Ee, z), ge) +
-              (usingR3() ? this.grip[0] * this.load[0] + this.grip[1] * this.load[1] : 0)) *
-            Ws *
+              (this.x5 || usingR3() ? this.grip[0] * this.load[0] + this.grip[1] * this.load[1] : 0)) *
+            radius *
             _e,
           Je = Math.max(0, Math.abs(Se) - Ue * 0.972),
           Pe = this.bogged ? Se : Se - Math.sign(Se) * Je * Math.max(ge, R(1 - c / 12)) * R(i.assist / 30),
@@ -43726,7 +43732,7 @@ function usingR3(){return he || !!de?.volvex}
         for (let pe = 0; pe < 4; pe++) {
           let Me = pe < 2,
             Qe = pe % 2 ? 1 : -1,
-            Re = reborn ? (Me ? this.chassis.front : this.chassis.rear) : usingR3() ? (Me ? In.front : In.rear) : Me ? 1.32 : -1.44,
+            Re = this.x5 ? (Me ? 1.435 : -1.435) : reborn ? (Me ? this.chassis.front : this.chassis.rear) : usingR3() ? (Me ? In.front : In.rear) : Me ? 1.32 : -1.44,
             ye = Qe * (usingR3() ? (Me ? In.frontTrack : In.rearTrack) : f * 0.5),
             Ke = this.s + Re * se - ye * ce,
             $t = this.x + Re * ce + ye * se - we(Ke),
@@ -43754,23 +43760,23 @@ function usingR3(){return he || !!de?.volvex}
             rc = Me && Qe * this.w < 0 ? pt * 1350 : 0,
             et, Rt;
           if(reborn){
-            const bias=usingR3()?.68:.66;
-            const service=T*a*9.81*Ws*.608*(Me?bias:1-bias);
-            const lever=Me?0:this.rbHand*(this.park?3200:usingR3()?1480:2060);
+            const bias=this.x5?.64:usingR3()?.68:.66;
+            const service=T*a*9.81*radius*.608*(Me?bias:1-bias);
+            const lever=Me?0:this.rbHand*(this.park?3200:this.x5?2850:usingR3()?1480:2060);
             const balance=assisted&&!t.hand&&this.u>5&&Qe*this.w<0&&Me?
               R((Math.abs(x)-.06)*5)*i.weaveSlip*9:0;
             rbContact(this,pe,e,ta,sc,ls,na,service,rc+balance,lever,i.abs!==false,u);
             et=this.rbFx;Rt=this.rbFy;
             this.rotation[pe]+=this.omega[pe]*e;
           }else{
-            let Io = Me || !y ? 0 : R(1 - (this.omega[pe] * Ws) / Math.max(2, ta)),
+            let Io = Me || !y ? 0 : R(1 - (this.omega[pe] * radius) / Math.max(2, ta)),
               al = !Me && y ? this.handPressure : 0,
               Wu = al * (1750 - 410 * gain * R(this.arc?.drive || 0) * U) * R((0.85 - Io) / 0.34),
-              z1 = rc + T * (Me ? 1620 : 960) + Wu,
-              ac = ta / Ws,
-              Qu = this.omega[pe] + (na * e) / 1.65,
-              Xu = Wa ? 0 : Math.sign(Qu) * Math.max(0, Math.abs(Qu) - (z1 * e) / 1.65),
-              B1 = ((Xu - ac) * 1.65) / (Ws * e),
+              z1 = rc + T * (this.x5 ? (Me?3000:1780) : Me ? 1620 : 960) + Wu,
+              ac = ta / radius,
+              Qu = this.omega[pe] + (na * e) / wheelInertia,
+              Xu = Wa ? 0 : Math.sign(Qu) * Math.max(0, Math.abs(Qu) - (z1 * e) / wheelInertia),
+              B1 = ((Xu - ac) * wheelInertia) / (radius * e),
               j1 = Math.atan2(sc, Math.hypot(2.35, ta)),
               k = (this.tyreSlip[pe] = Qs(
                 this.tyreSlip[pe],
@@ -43787,7 +43793,7 @@ function usingR3(){return he || !!de?.volvex}
               ke = ls * Math.sqrt(1 - ie * le * le) * (fe ? 0.969 : 1),
               Xe = !Me && na > 0 && this.u >= 0 ? _e : 1;
             et = R(B1 * 0.88, -ke, ke * Xe);
-            (!Me || usingR3()) && na > 0 && (D += Math.max(0, Math.min(et, na / Ws)));
+            (!Me || this.x5 || usingR3()) && na > 0 && (D += Math.max(0, Math.min(et, na / radius)));
             let tt = et > 0 ? et / Xe : et,
               St = Me
                 ? 0
@@ -43797,7 +43803,7 @@ function usingR3(){return he || !!de?.volvex}
                 (1 - St) *
                 Math.sqrt(Math.max(0, ls * ls - tt * tt)) *
                 (Wa ? 0.3 : Me ? 1 : 1 - 0.77 * Io * (1 - T)),
-              wt = Xu - (et * Ws * e) / 1.65,
+              wt = Xu - (et * radius * e) / wheelInertia,
               zt = 6900 / (9.5493 * Math.max(1, Math.abs(M))),
               fn = this.bogged && !Me && S ? R(wt, -zt, zt) : wt;
             ((this.omega[pe] = Wa ? 0 : R(fe && al < 0.1 ? He(fn, ac, R(Math.abs(fn - ac) * 0.15)) : fn, -320, 320)),
@@ -43809,11 +43815,11 @@ function usingR3(){return he || !!de?.volvex}
           ((bt += Pn),
             (Ut += Tn),
             (J += Tn * Re - Pn * ye),
-            ($e = Math.max($e, Math.abs(sc), Math.abs(this.omega[pe] * Ws - ta) * 0.21)));
+            ($e = Math.max($e, Math.abs(sc), Math.abs(this.omega[pe] * radius - ta) * 0.21)));
         }
         this.skid = Qs(this.skid, this.support * R(($e - 1.12) / 5.8), e, 0.057);
         if(classic){
-          const drive=Px(this,bt,Ut,Pe,Ws,a)*(this.contact[2]+this.contact[3])*.5;
+          const drive=Px(this,bt,Ut,Pe,radius,a)*(this.contact[2]+this.contact[3])*.5;
           bt+=drive*this.u; Ut+=drive*this.v;
         }
         if (
@@ -43843,7 +43849,7 @@ function usingR3(){return he || !!de?.volvex}
           Ut-=sideWind;
           J+=sideWind*.46;
         }
-        ((bt -= 0.41 * this.u * c + this.support * (a * 9.81 * this.grade + Math.tanh(this.u * 5) * (215 + Ae * 715 + (Bt?0:320*this.mudDrag)))),
+        ((bt -= (this.x5?.53:.41) * this.u * c + this.support * (a * 9.81 * this.grade + Math.tanh(this.u * 5) * ((this.x5?305:215) + Ae * 715 + (Bt?0:320*this.mudDrag)))),
           classic && this.arc?.weight &&
             this.support &&
             (Rx(this, bt, Ut, a),
@@ -44266,7 +44272,7 @@ function usingR3(){return he || !!de?.volvex}
       lock: 720,
       manual: !1,
       realism: true,
-      volvex: false, chaser: true,
+      volvex: false, chaser: true, x5:false,
       classicDrift: false, driftPower: 65,
       easyDrift: !0,
       cornerHelp: !0,
@@ -44674,6 +44680,8 @@ function usingR3(){return he || !!de?.volvex}
   /*RIDGE_SMALL*/
   /*RIDGE*/
   /*TOURHUD*/
+  /*GARAGE*/
+  /*X5*/
   /*DESERT*/
   /*CITY*/
   function Zw(n, e, t, i = null) {
@@ -46014,8 +46022,8 @@ function usingR3(){return he || !!de?.volvex}
           d = t.bogged && t.throttle > 0.2;
         if (r && !t.airborne && (u > (f ? 0.25 : 3) || d)) {
           let p = [],
-            g = he ? In.rearTrack : 0.75,
-            _ = he ? -In.rear : 1.42;
+            g = t.x5 ? .765 : he ? In.rearTrack : 0.75,
+            _ = t.x5 ? 1.435 : he ? -In.rear : 1.42;
           for (let m of [-1, 1]) {
             for (let y of [-0.105, 0.105]) {
               let x = t.x + (m * g + y) * Math.cos(t.yaw) - _ * Math.sin(t.yaw),
@@ -46028,8 +46036,8 @@ function usingR3(){return he || !!de?.volvex}
               M = !f && ((h > 0.05 && s > 0.07) || (s > 0.38 && u > 7));
             const wheel=m<0?2:3;
             const mud=dynamic && t.sink?.[wheel]>.01 && t.contact?.[wheel]>.1;
-            if(mud && e>0 && (u>3 || Math.abs(t.omega[wheel]*Ws)>4)){
-              const amount=R(t.sink[wheel]/.05),spin=R(Math.abs(t.omega[wheel]*Ws-t.u)/9);
+            if(mud && e>0 && (u>3 || Math.abs(t.omega[wheel]*(t.x5?.37:Ws))>4)){
+              const amount=R(t.sink[wheel]/.05),spin=R(Math.abs(t.omega[wheel]*(t.x5?.37:Ws)-t.u)/9);
               const throwSpeed=R(u*.21+spin*3,.6,7)*Math.sign(t.u||1);
               const side=m*(.72+spin),cs=Math.cos(t.yaw),sn=Math.sin(t.yaw);
               this.plume.emit(p.at(-1)[0],p.at(-1)[1]+.06,p.at(-1)[2],0,
@@ -53700,8 +53708,8 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
     kt(helmet);kt(street);
     return (car,inside)=>{
       const rally=usingR3(),jzx=car.chaser;
-      mount.visible=rally||jzx||inside;
-      mount.position.set(jzx?.378:rally?-.325:-.372,jzx?-.026:0,jzx?.205:rally?.186:.26);
+      mount.visible=rally||jzx||inside||car.x5;
+      mount.position.set(jzx?.378:rally?-.325:-.372,car.x5?.258:jzx?-.026:0,car.x5?.174:jzx?.205:rally?.186:.26);
       // Follow the seat slider so the camera stays ahead of the backrest.
       const slide=R((view.p.seat-52)*.00082,-.094,jzx?.004:.06);
       body.position.z=(jzx?.039:rally?.022:.038)+slide;
@@ -56342,11 +56350,11 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         await i(),
         await b5(this),
         this.car.add(this.cp.legs.root),
-        this.jzxMirrors=[],this.stiMirrors=[],
+        this.jzxMirrors=[],this.stiMirrors=[],this.x5Mirrors=[],
         !driveSite && (await loadTraffic(this,U5,_5),
           this.showSubaru=await d5(this.body,this,window.driveCars[0]),
           this.setChaser=await loadChaser(this,window.driveCars[1]),
-          window.driveCars=null),
+          this.showX5=await loadX5(this,window.driveCars[2]),window.driveCars=null),
         this.driver=driveDriver(this),
         t(95, "Камера и отражения"),
         (this.footprint = Po(r)),
@@ -56473,7 +56481,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
           v - t.s + 0.72 * Math.sin(U) * Math.sin(t.yaw),
         ),
         h.rotation.set(t.pitch, -t.yaw, -t.roll - U, "YXZ"),
-        b || usingR3() || t.chaser)
+        b || usingR3() || t.chaser || t.x5)
       ) {
         (this.wasInside || this.arms.reset(t), this.cp.update(t, s, i, e, g.time + e, l));
         let F = this.head.pose;
@@ -56512,9 +56520,10 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         d.adjust(f, t, i, b, e),
         adjustDriver(this,!!t.chaser,b),
         this.setChaser?.(t,f,i,b),
+        this.showX5?.(t,f,i,b),
         this.driver(t,b),
         this.selectMirrors(f),
-        (this.arms.root.visible=this.cp.legs.root.visible=b||usingR3()||!!t.chaser),
+        (this.arms.root.visible=this.cp.legs.root.visible=b||usingR3()||!!t.chaser||!!t.x5),
         (this.footprint.visible = !b),
         b || Kg(this.footprint, t, v),
         Ie || pn ? (this.world.district.root.visible = !1) : this.world.district.update(t, v, f, g.wet),
@@ -56711,7 +56720,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       }
       if ((m || (this.chaseCar = null), b)) {
         let [F, E, I, A, Q, oe] = this.head.update(t, e, f, this.look),
-          Se = W((t.chaser ? .38 : usingR3()?-.321:-.372) + F, (t.chaser ? 1.094 : usingR3() ? 1.101 : 1.09) + f.height * 0.001 + E, (t.chaser ? Math.min(.202,.147+f.seat*.001+I) : (usingR3()?.111:.204)+f.seat*.001+I));
+          Se = W((t.chaser ? .38 : usingR3()?-.321:-.372) + F, (t.x5 ? 1.356 : t.chaser ? 1.094 : usingR3() ? 1.101 : 1.09) + f.height * 0.001 + E, (t.x5 ? .115+f.seat*.001+I : t.chaser ? Math.min(.202,.147+f.seat*.001+I) : (usingR3()?.111:.204)+f.seat*.001+I));
         if(t.rb){
           this.tourLook=Qs(this.tourLook||0,R(t.w*.109,-.1,.1),e,.16);
           Q-=this.tourLook;
@@ -56746,14 +56755,14 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         ((this.chaseYaw += Math.atan2(Math.sin(oe), Math.cos(oe)) * (1 - Math.exp(-e * (t.rb ? 6.9+3.1*I+1.6*Te : 6.8)))),
           (this.chasePitch += (t.pitch - this.chasePitch) * (1 - Math.exp(-e * 4.4))));
         let Se = this.chaseYaw - this.look[0] * 1.8,
-          Ee = 5.84 + R(F / 43) * 0.56 + (t.rb?.64:.48) * Te + (t.rb?R(t.ax*.018,-.19,.15):0) + 0.31 * I + Math.max(0, 1.6 - u.aspect) * 1.65,
+          Ee = (t.x5?6.45:5.84) + R(F / 43) * 0.56 + (t.rb?.64:.48) * Te + (t.rb?R(t.ax*.018,-.19,.15):0) + 0.31 * I + Math.max(0, 1.6 - u.aspect) * 1.65,
           z = t.x - Math.sin(Se) * Ee,
           ge = t.s - Math.cos(Se) * Ee,
-          ae = Math.max(vt(ge, z - we(ge)) + 0.76, this.chaseHeight + 1.79 - this.chasePitch * Ee - this.look[1] * 1.8);
+          ae = Math.max(vt(ge, z - we(ge)) + 0.76, this.chaseHeight + (t.x5?2.16:1.79) - this.chasePitch * Ee - this.look[1] * 1.8);
         (u.position.set(z, ae, v - ge),
           u.lookAt(
             t.x + Math.sin(Se) * 2.65,
-            He(this.chaseHeight, t.h, 0.3) + 0.944 + this.chasePitch * 2.65,
+            He(this.chaseHeight, t.h, 0.3) + (t.x5?1.09:0.944) + this.chasePitch * 2.65,
             v - t.s - Math.cos(Se) * 2.65,
           ),
           u.rotateX(-te.wave * 0.024 * (t.kickFront || 0) + te.after * 0.006),
@@ -56794,7 +56803,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       // Model packs can arrive after configure(). Keep the original material
       // on each face so changing quality never leaves a frozen reflection.
       const mask=p.mirrorRate===0 ? 0 : (p.rearMirror?4:0)|(p.sideMirrors?3:0);
-      const count=this.jzxMirrors.length*4+this.stiMirrors.length;
+      const count=this.x5Mirrors.length*16+this.jzxMirrors.length*4+this.stiMirrors.length;
       if(mask===this.reflectMask && count===this.reflectCount && p.mirrorRate===this.reflectRate)return;
       this.reflectMask=mask;this.reflectCount=count;this.reflectRate=p.mirrorRate;
       this.lastMirror=-10;
@@ -56812,7 +56821,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         }
       };
       set(this.cp.mirror,2);
-      this.body.mirrors.forEach(set);this.jzxMirrors.forEach(set);this.stiMirrors.forEach(set);
+      this.body.mirrors.forEach(set);this.jzxMirrors.forEach(set);this.stiMirrors.forEach(set);this.x5Mirrors.forEach(set);
       if(!(mask&4))this.mirrorTarget.dispose();
       if(!(mask&3))this.sideTargets.forEach(target=>target.dispose());
     }
@@ -56846,10 +56855,10 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         this.frustum.setFromProjectionMatrix(this.vp.multiplyMatrices(a.projectionMatrix, a.matrixWorldInverse)));
       let c = (b) => this.frustum.intersectsObject(b),
         h = (b) => rate>0 || f || b < 0 || e < b || e - b >= 1 / l.mirror - 5e-4,
-        u = t.rearMirror && c(i.chaser ? this.jzxMirrors[2] : this.cp.mirror),
+        u = t.rearMirror && c(i.x5 ? this.x5Mirrors[2] : i.chaser ? this.jzxMirrors[2] : this.cp.mirror),
         d = u && h(this.lastRear);
       (u || (this.lastRear = -10), (this.lastMirror = e));
-      let p = i.chaser ? this.jzxMirrors : usingR3() ? this.stiMirrors : this.body.mirrors,
+      let p = i.x5 ? this.x5Mirrors : i.chaser ? this.jzxMirrors : usingR3() ? this.stiMirrors : this.body.mirrors,
         g = 0;
       for (let b = 0; b < 2; b++) t.sideMirrors && c(p[b]) ? h(this.lastSide[b]) && (g |= 1 << b) : (this.lastSide[b] = -10);
       if (rate<0 && l.light) {
@@ -56865,18 +56874,18 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       try {
         (l.compact && this.world.geometryPass(!0),
           d &&
-            (this.rear.position.set(0, i.chaser?1.16:1.135, i.chaser||usingR3()?.68:-.28).applyMatrix4(r.matrixWorld),
+            (this.rear.position.set(0, i.x5?1.45:i.chaser?1.16:1.135, i.x5?.45:i.chaser||usingR3()?.68:-.28).applyMatrix4(r.matrixWorld),
             this.rear.quaternion.copy(r.quaternion),
             this.rear.rotateY(Fe), this.rear.rotateX(t.tourHandling&&!Bt?-.032:-.048),
             o.setRenderTarget(this.mirrorTarget),
             o.render(s, this.rear),
             !Bt && discardDriveDepth(o),
             (this.lastRear = e)));
-        if (!usingR3() && !i.chaser) exterior.visible = true;
+        if (!usingR3() && !i.chaser && !i.x5) exterior.visible = true;
         for (let b = 0; b < 2; b++)
           if (g & (1 << b)) {
             let v = 2 * b - 1;
-            (this.sideCam.position.set(v * (i.chaser ? .98 : usingR3()?.916:.99), .98, -.37).applyMatrix4(r.matrixWorld),
+            (this.sideCam.position.set(v * (i.x5?1.05:i.chaser ? .98 : usingR3()?.916:.99), i.x5?1.2:.98, i.x5?-.50:-.37).applyMatrix4(r.matrixWorld),
               this.sideCam.quaternion.copy(r.quaternion),
               this.sideCam.rotateY(Fe + v * .26),
               this.sideCam.rotateX(t.tourHandling&&!Bt?-.072:-.10),
@@ -57067,7 +57076,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.0 PHYSICS REBORN</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.1 GARAGE</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -57081,13 +57090,16 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       if(animate) r.dispatchEvent(new Event("tour-tick"));
     }
     const carButton = e.querySelector(".carChoice");
+    function chosenCar(){return t.x5?"x5":t.volvex?"sti":t.chaser?"chaser":"e34"}
     function refreshCar(id){
-      carButton.disabled = id === "stage";
-      const car = id === "stage" || t.volvex ? "Subaru Impreza WRX STI" : t.chaser ? "Toyota Chaser" : "BMW E34";
-      carButton.innerHTML = ji("car") + "<span>"+car+"</span>" + (carButton.disabled ? "" : ji("right"));
-      carButton.setAttribute("aria-label",carButton.disabled ? "Машина спецучастка" : "Сменить автомобиль. Выбран " + car);
+      const car = id==="stage"?"Subaru · Спецучасток":({x5:"BMW X5 E53",sti:"Subaru Impreza",chaser:"Toyota Chaser",e34:"BMW E34"})[chosenCar()];
+      carButton.innerHTML=ji("car")+"<span>Гараж · "+car+"</span>"+ji("right");
+      carButton.setAttribute("aria-label","Гараж. "+car);
     }
-    carButton.onclick = () => { const next = t.volvex ? 0 : t.chaser ? 1 : 2; t.chaser = next===0; t.volvex = next===2; _(i); };
+    carButton.onclick=()=>openGarage(chosenCar(),id=>{
+      t.chaser=id==="chaser";t.volvex=id==="sti";t.x5=id==="x5";
+      _(Kf[i][0]==="stage"&&id!=="sti"?CC("ridge"):i);
+    },Kf[i][0]==="stage");
     function _(v, U = !1, M = v > i ? 1 : -1) {
       let [y, x, T, w] = Kf[v],
         S = w.slice();
@@ -57112,7 +57124,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         (i = v),
         CS(n.backdrop, y, M),
         (e.querySelector("footer span:last-child").textContent =
-          y === "stage" || t.volvex ? "IMPREZA WRX STI  \xB7  AWD" : t.chaser ? "JZX100  ·  1JZ-GTE  ·  RWD" : "BMW E34  ·  RWD"),
+          y!=="stage" && t.x5 ? "X5 E53  ·  4.8is  ·  AWD" : y === "stage" || t.volvex ? "IMPREZA WRX STI  \xB7  AWD" : t.chaser ? "JZX100  ·  1JZ-GTE  ·  RWD" : "BMW E34  ·  RWD"),
         g(!U),
         U || ((t.lastTour = y), n.fire("save")));
     }
@@ -58021,7 +58033,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
             "</div>" +
             (s ? "" : gr("full", ec("full"), "fullSwitch") + gr("resume", ec("play") + "Продолжить", "pill primary")) +
             '</header><div class="pitStats"><strong>' +
-            (usingR3() ? "Subaru Impreza WRX STI" : de.chaser ? "Chaser JZX100" : "BMW E34") +
+            (usingR3() ? "Subaru Impreza WRX STI" : de.x5 ? "BMW X5 E53" : de.chaser ? "Chaser JZX100" : "BMW E34") +
             '</strong><span>' + (de.meters/1000).toFixed(2).replace(".",",") +
             ' км</span><span>' + Math.floor(de.drift) + ' очк. дрифта</span></div>' +
             (!s && !t.online && desert && !ridgeActive && i.police && !de.police?.caught ?
@@ -58736,7 +58748,7 @@ setTimeout(() => {
       (nv = 0),
       (ue.run = he ? uv() : null));
     let t = !Ie && !n && !ue.rally && !e && ve.resume > 30;
-    if (((de = new Ja(t ? ve.resume : 0)), (de.volvex = !!ve.volvex && !ue.online), (de.chaser = !de.volvex && !!ve.chaser && !he && !ue.online), Ie)) {
+    if (((de = new Ja(t ? ve.resume : 0)), (de.x5 = !!ve.x5 && !he && !ue.online), (de.volvex = !de.x5 && !!ve.volvex && !ue.online), (de.chaser = !de.x5 && !de.volvex && !!ve.chaser && !he && !ue.online), Ie)) {
       let i = !e && ve.passSave,
         s = i && [i.x, i.s, i.yaw].every(Number.isFinite) && Math.abs(i.x) <= 4740 && Math.abs(i.s) <= 4460;
       (!Object.hasOwn(Hn, ve.passGoal) || e) && (ve.passGoal = "pass");
@@ -59369,9 +59381,16 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.0 Physics Reborn / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.1 Garage / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
+
+BMW X5 E53 RESTYLING | High Quality by takeover
+https://sketchfab.com/3d-models/1dfdb422f05d44b287e332bec4311c50
+BMW X5 (E53) by GT Cars: Hyperspeed (rear light texture)
+https://sketchfab.com/3d-models/996ef8c41d324846b5b8cfd3ff8c7031
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+Adapted meshes, UVs, lights, materials, animation and garage portraits.
 
 Toyota Chaser Tourer V (JZX100) by GT Cars: Hyperspeed
 https://sketchfab.com/Car2022

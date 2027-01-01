@@ -3,14 +3,14 @@ from pathlib import Path
 import json,shutil,sys
 data,shots,folder=map(Path,sys.argv[1:4])
 rows=json.loads(data.read_text())
-assert len(rows)==15
+assert len(rows)==20
 folder.mkdir(parents=True,exist_ok=True)
-for shot in ['straight','change','slide','recover','subaru','settings']:
+for shot in ['garage','rear','cockpit','night']:
     shutil.copyfile(shots/(shot+'.jpg'),folder/(shot+'.jpg'))
 (folder/'results.json').write_text(json.dumps(rows,separators=(',',':')))
 html="""<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DRIVE 2.0 · Замеры 0.9.0</title>
+<title>DRIVE 2.0 · Замеры 0.9.1</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:28px 16px 70px;max-width:980px;background:#101419;color:#f5f7fa;font:16px/1.5 system-ui,sans-serif}
 a{color:#a6d3ff;text-underline-offset:4px}small{color:#9bc8ff;letter-spacing:1.6px;font-weight:650}h1{font-size:clamp(34px,6vw,66px);margin:8px 0;letter-spacing:-.05em;line-height:1.1}h2{font-size:22px;margin:32px 0 12px}
@@ -24,14 +24,14 @@ th,td{text-align:right;border-bottom:1px solid #36424f;padding:11px 2px}th:first
 .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px}
 svg{display:block;width:100%;background:#121920;border-radius:10px}#legend{font-size:14px}#legend b{color:#96ebce}#legend span{color:#ffb581}
 </style>
-<small>DRIVE 2.0　/　0.9.0</small><h1>Physics Reborn</h1>
-<p>435 заездов в Chromium. Сравните результат одинаковых нажатий в пяти режимах. «Классика» совпала с исходной версией 0.8.6a во всех 87 контрольных заездах.</p>
-<nav><a href="../?v=90">Играть</a><a href="../download.html?v=90">Скачать игру</a><a href="results.json" download>Все замеры</a></nav>
+<small>DRIVE 2.0　/　0.9.1</small><h1>Physics Reborn</h1>
+<p>580 заездов в Chromium. Сравните результат одинаковых нажатий в пяти режимах. Виртуальное время, без замера FPS на планшете.</p>
+<nav><a href="../?v=91">Играть</a><a href="../download.html?v=91">Скачать игру</a><a href="results.json" download>Все замеры</a></nav>
 <figure><a href="change.jpg"><img src="change.jpg" alt="BMW E34 перестраивается на пустынном шоссе"></a><figcaption>Перестроение с кнопками на экране. Кадры сняты в облачном Chromium с программным WebGL. Производительность Astra здесь не измерялась.</figcaption></figure>
 <h2>Сравнение с 0.8.6a</h2>
 <section>
 <div class="pick">
-<label>Автомобиль<select id="car"><option>BMW E34</option><option>Toyota Chaser</option><option>Subaru Impreza</option></select></label>
+<label>Автомобиль<select id="car"><option>BMW E34</option><option>Toyota Chaser</option><option>Subaru Impreza</option><option>BMW X5 E53</option></select></label>
 <label>Режим<select id="mode"><option>Комфорт</option><option>Спорт</option><option>Симулятор</option><option>Дрифт</option></select></label>
 <label>Шоссе, км/ч<select id="speed"><option>150</option><option selected>200</option><option>250</option></select></label>
 </div>
@@ -74,7 +74,7 @@ function update(data){
  document.querySelector('tbody').innerHTML=values.map(([k,f])=>'<tr><td>'+k+'</td><td>'+fmt(f(old))+'</td><td>'+fmt(f(next))+'</td></tr>').join('');
  graph('old',old);graph('next',next);
 }
-document.querySelector('.gallery').innerHTML=Object.entries({settings:'Настройки → Заезд → Физика',straight:'BMW E34 на прямой',slide:'Toyota Chaser в заносе',recover:'Chaser после контрруления',subaru:'Поворот из салона Subaru Impreza'}).map(([k,v])=>'<figure><a href="'+k+'.jpg"><img loading="lazy" src="'+k+'.jpg" alt="'+v+'"></a><figcaption>'+v+'</figcaption></figure>').join('');
+document.querySelector('.gallery').innerHTML=Object.entries({garage:'Гараж',rear:'BMW X5 E53',cockpit:'Салон X5',night:'Стоп-сигналы ночью'}).map(([k,v])=>'<figure><a href="'+k+'.jpg"><img loading="lazy" src="'+k+'.jpg" alt="'+v+'"></a><figcaption>'+v+'</figcaption></figure>').join('');
 fetch('results.json').then(r=>r.json()).then(data=>{update(data);document.querySelector('.pick').onchange=()=>update(data)}).catch(()=>{el('current').textContent='Ошибка загрузки'});
 </script></html>"""
 (folder/'index.html').write_text(html,encoding='utf-8')

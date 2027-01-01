@@ -354,8 +354,8 @@ function innerStructure(car,kind){
   }};
 }
 function bodyPanels(view,c,kind){
-  const model=[null,view.desertJzx,view.desertSti][kind];
-  const shell=kind===1?model?.root:kind===2?model?.shell:view.body.exterior;
+  const model=[null,view.desertJzx,view.desertSti,view.x5Model][kind];
+  const shell=kind===3||kind===1?model?.root:kind===2?model?.shell:view.body.exterior;
   if(!shell)return;
   view.car.updateWorldMatrix(true,true);
   const meshes=[],bodies=[];
@@ -409,10 +409,10 @@ function bodyPanels(view,c,kind){
   }};
 }
 function updatePanels(view,c,origin){
-  const kind=c.chaser?1:usingR3()?2:0;
+  const kind=c.x5?3:c.chaser?1:usingR3()?2:0;
   const dented=!Bt && c.panels && (c.brokenParts||c.shards||c.panels.some(v=>v>.005));
   if(dented){paintWear.value.set(c.panels);paintContact.value.set(c.contacts||defaultContact)}else paintWear.value.fill(0);
-  for(const [j,face] of (kind===1?view.jzxMirrors:kind===2?view.stiMirrors:view.body.mirrors).entries()){
+  for(const [j,face] of (kind===3?view.x5Mirrors:kind===1?view.jzxMirrors:kind===2?view.stiMirrors:view.body.mirrors).entries()){
     if(!face||j>1)continue;
     if(!Bt&&c.brokenParts&(4<<j)){
       face.visible=false;face.knockedOff=true;

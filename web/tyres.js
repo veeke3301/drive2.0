@@ -19,7 +19,7 @@ function wheelShear(car,w,axle,offset){
   const turn=w<2 ? car.frontAngles[w] : 0;
   const sn=Math.sin(turn), cs=Math.cos(turn);
   const a=car.u-car.w*offset,b=car.v+car.w*axle;
-  const longitudinal=Math.abs(car.omega[w]*Ws-(a*cs+b*sn));
+  const longitudinal=Math.abs(car.omega[w]*(car.x5?.37:Ws)-(a*cs+b*sn));
   const lateral=Math.abs(b*cs-a*sn);
   return R(Math.max((longitudinal-.9)/5,(lateral-.84)/4.3));
 }
@@ -279,8 +279,8 @@ class TyrePrints {
     for(let w=0;w<4;w++){
       if(car.contact?.[w]<.1){this.last[w]=null;continue}
       const front=w<2,side=w%2?1:-1;
-      const axle=subaru?(front?In.front:In.rear):car.chaser?(front?1.365:-1.365):(front?lw:fw);
-      const offset=side*(subaru?(front?In.frontTrack:In.rearTrack):car.chaser?(front?.755:.771):Cg);
+      const axle=car.x5?(front?1.435:-1.435):subaru?(front?In.front:In.rear):car.chaser?(front?1.365:-1.365):(front?lw:fw);
+      const offset=side*(car.x5?.765:subaru?(front?In.frontTrack:In.rearTrack):car.chaser?(front?.755:.771):Cg);
       const x=car.x+sn*axle+cs*offset,s=car.s+cs*axle-sn*offset;
       let a=this.last[w];
       const distance=a?Math.hypot(x-a.x,s-a.s):0;
@@ -294,7 +294,7 @@ class TyrePrints {
         kind===ROAD_SNOW ? .44+.26*shear :
         kind===ROAD_SOIL ? .42+depth*3.4+.16*shear : .23+shear*.32;
       const alpha=amount*(car.contact?.[w]??1);
-      const radius=(subaru?.157:.148)*(1+.18*shear);
+      const radius=(car.x5?.157:subaru?.157:.148)*(1+.18*shear);
       const n=a?Math.max(1,Math.ceil(distance/.46)):1;
       const from=a||{x,s,path:0,opacity:alpha};
       const sign=car.u<0?-1:1;

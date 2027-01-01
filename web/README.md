@@ -1,6 +1,12 @@
-# DRIVE 2.0 · HTML 0.9.0 · Physics Reborn
+# DRIVE 2.0 · HTML 0.9.1 · Гараж
 
-[Играть](https://veeke3301.github.io/drive2.0/?v=90) · [Скачать](https://veeke3301.github.io/drive2.0/download.html?v=90) · [Сравнить режимы](https://veeke3301.github.io/drive2.0/physics90/)
+[Играть](https://veeke3301.github.io/drive2.0/?v=91) · [Скачать](https://veeke3301.github.io/drive2.0/download.html?v=91) · [Сравнить режимы](https://veeke3301.github.io/drive2.0/physics91/)
+
+## Гараж
+
+В главном меню нажмите «Гараж», выберите один из четырёх автомобилей и подтвердите выбор. Можно листать фото свайпом. На спецучастке закреплена Subaru. При выборе другой машины на этой карте кнопка предлагает перейти на горный серпантин. В сетевых заездах действует прежний выбор машины.
+
+Модуль garage.js показывает статические снимки игровых машин и сохраняет выбор в drive2-v1. В онлайне stream.js загружает пакет X5 при первом запуске с этой машиной. В x5.js находятся свет, приборы, рулевая колонка, колёса и отражения. Риг рассчитан на конкретные имена узлов в assets/X5.glb. Для обычной сборки повторная конвертация не нужна. При наличии обеих оригинальных моделей можно повторить подготовку через prepare-x5.py с NumPy. Материалы и авторы перечислены в ASSETS_LICENSES.md.
 
 ## Управление
 
@@ -12,8 +18,9 @@
 
 ```sh
 python3 web/tests/physics.py site results.json
-python3 web/tests/physics-drive.py site frames
-python3 web/tests/physics-report.py results.json frames site/physics90
+python3 web/tests/physics-drive.py site physics-frames
+python3 web/tests/garage.py site frames
+python3 web/tests/physics-report.py results.json frames site/physics91
 ```
 
 Методика и ограничения описаны в [NEXT.txt](../NEXT.txt). В результатах ключ 0-1 означает режим 0 и автомобиль 1. Режимы нумеруются с нуля в порядке меню, модели идут в порядке BMW, Chaser, Subaru. Для прямого сравнения можно запустить первый скрипт на предыдущей сборке с дополнительным аргументом 4.
@@ -25,7 +32,7 @@ python3 web/tests/physics-report.py results.json frames site/physics90
 
 ## Мультиплеер · 0.8.6
 
-Откройте у обоих участников [версию 0.9.0](https://veeke3301.github.io/drive2.0/?v=90). Ведущий создаёт комнату и передаёт шесть символов. Гость вводит их в «Войти по коду». Во время поездки кнопка с кодом открывает комнату. Можно выключить столкновения игроков у ведущего и скрыть имена локально. Пинг виден в комнате. Это сглаженная оценка с учётом времени до следующего сетевого обновления.
+Откройте у обоих участников [версию 0.9.1](https://veeke3301.github.io/drive2.0/?v=91). Ведущий создаёт комнату и передаёт шесть символов. Гость вводит их в «Войти по коду». Во время поездки кнопка с кодом открывает комнату. Можно выключить столкновения игроков у ведущего и скрыть имена локально. Пинг виден в комнате. Это сглаженная оценка с учётом времени до следующего сетевого обновления.
 
 При кратком обрыве не обновляйте страницу. Гость автоматически пробует вернуться. Закрытие комнаты, перезагрузка страницы или истечение срока возврата требуют нового входа. Для подключения по интернету нужны PeerJS и доступный маршрут WebRTC. «Комната найдена» означает успешный обмен сигналами, при этом оператор может блокировать канал данных. Попробуйте другую сеть или браузер. Режим Wi-Fi требует отдельного совместимого сервера.
 
@@ -37,7 +44,7 @@ node web/tests/net-motion.cjs
 npm install --prefix /tmp/drive-rtc @roamhq/wrtc@0.10.0
 NODE_PATH=/tmp/drive-rtc/node_modules node web/tests/net-room.cjs site/index.html
 NODE_PATH=/tmp/drive-rtc/node_modules node web/tests/direct.cjs
-python3 web/tests/desert-room.py Drive90.html frames --network
+python3 web/tests/desert-room.py Drive91.html frames --network
 ```
 
 Первый тест имитирует задержки, пропуски и перестановки. Для сравнения ему можно передать путь к main.html из 0.8.5. Второй использует сетевой код сборки, до четырёх локальных WebRTC-участников и проверку отказа пятому и тестовую сигнализацию без облачных сервисов. Третий запускает полные клиенты Chromium через локальный ретранслятор, проверяет возврат, буксировку, включение и отключение контакта, состояние кузова и ремонт. Для кадров повторите последнюю команду без --network.
@@ -55,14 +62,14 @@ python3 web/tests/desert-room.py Drive90.html frames --network
 Из корня репозитория запустите в Python 3.9 или новее
 
 ```sh
-python3 web/build.py Drive90.html --site site
+python3 web/build.py Drive91.html --site site
 ```
 
 Сторонние модули для сборки не нужны. Откройте готовый файл в актуальном Chrome. Нужны WebGL 2 и DecompressionStream. Можно указать только --site site или только имя HTML.
 
 * main.html содержит игровую логику, интерфейс, библиотеки, лицензии и ссылки на файлы из assets.
 * flora.js, surface.js, tyres.js и desert.js подставляются при сборке. Изменения окружения процедурные, новых внешних загрузок нет.
-* wrapper.html распаковывает клиент и две модели. В assets сохранены исходные медиафайлы.
+* wrapper.html распаковывает клиент и три модели. В assets сохранены исходные медиафайлы.
 * Для публикации на Pages собрать в чистую папку site и перенести её содержимое в корень gh-pages. Нужны index.html, worker.js, packs/ и .nojekyll. После сборки Pages запустить Check published DRIVE HTML в Actions. Сохранить предыдущий коммит для отката.
 * stream.js подставляется только для сайта. В меню уже есть карточки и шрифты. Полный фон загружается по выбору. Карты процедурные, общие текстуры и базовая геометрия BMW входят в world. В первом заезде загружаются world, sound, выбранная дополнительная модель и при необходимости traffic. Для «Пустынного шоссе» загружаются world, sound, Subaru и Chaser. На Лесном рубеже, Пустынном шоссе и Аэродроме пакет traffic не нужен. Он содержит также неподвижные разбитые машины для других маршрутов.
 * worker.js сохраняет меню и проверяет обновления при открытии. Загрузка пакетов проверяет длину и SHA-256, кэш привязан к пути сайта и содержимому. Повторный заезд без сети доступен после загрузки нужных пакетов в этом браузере. В приватном режиме и после очистки браузером кэша используйте автономный HTML. Для service worker нужны HTTPS или localhost. Для локальной проверки подходит python3 -m http.server 8832 --bind 127.0.0.1 --directory site.
@@ -83,7 +90,7 @@ python3 web/build.py Drive90.html --site site
 ```sh
 python3 web/tests/city-check.py site
 python3 web/tests/city.py site frames spawn drive driver night plaque surface yard signal
-python3 web/tests/desert-room.py Drive90.html room --city
+python3 web/tests/desert-room.py Drive91.html room --city
 ```
 
 Эти проверки не дают данных о частоте кадров на планшете. В комнате у всех игроков должна быть актуальная версия.
@@ -110,7 +117,7 @@ python3 web/tests/desert-room.py Drive90.html room --city
 
 ```sh
 python3 web/tests/police-check.py site
-python3 web/tests/desert-room.py Drive90.html frames --police
+python3 web/tests/desert-room.py Drive91.html frames --police
 python3 web/tests/highway-check.py site
 python3 web/tests/desert-check.py site
 ```
