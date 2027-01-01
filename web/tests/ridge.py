@@ -51,9 +51,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     t.locator('[data-pick=ridge]').click()
     t.locator('[data-act=settings]').click()
     t.locator('[data-act="tab:Заезд"]').click()
-    for setting in ['tourHud','tourHandling']:
+    for setting in ['tourHandling']:
       t.locator('[data-setting='+setting+']').tap(timeout=6000)
     t.evaluate("qa.fire('back')")
+    t.evaluate('qa.p.tourSteering=0')
     choose('ridge',0)
     t.wait_for_function('qa.state.mode==="drive"')
     log('Ready',problems)
@@ -68,7 +69,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
       q.p.day=day;q.p.weather=weather;q.p.chase=out;
       q.controls.lights=day===1?0:1;
       for(let j=0;j<frames;j++){draw=j===frames-1||(weather===4&&j%6===0);frameTest(now+=100)}
-      return [c.x,c.s,c.u,c.h,c.pitch,c.roll,c.highway?.length,q.p.tourHandling,q.p.tourHud,v.renderer.getContext().getError()]
+      return [c.x,c.s,c.u,c.h,c.pitch,c.roll,c.highway?.length,q.p.tourHandling,q.p.tourSteering,v.renderer.getContext().getError()]
      }
     }""")
     for name,args in [('day',[4,1,1,False]),('evening',[7,2,1,False]),('outside',[4,2,1,True]),('night',[3,3,2,True]),('wet',[32,1,4,False])]:

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.2 Garage</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.3 Drive</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -37932,7 +37932,7 @@ void main() {
     return s === 0 ? 0 : (e.tiltInvert ? -1 : 1) * Math.sign(n) * s * (0.67 + 0.33 * s);
   }
   var du = {
-      off: "Стрелки работают и при включённом наклоне.",
+      off: "Выбери наклон, чтобы включить датчик.",
       ask: "Подтверди доступ к движению телефона.",
       waiting: "Держи телефон прямо. Ждём датчик\u2026",
       ready: "Наклоняй влево и вправо. Для удобного хвата нажми \xABПо центру\xBB.",
@@ -44282,7 +44282,7 @@ function usingR3(){return he || !!de?.volvex}
       driftAngle: xw,
       score: !0,
       traffic: !0,
-      physicsMode:0,steerReturn:55,tourHandling:false,tourHud:false,tourSteering:0,cityDensity:2,desertDensity: 2, police:true,
+      physicsMode:0,steerReturn:55,tourHandling:false,tourSteering:1,cityDensity:2,desertDensity: 2, police:true,
       weave:0,weaveSlip:80,weaveBalance:75,weaveTurn:58,weaveReturn:72,weaveGrip:52,
       fuel: !0,
       smoke: !0,
@@ -44313,6 +44313,11 @@ function usingR3(){return he || !!de?.volvex}
     for (let [i, [s]] of Object.entries(Jf))
       n.bindings && !(i in n.bindings) && Object.values(n.bindings).includes(s) && (n.bindings[i] = "");
     if (["atmosphere","sprint"].includes(n.lastTour)) n.lastTour = "stage";
+    // 0 wheel, 1 buttons, 2 motion. Preserve old mobile layouts once.
+    if(n.tilt)n.tourSteering=2;
+    else if(n.tourHud===false||![0,1,2].includes(n.tourSteering))n.tourSteering=1;
+    delete n.tourHud;
+    n.tilt=n.tourSteering===2;
     let e = { ...$w, fps: pi ? 60 : $w.fps };
     return (
       Lu(e, 0, pi),
@@ -44397,7 +44402,7 @@ function usingR3(){return he || !!de?.volvex}
         l = t.dead / 100,
         f = Math.sign(o) * R((Math.abs(o) - l) / (1 - l)),
         c = this.held,
-        h = e && this.tilt?.state === "ready" && !f && !c.left && !c.right;
+        h = e && t.tourSteering===2 && this.tilt?.state === "ready" && !f && !c.left && !c.right;
       return {
         gas: c.gas === !0 ? 1 : typeof c.gas == "number" ? c.gas : a(t.throttleAxis, 7),
         brake: typeof c.brake==="number" ? c.brake : c.brake ? 1 : a(t.brakeAxis, 6),
@@ -57078,7 +57083,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.2 GARAGE</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.3 DRIVE</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -57360,7 +57365,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         return (
           i("physicsMode","Физика",["Комфорт","Спорт","Симулятор","Дрифт","Классика"]) +
           '<p class="assistNote" data-physics-note></p>' +
-          n.rec.settings() + i("tourHandling","Горная физика") + i("tourHud","Новый интерфейс") + i("tourSteering","Руление в новом интерфейсе",["Руль","Кнопки"]) + weaveMenu(n,s,i) +
+          n.rec.settings() + i("tourHandling","Горная физика") + weaveMenu(n,s,i) +
           ((n.backdrop.hidden?desert&&!ridgeActive:s==="desert")&&!n.online ? i("police","Полицейские погони")+
             '<p class="assistNote">Патруль реагирует на скорость выше 120 км/ч, встречную полосу и ДТП. Оторвись на 150 м и продержись 6 секунд.</p>' : "") +
           (a ? "" : i("manual", "Коробка передач", ["Автомат", "Механика"])) +
@@ -57389,12 +57394,13 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
               )
               .join("");
         return (
+          i("tourSteering","Способ управления",["Руль","Кнопки","Наклон"]) +
           s +
           i("sensitivity", "Чувствительность", 1, 100) +
           (t.physicsMode===4?"":i("steerReturn","Возврат руля",0,100)) +
           i("lock", "Обороты руля", { 720: "2 оборота", 900: "2,5 оборота", 1080: "3 оборота", 1440: "4 оборота" }) +
           i("chase", "Камера", ["Из салона", "Сзади"]) +
-          ja("Камера и интерфейс", "camera", BC(i)) +
+          (canTuneView()?ju("cameraTune","Настроить камеру на экране")+i("hud","Приборы и подсказки"):ja("Камера и интерфейс", "camera", BC(i))+'<p class="assistNote">Предпросмотр камеры доступен из паузы в заезде.</p>') +
           (pi
             ? ja(
                 "Настроить наклон",
@@ -57518,95 +57524,6 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         }
       };
     pi && e === "Руль" && n.tiltMeter();
-  }
-  function YS(n) {
-    let e = n ? "accelerator" : "brake",
-      t = n
-        ? "M19 3H47Q52 3 52 10L63 112V124Q63 133 55 133H10Q3 133 3 124V112L13 10Q14 3 19 3Z"
-        : "M13 3H53Q60 3 60 11L63 116V125Q63 133 55 133H11Q3 133 3 125V116L6 11Q6 3 13 3Z",
-      i = "";
-    for (let s = 0; s < 9; s++) {
-      let r = 20 + 10.55 * s,
-        a = (n ? 9.8 : 12.4) + s * 0.35;
-      for (let o of s % 2 ? [33 - a, 33 + a] : [33])
-        i +=
-          '<circle cx="' +
-          o +
-          '" cy="' +
-          r +
-          '" r="4.85" fill="url(#' +
-          e +
-          'Rim)"/><circle cx="' +
-          o +
-          '" cy="' +
-          r +
-          '" r="3.85" fill="#12151cbf"/><circle class="insert" cx="' +
-          o +
-          '" cy="' +
-          (r + 0.25) +
-          '" r="3.45"/>';
-    }
-    return (
-      '<svg viewBox="0 0 66 136" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' +
-      e +
-      'Shell" x1="0" y1="0" x2=".95" y2=".5"><stop stop-color="#b4c6de" stop-opacity=".50"/><stop offset=".37" stop-color="#233142" stop-opacity=".63"/><stop offset=".7" stop-color="#172338" stop-opacity=".65"/><stop offset="1" stop-color="#6b7b92" stop-opacity=".47"/></linearGradient><linearGradient id="' +
-      e +
-      'Rim" x2="0" y2="1"><stop stop-color="#494b51"/><stop offset="1" stop-color="#c5c6cb"/></linearGradient></defs><path d="' +
-      t +
-      '" fill="url(#' +
-      e +
-      'Shell)" stroke="#d8dbe578" stroke-width="1.15"/><path d="M6 116H60" stroke="#18181c" stroke-width="3"/><path d="M4.6 115H61.4" stroke="#ebedf4ae" stroke-width="1.45"/><g stroke="none">' +
-      i +
-      "</g></svg>"
-    );
-  }
-  var HS = { gas: YS(!0), brake: YS(!1) },
-    FC =
-      '<svg viewBox="0 0 92 65" aria-hidden="true"><path fill="#141721b8" d="M8 54V45Q8 41 13 40H53L71 46V54Z"/><g class="handle"><path fill="#13151ad6" d="M11 45L33 27 38 29 62 12Q65 10 69 12L77 17 75 20Q73 22 70 21L64 20 46 36 42 46Z"/><path d="M37 29L46 36M64 13L72 17"/><circle cx="23" cy="42" r="3" fill="#949597"/></g><path d="M9 49H69"/></svg>',
-    zS = '<svg viewBox="0 0 32 48" aria-hidden="true"><path d="M8 5L25 24 8 43" stroke-width="4"/></svg>';
-  function BS(n) {
-    let e = (i, s, r = "") => '<button type="button" class="pad ' + r + '" data-act="' + i + '">' + s + "</button>",
-      t = n ? '<div class="shifter">' + e("down", "\u2212") + e("up", "+") + "</div>" : "";
-    return (
-      '<div class="pads"><div class="turns">' +
-      e("left", zS, "tall left") +
-      e("right", zS, "tall") +
-      '</div><div class="footwell">' +
-      t +
-      e("hand", FC, "handLever") +
-      (n ? e("clutch", "СЦ", "clutch") : "") +
-      e("brake", HS.brake, "pedal brake tall") +
-      e("gas", HS.gas, "pedal gas tall") +
-      "</div></div>"
-    );
-  }
-  function jS() {
-    let n = "";
-    for (let e = 0; e <= 40; e++) {
-      let t = e * 6.6 - 132,
-        i = e % 5 === 0;
-      if (
-        ((n +=
-          '<path d="M60 8v' +
-          (i ? 8 : 3) +
-          '" transform="rotate(' +
-          t +
-          ' 60 60)" stroke="' +
-          (e > 31 ? "#ff634e" : "#f9fafc") +
-          '" stroke-width="' +
-          (i ? 1.7 : 0.8) +
-          '"/>'),
-        i)
-      ) {
-        let s = (t * Math.PI) / 180;
-        n += '<text x="' + (60 + 36 * Math.sin(s)) + '" y="' + (63 - 36 * Math.cos(s)) + '">' + e / 5 + "</text>";
-      }
-    }
-    return (
-      '<svg class="tach" viewBox="0 0 120 111" aria-hidden="true"><defs><radialGradient id="tacho"><stop stop-color="#0b0f14" stop-opacity=".07"/><stop offset=".8" stop-color="#0b1019" stop-opacity=".4"/><stop offset="1" stop-color="#0b1019" stop-opacity=".1"/></radialGradient></defs><circle cx="60" cy="60" r="55" fill="url(#tacho)" stroke="none"/><path d="M19.86 96.8a54.5 54.5 0 1 1 80.28 0" stroke="#ffffff99" stroke-width="1.3"/><path d="M113 53a54 54 0 0 1-13 43" stroke="#ed4c39" stroke-width="2.6"/>' +
-      n +
-      '<text x="60" y="46" class="units">\xD71000</text><path class="rpmHand" d="M58.2 70L59.5 10 60.5 10 61.8 70Z" fill="#ff492b" stroke="#e3321c" stroke-width=".7"/><circle cx="60" cy="60" r="5" fill="#13151a" stroke="#eeeeee9c" stroke-width="1"/></svg>'
-    );
   }
   var AC = {
     chase: "M2 7h5l2-3h6l2 3h5v13H2zM12 9a4 4 0 1 0 .01 0M18 10h.2",
@@ -57758,7 +57675,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         if (this.panel.hidden) return;
         let e = this.panel.offsetTop,
           t = this.root.clientHeight;
-        for (let f of this.root.querySelectorAll(".footwell .pad")) {
+        for (let f of this.root.querySelectorAll(".tourFoot button")) {
           let c = f.getBoundingClientRect();
           c.height && (t = Math.min(t, c.top));
         }
@@ -57865,6 +57782,8 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
             let r = s.target.closest("[data-act]");
             if (!r) return;
             let a = r.dataset.act;
+            if(a==="cameraTune"){openViewTune(this);return}
+            if(a==="cameraDone"){closeViewTune(this);return}
             r.matches(".more,.quick") ||
               (a.startsWith("tab:")
                 ? (this.settings(a.slice(4)),
@@ -57893,6 +57812,9 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
               a = r.dataset.setting;
             a &&
               ((e[a] = r.type === "checkbox" ? r.checked : r.hasAttribute("data-bool") ? !!+r.value : +r.value),
+              a==="tourSteering" && chooseSteering(e[a]),
+              a==="chase" && canTuneView() && !r.closest(".viewTune") && openViewTune(this),
+              r.closest(".viewTune") && refreshViewTune(this,a),
               r.type === "range" && (r.nextElementSibling.textContent = G2(a, r.value)),
               r.closest(".fine") && (e.perf = 2),
               (a === "movieHeight" || a === "movieFormat") && this.rec.summary(),
@@ -57921,7 +57843,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
           if (
             ((this.noteAt = null),
             (this.root.innerHTML =
-              '<div class="hud"><div class="flashLamp" hidden>\u25C0\u3000\u25B3\u3000\u25B6</div><div><span class="speed"></span><span class="gear"></span><div class="rev"><i></i></div><small class="status"></small></div><div class="trip"><span></span><small></small></div></div><div class="toast"></div>'),
+              '<div class="hud"><div class="flashLamp" hidden>\u25C0\u3000\u25B3\u3000\u25B6</div><small class="status"></small><div class="trip"><span></span><small></small></div></div><div class="toast"></div>'),
             he
               ? this.root
                   .querySelector(".hud")
@@ -57947,41 +57869,10 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
                     ),
             pi)
           ) {
-            ((this.root.querySelector(".speed").parentElement.className = "mobileDash"),
-              this.root.querySelector(".mobileDash").insertAdjacentHTML("afterbegin", jS()),
-              this.root.insertAdjacentHTML("beforeend", gr("pause", ec("pause"), "icon pauseIcon") + BS(i.manual)),
-              (this.actions = new $1(this.root, i, this.input, this.fire, t.sprint || t.rally)));
-            for (let s of this.root.querySelectorAll(".pad")) {
-              s.setAttribute("aria-label", Jf[s.dataset.act][1]);
-              let r = 0;
-              ((s.onpointerdown = (a) => {
-                (a.preventDefault(),
-                  s.setPointerCapture(a.pointerId),
-                  (r = a.clientY),
-                  this.input.press(s.dataset.act),
-                  s.classList.add("down"),
-                  s.setAttribute("aria-pressed", "true"));
-              }),
-                s.dataset.act === "gas" &&
-                  (s.onpointermove = (a) => {
-                    if (!s.hasPointerCapture(a.pointerId)) return;
-                    let o = R(1 - Math.max(0, r - a.clientY - 6) / s.offsetHeight);
-                    ((this.input.held.gas = o),
-                      s.style.setProperty("--power", Math.round(o * 100) + "%"),
-                      s.style.setProperty("--pedal-force", o.toFixed(2)));
-                  }),
-                (s.onlostpointercapture =
-                  s.onpointercancel =
-                  s.onpointerup =
-                    () => {
-                      (s.classList.remove("down"),
-                        s.style.removeProperty("--power"),
-                        s.style.removeProperty("--pedal-force"),
-                        s.setAttribute("aria-pressed", "false"),
-                        (this.input.held[s.dataset.act] = !1));
-                    }));
-            }
+            this.root.insertAdjacentHTML("beforeend",gr("pause",ec("pause"),"icon pauseIcon"));
+            this.actions=new $1(this.root,i,this.input,this.fire,t.sprint||t.rally);
           }
+          tourHud(this,de,Tt,i);
           dmCity ? dmGps(this.root) : Ie ? xv(this.root) : !t.sprint && !t.rally && mx(this.root);
         } else if (e === "pause" || e === "finish") {
           let s = e === "finish",
@@ -58091,8 +57982,12 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
             t.textContent = this.p.bindings[t.dataset.act.slice(4)].replace("Key", "") || "Назначить";
       }
       tiltMeter() {
+        const selector=this.root.querySelector("[data-setting=tourSteering]");
+        if(selector&&+selector.value!==this.p.tourSteering)selector.value=this.p.tourSteering;
         let e = this.root.querySelector(".tiltBox");
         if (!e) return;
+        e.hidden=this.p.tourSteering!==2&&!["missing","insecure","blocked"].includes(this.input.tilt.state);
+        if(e.hidden)return;
         let t = this.input.tilt,
           i = t.axis(),
           s = e.querySelector("[data-act=tilt]");
@@ -58138,16 +58033,8 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
             (f(o("trip span"), d), f(o("trip small"), p));
           };
         if(a.lamp!==!!t.flash){o("flashLamp").hidden=!t.flash;a.lamp=!!t.flash}
-        const speed=Math.round(Math.hypot(e.u,e.v)*3.6),gear=e.park?"P":e.gear<0?"R":e.gear||"N";
-        if(a.speedValue!==speed){o("speed").textContent=speed;a.speedValue=speed}
-        if(a.gearValue!==gear){o("gear").textContent=gear;a.gearValue=gear}
-        let h = Math.round(e.rpm);
-        a.rpm !== h &&
-          ((o("rev i").style.width = h / 68.5 + "%"),
-          pi && (o("rpmHand").style.transform = "rotate(" + (R(h / 8e3) * 264 - 132) + "deg)"),
-          (a.rpm = h));
         let u =
-          "КМ/Ч" +
+          "" +
           (i.hand ? " \xB7 РУЧНИК" : "") +
           (t.lights ? " \xB7 " + (t.lights === 1 ? "БЛИЖНИЙ" : "ДАЛЬНИЙ") : "") +
           (t.wiper ? " \xB7 \u224B " + t.wiper : "");
@@ -58162,7 +58049,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
                   : Zn(e.s + 42) > 0 && Zn(e.s) === 0
                     ? (u = "РАЗВИЛКА \xB7 СПРАВА")
                     : e.snowDepth > 0.18 && (u = "ГЛУБОКИЙ СНЕГ")),
-          a.statusValue!==u && (o("status").textContent=u,a.statusValue=u),
+          a.statusValue!==u && (o("status").textContent=u.replace(/^ · /,""),a.statusValue=u),
           he)
         ) {
           let d = s.run,
@@ -58458,15 +58345,21 @@ setTimeout(() => {
       ((Au = performance.now()), (Aa = 0), (Ls = !0), (Ri.held = {}), ue.mode === "settings" && ze.settings(ze.tab));
     }
   }
+  function chooseSteering(mode){
+    ve.tourSteering=mode;ve.tilt=mode===2;
+    delete Ri.held.tourAxis;Ri.held.left=Ri.held.right=false;Ri.held.turnTap=0;
+    if(ve.tilt)Ss.start();else if(Ss.active)Ss.stop();
+    ze.tiltMeter();
+  }
   var Ss = (Ri.tilt = new fg(ve, window, (n) => {
       if (
         n !== "sleep" &&
         ((n === "ready" || n === "off" || ["blocked", "missing", "insecure"].includes(n)) &&
-          ((ve.tilt = n === "ready"), Ro(mi ? { ...ve, ...mi } : ve)),
+          ((ve.tilt = n === "ready"), (ve.tourSteering=ve.tilt?2:ve.tourSteering===2?1:ve.tourSteering), Ro(mi ? { ...ve, ...mi } : ve)),
         ue.mode === "settings" && ze.tiltMeter(),
         ue.mode === "drive" && n !== "ask")
       ) {
-        let e = { ready: "Наклон включён", off: "Руль на кнопках", tap: "Включи наклон в меню \u22EF" };
+        let e = { ready: "Наклон включён", off: ve.tourSteering===0?"Руль включён":"Руль на кнопках", tap: "Включи наклон в меню \u22EF" };
         ze.message(e[n] || du[n]);
       }
     })),
@@ -58978,6 +58871,7 @@ setTimeout(() => {
       ((tv = e), Ft("settings"));
       return;
     }
+    if(n==="back"&&ze.root.querySelector(".viewTune")){closeViewTune(ze);return}
     if (n === "back") {
       (ve.smoke || jg(Tt), qe.configure(ve), Ft(tv));
       return;
@@ -59187,6 +59081,10 @@ setTimeout(() => {
       t = ue.mode === "home" || ue.mode === "snow";
     if (!qC.due(n, t ? Math.min(30, ve.fps || 30) : ve.fps, Ls)) return;
     (!Ls && ue.mode === "drive" && qe.adapt(e), (Au = n));
+    if(ue.mode==="settings"&&ze.root.querySelector(".viewTune")){
+      if(Ls){Ls=false;qe.update(0,de,Tt,Ri.pad(false),"drive",ue.sprint,null,1)}
+      return;
+    }
     if(dmCity&&ue.mode==="drive"&&!st?.connected&&ze.root.querySelector(".largeDM")){
       if(Ls){ze.root.querySelector(".largeDM").redraw();Ls=false}
       return;
@@ -59383,7 +59281,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.2 Garage / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.3 Drive / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 

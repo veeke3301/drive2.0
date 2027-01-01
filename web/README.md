@@ -1,6 +1,8 @@
-# DRIVE 2.0 · HTML 0.9.1 · Гараж
+# DRIVE 2.0 · HTML 0.9.3 · Управление и камера
 
-[Играть](https://veeke3301.github.io/drive2.0/?v=91) · [Скачать](https://veeke3301.github.io/drive2.0/download.html?v=91) · [Сравнить режимы](https://veeke3301.github.io/drive2.0/physics91/)
+Режим руления выбирается в «Управлении». Предпросмотр камеры доступен из паузы в заезде. Тест после сборки — `python3 web/tests/hud.py site shots`.
+
+[Играть](https://veeke3301.github.io/drive2.0/?v=93) · [Скачать](https://veeke3301.github.io/drive2.0/download.html?v=91) · [Сравнить режимы](https://veeke3301.github.io/drive2.0/physics91/)
 
 ## Гараж
 
@@ -32,7 +34,7 @@ python3 web/tests/physics-report.py results.json frames site/physics91
 
 ## Мультиплеер · 0.8.6
 
-Откройте у обоих участников [версию 0.9.1](https://veeke3301.github.io/drive2.0/?v=91). Ведущий создаёт комнату и передаёт шесть символов. Гость вводит их в «Войти по коду». Во время поездки кнопка с кодом открывает комнату. Можно выключить столкновения игроков у ведущего и скрыть имена локально. Пинг виден в комнате. Это сглаженная оценка с учётом времени до следующего сетевого обновления.
+Откройте у обоих участников [версию 0.9.3](https://veeke3301.github.io/drive2.0/?v=93). Ведущий создаёт комнату и передаёт шесть символов. Гость вводит их в «Войти по коду». Во время поездки кнопка с кодом открывает комнату. Можно выключить столкновения игроков у ведущего и скрыть имена локально. Пинг виден в комнате. Это сглаженная оценка с учётом времени до следующего сетевого обновления.
 
 При кратком обрыве не обновляйте страницу. Гость автоматически пробует вернуться. Закрытие комнаты, перезагрузка страницы или истечение срока возврата требуют нового входа. Для подключения по интернету нужны PeerJS и доступный маршрут WebRTC. «Комната найдена» означает успешный обмен сигналами, при этом оператор может блокировать канал данных. Попробуйте другую сеть или браузер. Режим Wi-Fi требует отдельного совместимого сервера.
 
@@ -44,7 +46,7 @@ node web/tests/net-motion.cjs
 npm install --prefix /tmp/drive-rtc @roamhq/wrtc@0.10.0
 NODE_PATH=/tmp/drive-rtc/node_modules node web/tests/net-room.cjs site/index.html
 NODE_PATH=/tmp/drive-rtc/node_modules node web/tests/direct.cjs
-python3 web/tests/desert-room.py Drive91.html frames --network
+python3 web/tests/desert-room.py Drive93.html frames --network
 ```
 
 Первый тест имитирует задержки, пропуски и перестановки. Для сравнения ему можно передать путь к main.html из 0.8.5. Второй использует сетевой код сборки, до четырёх локальных WebRTC-участников и проверку отказа пятому и тестовую сигнализацию без облачных сервисов. Третий запускает полные клиенты Chromium через локальный ретранслятор, проверяет возврат, буксировку, включение и отключение контакта, состояние кузова и ремонт. Для кадров повторите последнюю команду без --network.
@@ -62,7 +64,7 @@ python3 web/tests/desert-room.py Drive91.html frames --network
 Из корня репозитория запустите в Python 3.9 или новее
 
 ```sh
-python3 web/build.py Drive91.html --site site
+python3 web/build.py Drive93.html --site site
 ```
 
 Сторонние модули для сборки не нужны. Откройте готовый файл в актуальном Chrome. Нужны WebGL 2 и DecompressionStream. Можно указать только --site site или только имя HTML.
@@ -90,7 +92,7 @@ python3 web/build.py Drive91.html --site site
 ```sh
 python3 web/tests/city-check.py site
 python3 web/tests/city.py site frames spawn drive driver night plaque surface yard signal
-python3 web/tests/desert-room.py Drive91.html room --city
+python3 web/tests/desert-room.py Drive93.html room --city
 ```
 
 Эти проверки не дают данных о частоте кадров на планшете. В комнате у всех игроков должна быть актуальная версия.
@@ -117,7 +119,7 @@ python3 web/tests/desert-room.py Drive91.html room --city
 
 ```sh
 python3 web/tests/police-check.py site
-python3 web/tests/desert-room.py Drive91.html frames --police
+python3 web/tests/desert-room.py Drive93.html frames --police
 python3 web/tests/highway-check.py site
 python3 web/tests/desert-check.py site
 ```

@@ -91,7 +91,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
         return result
 
     def button(name):
-        box=t.locator('.pad[data-act='+name+']').bounding_box()
+        box=t.locator('[data-hold='+name+']').bounding_box()
         t.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
         t.mouse.down()
         assert t.evaluate('k=>!!qa.input.held[k]',name)

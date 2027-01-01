@@ -1,5 +1,4 @@
-// Alternate driving overlay. Keep the existing dash alive for warnings, rally
-// cues, navigation and settings. The style leaves the DOM with this overlay.
+// Shared driving instruments and touch controls.
 let tourDeck;
 function tourDial(max,count,caption){
   let ticks="";
@@ -20,7 +19,10 @@ function tourCreate(ui,settings){
   host.id="tourDeck";
   const pad=(key,icon)=>'<button data-hold="'+key+'" aria-label="'+Jf[key][1]+'">'+icon+'</button>';
   host.innerHTML=`<style>
-#ui:has(#tourDeck)>.pads,#ui:has(#tourDeck)>.hud>div:nth-child(2),#ui:has(#tourDeck)>.hud>.trip{display:none!important}
+#ui:has(#tourDeck) .hud .trip,#ui:has(#tourDeck) .hud .status{position:absolute;inset:auto;left:var(--hudEdge,2vw);top:2vh;display:flex;gap:8px;align-items:center;font:600 12px system-ui;color:white;text-shadow:0 1px 3px #000;background:#080e1673;border-radius:10px;padding:5px 9px;max-width:39vw}
+#ui:has(#tourDeck) .hud .trip>*{font:inherit}
+#ui:has(#tourDeck) .hud .status{top:calc(2vh + 34px)}
+#ui:has(#tourDeck) .hud .status:empty,#ui:has(#tourDeck) .hud .trip:has(span:empty){display:none}
 #ui:has(#tourDeck)>.more,#ui:has(#tourDeck)>.pauseIcon{right:max(.8vw,env(safe-area-inset-right));width:clamp(34px,6.6vh,52px);height:clamp(34px,6.6vh,52px);min-height:0;top:2vh}
 #ui:has(#tourDeck)>.more{top:calc(3.2vh + clamp(34px,6.6vh,52px))}
 #ui:has(#tourDeck)>#quick{z-index:25}
@@ -30,12 +32,11 @@ function tourCreate(ui,settings){
 #tourDeck svg{display:block;width:100%;height:auto;overflow:visible}
 #tourDeck button>*{pointer-events:none}
 #tourDeck .tourRead{position:absolute;display:flex;align-items:flex-start;top:1.6vh;right:max(7vw,calc(var(--btn) + 2.6vw));text-shadow:0 1px 3px #000,0 0 6px #0008}
-#tourDeck .tourNumbers{position:relative;text-align:right;font:italic 800 calc(var(--dial)*.32)/.97 Barlow,system-ui;font-variant-numeric:tabular-nums;padding-top:.12em}
-#tourDeck .tourNumbers:before{content:"";position:absolute;inset:7% -17% 21% -44%;clip-path:polygon(17% 0,100% 0,92% 38%,38% 38%,34% 43%,90% 43%,78% 100%,0 100%);background:linear-gradient(90deg,transparent,#03050b99);z-index:-1}
-#tourDeck .tourNumbers i{font-size:.92em;font-weight:450}
-#tourDeck .tourNumbers small{font-size:.23em;font-weight:650;letter-spacing:.07em;margin-left:.4em}
-#tourDeck .tourNumbers b{display:block;font-weight:800}
-#tourDeck .tourNumbers span{display:block;font:600 italic max(9px,calc(var(--dial)*.071))/1.4 system-ui;letter-spacing:.1em}
+#tourDeck .tourNumbers{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;width:calc(var(--dial)*.65);margin:calc(var(--dial)*.055) 0 0;padding:.24em 0;border-radius:.32em;background:linear-gradient(160deg,#111923bc,#070c1491);border:1px solid #ffffff47;font:750 calc(var(--dial)*.236)/1.07 Barlow,system-ui;font-variant-numeric:tabular-nums}
+#tourDeck .tourNumbers i{font:inherit;font-size:.81em;justify-self:end}
+#tourDeck .tourNumbers small{font-size:.32em;color:#a6f2dc;letter-spacing:.04em;margin-left:.48em;justify-self:start}
+#tourDeck .tourNumbers b{grid-column:1/-1;min-width:2.08em;border-top:1px solid #ffffff42;padding-top:.12em;margin-top:.11em}
+#tourDeck .tourNumbers span{grid-column:1/-1;font:650 max(9px,calc(var(--dial)*.071))/1.4 system-ui;letter-spacing:.1em}
 #tourDeck .tourDials{width:var(--dial);text-align:center;filter:drop-shadow(0 1px 1.4px #0009)}
 #tourDeck .tourDials svg+svg{width:71%;margin:-8% auto 0}
 #tourDeck .tourDials svg{stroke:none!important}#tourDeck text{stroke:none!important;text-anchor:middle;fill:white;font:600 9px system-ui}
@@ -62,9 +63,10 @@ function tourCreate(ui,settings){
 #tourDeck .tourShortcuts [data-act=hazard][aria-pressed=true]{color:#ff7152}
 @media(orientation:portrait){#ui #tourDeck{--dial:24vw;--wheel:32vw}#tourDeck .tourFoot{grid-template-columns:repeat(2,12vw)}#tourDeck .tourFoot button{height:27vw}#tourDeck .tourWheel{bottom:15vh;left:var(--edge)}#tourDeck .tourRead{right:13vw}}
 #tourDeck .tourArrows{position:absolute;display:flex;gap:2vw;bottom:13vh;left:var(--edge)}
-#tourDeck .tourArrows button{width:min(16vw,20vh);height:min(19vw,24vh);border-radius:29%;background:#10182085;border:1px solid #fff6}
-#tourDeck .tourArrows svg{width:44%;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-#tourDeck .tourArrows button:active{color:#7eeaff;background:#214861bd}
+#tourDeck .tourArrows button{width:min(16vw,19vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#0b111aac 56%,#101722ce 57%);border:1px solid #ffffffa6;box-shadow:inset 0 0 0 4px #ffffff12,0 2px 6px #0003;backdrop-filter:none}
+#tourDeck .tourArrows svg{width:55%;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#tourDeck .tourArrows button:active{color:#8ff4ce;background:#0d342ed9;border-color:currentColor;box-shadow:inset 0 0 0 4px #72ffc730}
+#tourDeck .tourArrows button:active svg{transform:scale(.91)}
 #ui #tourDeck .tourFoot [data-hold=hand]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;filter:none!important;opacity:1;color:#eef6ff}
 #tourDeck [data-hold=hand] svg{width:100%;height:100%;filter:none;stroke-width:2}
 #tourDeck [data-hold=hand] :is(path,circle){stroke:currentColor}
@@ -74,7 +76,7 @@ function tourCreate(ui,settings){
 <div class="tourRead"><div class="tourNumbers"><i>N</i><small>${settings.manual?'MT':'AT'}</small><b>0</b><span>КМ/Ч</span></div><div class="tourDials">${tourDial(8,8,"RPM × 1000")}${tourDial(300,6,"КМ/Ч")}</div></div>
 <canvas class="tourMap" width="300" height="300"></canvas>
 <div class="tourArrows" ${settings.tourSteering===1?"":"hidden"}>${pad("left",'<svg viewBox="0 0 24 24"><path d="M16 3 7 12l9 9"/></svg>')}${pad("right",'<svg viewBox="0 0 24 24"><path d="m8 3 9 9-9 9"/></svg>')}</div>
-<button ${settings.tourSteering===1?"hidden":""} class="tourWheel" aria-label="Руль"><svg viewBox="0 0 120 120">
+<button ${settings.tourSteering===0?"":"hidden"} class="tourWheel" aria-label="Руль"><svg viewBox="0 0 120 120">
 <circle cx="60" cy="60" r="54" stroke="#c3c4c963" stroke-width="10" fill="#14182040"/>
 <circle cx="60" cy="60" r="54" stroke="#090b11" stroke-width="8" fill="none"/>
 <path d="M5 53Q60 46 115 53V64C86 61 66 64 66 114H54C54 64 34 61 5 64Z" fill="#141518" stroke="#9997"/>
@@ -82,6 +84,7 @@ function tourCreate(ui,settings){
 <path d="M57 6H63" stroke="#ef4951" stroke-width="8"/></svg></button>
 <div class="tourFoot">${pad("hand",'<svg viewBox="0 0 95 60"><path d="M4 54V34L10 26 21 24 48 10 87 2Q96 2 92 14L52 22 27 34H45L50 40V55Z" fill="#0b0c11ce" stroke="#ccc9"/><circle cx="16" cy="40" r="4" fill="none" stroke="#eee9"/></svg>')}${pad("up","+")}${pad("brake","")}${pad("gas","")}${pad("down","−")}${settings.manual?pad("clutch","СЦ"):""}</div>
 <div class="tourShortcuts">${["lights","fogLights","wiper","hazard","chase"].map(key=>'<button aria-label="'+Jf[key][1]+'" data-act="'+key+'">'+K2(key)+'</button>').join("")}</div>`;
+  if(!pi)for(const part of host.querySelectorAll(".tourFoot,.tourWheel,.tourArrows,.tourShortcuts"))part.style.display="none";
   ui.root.append(host);
   const el=s=>host.querySelector(s),wheel=el(".tourWheel"),input=ui.input;
   const cleanup=[];
@@ -141,14 +144,17 @@ function tourMapDraw(canvas,car){
   g.closePath();g.fillStyle="#ff3457";g.fill();g.strokeStyle="#190913";g.lineWidth=3;g.stroke();
 }
 function tourHud(ui,car,controls,settings){
-  if(!car||!settings.tourHud||Bt){
+  if(!car){
     if(tourDeck){tourDeck.dispose();tourDeck=null}
     return;
   }
   if(!tourDeck?.host.isConnected||tourDeck.steering!==settings.tourSteering){tourDeck?.dispose();tourDeck=tourCreate(ui,settings)}
   const d=tourDeck;
   d.read.hidden=!settings.hud;
-  d.map.hidden=!settings.hud||Ie||dmCity;
+  d.map.hidden=!settings.hud||Ie||dmCity||Bt;
+  const tilt=settings.tourSteering===2&&ui.input.tilt?.state==="ready";
+  const arrows=d.host.querySelector(".tourArrows");
+  arrows.hidden=settings.tourSteering===0||tilt;
   const now=performance.now();
   if(!d.map.hidden&&now>=d.next){d.next=now+80;tourMapDraw(d.map,car)}
   const speed=Math.hypot(car.u,car.v)*3.6;
@@ -162,4 +168,46 @@ function tourHud(ui,car,controls,settings){
     const key=btn.dataset.act,active=!!(key==="chase"?settings.chase:controls[key]);
     if(btn.illuminated!==active){btn.illuminated=active;btn.setAttribute("aria-pressed",String(active))}
   }
+}
+
+// Live camera editor uses the paused car and redraws only when a value changes.
+function canTuneView(){
+  return ue.mode==="settings"&&(tv==="pause"||tv==="drive")&&!!qe.renderer;
+}
+function openViewTune(ui){
+  if(!canTuneView())return;
+  const panel=document.createElement("section"),field=(...args)=>IC(ui.p,...args);
+  panel.className="viewTune";
+  panel.innerHTML=`<style>
+#ui:has(.viewTune) .optionBg{display:none!important}
+#ui .viewTune{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));width:min(330px,44vw);max-height:84vh;overflow:auto;pointer-events:auto;background:#101721ed;border:1px solid #ffffff42;box-sizing:border-box;border-radius:17px;padding:12px 15px;color:white;font:550 14px/1.3 system-ui;touch-action:pan-y}
+#ui .viewTune header,#ui .viewTune label,#ui .viewTune label span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ui .viewTune header{position:sticky;top:-12px;background:#111922;z-index:2;padding:4px 0}
+#ui .viewTune button{color:#10251c;background:#94f3d0;border:0;border-radius:18px;font:650 13px system-ui;min-height:34px;padding:5px 13px}
+#ui .viewTune label{padding:7px 0;border-top:1px solid #fff2}
+#ui .viewTune label:has(input[type=range]){display:block}
+#ui .viewTune label span{margin-top:4px}
+#ui .viewTune input{accent-color:#89edcc;pointer-events:auto}
+#ui .viewTune input[type=range]{width:75%;height:28px;touch-action:none}
+#ui .viewTune output{color:#98f3d4;font-variant-numeric:tabular-nums}
+#ui .viewTune select{background:#283547;border:1px solid #fff3;border-radius:10px;padding:7px;color:white;max-width:62%}
+#ui .viewTune [hidden]{display:none!important}
+@media(orientation:portrait){#ui .viewTune{width:calc(100vw - 24px);max-height:34vh}}
+</style><header>Камера${ju("cameraDone","Готово")}</header>
+${field("chase","Вид",["Из салона","Сзади"])}${BC(field)}`;
+  ui.root.append(panel);
+  refreshViewTune(ui);
+}
+function refreshViewTune(ui,key){
+  const panel=ui.root.querySelector(".viewTune");
+  if(!panel)return;
+  for(const name of ["height","seat","head","horizon","shake"]){
+    panel.querySelector('[data-setting="'+name+'"]').closest("label").hidden=ui.p.chase;
+  }
+  if(key==="chase")qe.chaseCar=null;
+  Ls=true;
+}
+function closeViewTune(ui){
+  ui.root.querySelector(".viewTune")?.remove();
+  ui.settings("Руль");
 }
