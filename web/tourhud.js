@@ -194,14 +194,22 @@ function openViewTune(ui){
 #ui .viewTune [hidden]{display:none!important}
 @media(orientation:portrait){#ui .viewTune{width:calc(100vw - 24px);max-height:34vh}}
 </style><header>Камера${ju("cameraDone","Готово")}</header>
-${field("chase","Вид",["Из салона","Сзади"])}${BC(field)}`;
+${field("chase","Вид",["Из салона","Сзади","DRIFT CAM"])}${BC(field)}`;
   ui.root.append(panel);
   refreshViewTune(ui);
+}
+function driftFields(root,p){
+  for(const name of ["camDistance","camHeight","camSwing","camSmooth","camLevel"]){
+    const field=root.querySelector('[data-setting="'+name+'"]');
+    if(field)field.closest("label").hidden=p.chase!==2;
+  }
 }
 function refreshViewTune(ui,key){
   const panel=ui.root.querySelector(".viewTune");
   if(!panel)return;
-  for(const name of ["height","seat","head","horizon","shake"]){
+  driftFields(panel,ui.p);
+  panel.querySelector('[data-setting=shake]').closest("label").hidden=ui.p.chase===1;
+  for(const name of ["height","seat","head","horizon"]){
     panel.querySelector('[data-setting="'+name+'"]').closest("label").hidden=ui.p.chase;
   }
   if(key==="chase")qe.chaseCar=null;

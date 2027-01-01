@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.3 Drive</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.4 Drive</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -7127,7 +7127,7 @@ t=0 0\r
     ),
     m3 = hd("gas brake clutch steer hand horn wheel"),
     g3 = hd(
-      "boost speedFX chase manual gloves stageGloves fov head seat height horizon shake paint x5Paint rims ride tint weather day traffic exhaust engine ambient rain assist nature tyres cabin impacts ui",
+      "boost speedFX chase camDistance camHeight camSmooth camSwing camLevel manual gloves stageGloves fov head seat height horizon shake paint x5Paint rims ride tint weather day traffic exhaust engine ambient rain assist nature tyres cabin impacts ui",
     ),
     Qo = { contacts:4, panels:7, sink:4, contact:4, omega: 4, spring: 4, rotation: 4, frontAngles: 2, bumper: 2, crush: 4, lightsOut: 2 },
     h3 = 2 + d3.length + p3.length + m3.length + g3.length + Object.values(Qo).reduce((n, e) => n + e, 0),
@@ -44260,7 +44260,7 @@ function usingR3(){return he || !!de?.volvex}
       aa: 4,
       film: !0,
       bloom: 54,
-      chase: !1,
+      chase: 0, camDistance:62, camHeight:196, camSmooth:49, camSwing:90, camLevel:85,
       blur: 38,
       dof: 0,
       resolution: 0,
@@ -44314,6 +44314,7 @@ function usingR3(){return he || !!de?.volvex}
       n.bindings && !(i in n.bindings) && Object.values(n.bindings).includes(s) && (n.bindings[i] = "");
     if (["atmosphere","sprint"].includes(n.lastTour)) n.lastTour = "stage";
     // 0 wheel, 1 buttons, 2 motion. Preserve old mobile layouts once.
+    n.chase=n.chase===2?2:+!!n.chase;
     if(n.tilt)n.tourSteering=2;
     else if(n.tourHud===false||![0,1,2].includes(n.tourSteering))n.tourSteering=1;
     delete n.tourHud;
@@ -44686,6 +44687,7 @@ function usingR3(){return he || !!de?.volvex}
   /*RIDGE_PACK*/
   /*RIDGE_SMALL*/
   /*RIDGE*/
+  /*DRIFT-CAMERA*/
   /*TOURHUD*/
   /*GARAGE*/
   /*X5*/
@@ -56725,6 +56727,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         this.rbCameraCar=t;this.rbCameraReset=t.resetId;this.rbCameraMode=t.rb;
         this.tourLook=0;
       }
+      if(!m || f.chase!==2)this.driftRig=null;
       if ((m || (this.chaseCar = null), b)) {
         let [F, E, I, A, Q, oe] = this.head.update(t, e, f, this.look),
           Se = W((t.chaser ? .38 : usingR3()?-.321:-.372) + F, (t.x5 ? 1.356 : t.chaser ? 1.094 : usingR3() ? 1.101 : 1.09) + f.height * 0.001 + E, (t.x5 ? .115+f.seat*.001+I : t.chaser ? Math.min(.202,.147+f.seat*.001+I) : (usingR3()?.111:.204)+f.seat*.001+I));
@@ -56745,6 +56748,9 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
             .multiply(new On().setFromEuler(new ni(-0.265 + this.look[1] + A, this.look[0] + (t.chaser?.034:-.042) + Q, oe, "YXZ"))),
           (u.fov = R(f.fov - 10 + 8.5 * Te + Math.max(0, 1.83 - u.aspect) * 37, 44, 106)),
           this.mirrors(g.time, f, t));
+      } else if (m && f.chase===2) {
+        this.chaseCar=null;
+        driftCamera(this,t,f,e,v,Te);
       } else if (m) {
         let F = Math.hypot(t.u, t.v),
           E = Math.atan2(t.v, Math.max(5, Math.abs(t.u))),
@@ -57083,7 +57089,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.3 DRIVE</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.4 DRIVE</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -57185,6 +57191,8 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       '<details class="fold ' + i + '" data-fold="' + e + '"><summary>' + n + "</summary>" + t + "</details>",
     ju = (n, e) => '<button class="key" data-act="' + n + '">' + e + "</button>",
     IS = {
+      camDistance:n=>(n/10).toFixed(1)+" м", camHeight:n=>n+" см",
+      camSmooth:n=>n+"%", camSwing:n=>n+"%", camLevel:n=>n+"%",
       pressure: (n) => (n / 10).toFixed(1),
       driftAngle: (n) => n + "\xB0",
       tiltAngle: (n) => n + "\xB0",
@@ -57327,6 +57335,11 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
   function BC(n) {
     return (
       n("fov", "Поле зрения", 48, 90) +
+      n("camDistance","Дистанция",46,82) +
+      n("camHeight","Высота камеры",150,320) +
+      n("camSwing","Следование за заносом",0,100) +
+      n("camSmooth","Плавность",0,100) +
+      n("camLevel","Стабилизация горизонта",0,100) +
       n("speedFX", "Эффект скорости") +
       n("hud", "Приборы и подсказки") +
       n("height", "Высота посадки, мм", -48, 115) +
@@ -57399,7 +57412,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
           i("sensitivity", "Чувствительность", 1, 100) +
           (t.physicsMode===4?"":i("steerReturn","Возврат руля",0,100)) +
           i("lock", "Обороты руля", { 720: "2 оборота", 900: "2,5 оборота", 1080: "3 оборота", 1440: "4 оборота" }) +
-          i("chase", "Камера", ["Из салона", "Сзади"]) +
+          i("chase", "Камера", ["Из салона", "Сзади", "DRIFT CAM"]) +
           (canTuneView()?ju("cameraTune","Настроить камеру на экране")+i("hud","Приборы и подсказки"):ja("Камера и интерфейс", "camera", BC(i))+'<p class="assistNote">Предпросмотр камеры доступен из паузы в заезде.</p>') +
           (pi
             ? ja(
@@ -57449,6 +57462,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
   function q2(n) {
     let e = n.p,
       t = n.root;
+    if(n.tab==="Руль")driftFields(t,e);
     if (n.tab === "Заезд") {
       t.querySelector("[data-physics-note]").textContent=[
         "Плавные кнопки, мягкий газ и устойчивый задний мост.",
@@ -59028,10 +59042,10 @@ setTimeout(() => {
                   de.fuel || ((de.fuel = 80), (de.running = !0)),
                   ze.message("Автомобиль возвращён на трассу"))
                 : n === "chase"
-                  ? ((ve.chase = !ve.chase),
+                  ? ((ve.chase = (+ve.chase+1)%3),
                     (qe.look = [0, 0]),
                     (qe.lastMirror = -10),
-                    ze.message(ve.chase ? "Камера сзади" : "Вид из салона"),
+                    ze.message(ve.chase===2 ? "DRIFT CAM" : ve.chase ? "Камера сзади" : "Вид из салона"),
                     _r("save"))
                   : n === "hud"
                     ? ((ve.hud = !ve.hud), Si())
@@ -59281,7 +59295,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.3 Drive / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.4 Drive / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 

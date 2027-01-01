@@ -47,8 +47,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
           document.querySelector('.goDrive').click()}""",[route,car])
 
     t=menu()
-    t.set_default_timeout(50000)
-    t.evaluate("""()=>{qa.p.chase=true;document.querySelector('[data-pick=ridge]').click();document.querySelector('.goDrive').click()}""")
+    t.set_default_timeout(180000)
+    t.evaluate("""()=>{qa.p.chase=1;document.querySelector('[data-pick=ridge]').click();document.querySelector('.goDrive').click()}""")
     t.wait_for_function('qa.state.mode==="drive"')
     log('driving',problems)
     t.evaluate("""()=>{window.now=performance.now();window.stepHUD=()=>frameTest(now+=100);
@@ -57,6 +57,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
         t.screenshot(path=str(shots/(name+'.jpg')),quality=93,animations='disabled')
         log(name,problems)
     shot('buttons')
+    t.locator('.tourShortcuts [data-act=chase]').click()
+    assert t.evaluate('qa.p.chase===2')
+    # Two controlled slip angles, same road direction. Capture the actual game renderer.
+    t.evaluate("""()=>{window.roadYaw=qa.car.yaw; window.paintDrift=angle=>{
+      const c=qa.car;
+      Object.assign(c,{yaw:roadYaw-angle,u:28*Math.cos(angle),v:28*Math.sin(angle)});
+      qa.view.update(.032,c,qa.controls,qa.input.pad(false),'drive',qa.state.sprint,null,1);
+      const d=qa.view.driftRig;
+      if(!d||!Number.isFinite(d.yaw+d.arm+qa.view.camera.position.y))throw Error('camera');
+      return [d.yaw,d.arm];
+    }}""")
+    log('drift',t.evaluate('paintDrift(.85)'))
+    shot('drift-right')
+    log('transition',t.evaluate('paintDrift(-.85)'))
+    shot('drift-left')
+    t.evaluate('paintDrift(0)')
     assert not t.locator('.pads,.mobileDash').count()
     for key in ['left','right','hand','gas','brake']:
         el=t.locator('[data-hold='+key+']')
@@ -74,6 +90,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     distance=t.evaluate('qa.car.meters')
     t.evaluate('stepHUD()')
     shot('camera')
+    assert t.locator('.viewTune [data-setting=camDistance]').is_visible()
+    t.evaluate("""()=>{const el=document.querySelector('.viewTune [data-setting=camDistance]');
+      el.value=72;el.dispatchEvent(new Event('input',{bubbles:true}));stepHUD()}""")
+    assert t.evaluate('qa.p.camDistance===72 && qa.view.driftRig.arm>7 && JSON.parse(localStorage.getItem("drive2-v1")).chase===2')
     t.locator('.viewTune [data-setting=chase]').select_option('0')
     def camera(x):
         return t.evaluate("""x=>{const el=document.querySelector('.viewTune [data-setting=fov]');el.value=x;
