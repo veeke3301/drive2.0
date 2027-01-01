@@ -135,7 +135,7 @@ function setOfficerTarget(car,room,hud){
   }
 }
 function policePhysics(car,dt,room){
-  if(room?!policeSession(room):!ve.police){
+  if(ridgeActive||(room?!policeSession(room):!ve.police)){
     car.police=car.patrols=car.pursuit=null;
     return;
   }

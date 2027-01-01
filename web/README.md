@@ -1,13 +1,21 @@
-# DRIVE 2.0 · HTML 0.8.4
+# DRIVE 2.0 · HTML 0.8.5
 
 Продолжение приложенного Drive74.html. Эта ветка разработки независима от APK и старых файлов в legacy. Одиночная игра, графика, звук и машины встроены в один HTML. Для статистики и сетевой игры нужен интернет либо совместимый локальный сервер для режима Wi-Fi.
+
+## Горный серпантин · 0.8.5
+
+Выберите карту в меню. В «Заезд» независимо включаются «Горная физика» и «Интерфейс с рулём». Ведите пальцем по ободу или вбок из центра. Чтобы уменьшить газ или тормозное усилие, двигайте палец вверх от места нажатия. При включённой горной физике помощь режима «Шашки» уступает ей приоритет. На аэродроме действуют прежние настройки управления.
+
+Одиночная трасса ridge использует дорожный трафик шоссе. Профиль скал, обрыв, ЛЭП, разметка и ограждения находятся в ridge.js. Текстуры камня, травы и покрытия созданы процедурно для проекта. Онлайн-пакет ridge загружается при запуске карты. Автономная сборка содержит уменьшенные текстуры. Превью снято в игре.
+
+После сборки запустите python3 web/tests/ridge.py site frames с установленными Playwright и Chromium. Тест использует виртуальное время и не измеряет FPS.
 
 ## Сборка
 
 Из корня репозитория запустите в Python 3.9 или новее
 
 ```sh
-python3 web/build.py Drive84.html --site site
+python3 web/build.py Drive85.html --site site
 ```
 
 Сторонние модули для сборки не нужны. Откройте готовый файл в актуальном Chrome. Нужны WebGL 2 и DecompressionStream. Ограничение 40 МиБ проверяется только для автономного файла. Можно указать только --site site или только имя HTML.
@@ -35,7 +43,7 @@ python3 web/build.py Drive84.html --site site
 ```sh
 python3 web/tests/city-check.py site
 python3 web/tests/city.py site frames spawn drive driver night plaque surface yard signal
-python3 web/tests/desert-room.py Drive84.html room --city
+python3 web/tests/desert-room.py Drive85.html room --city
 ```
 
 Эти проверки не дают данных о частоте кадров на планшете. В комнате у всех игроков должна быть актуальная версия.
@@ -62,7 +70,7 @@ python3 web/tests/desert-room.py Drive84.html room --city
 
 ```sh
 python3 web/tests/police-check.py site
-python3 web/tests/desert-room.py Drive84.html frames --police
+python3 web/tests/desert-room.py Drive85.html frames --police
 python3 web/tests/highway-check.py site
 python3 web/tests/desert-check.py site
 ```

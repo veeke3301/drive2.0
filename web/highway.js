@@ -1,5 +1,5 @@
 // One saved driver profile. Register a future route here with its active-map predicate.
-const weaveMaps = {desert:()=>desert};
+const weaveMaps = {desert:()=>desert&&!ridgeActive};
 const weaveSliders = {
   weaveSlip:"Подавление заноса", weaveBalance:"Стабилизация", weaveTurn:"Чувствительность руля",
   weaveReturn:"Возврат руля", weaveGrip:"Сцепление"

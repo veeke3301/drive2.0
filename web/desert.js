@@ -1,11 +1,13 @@
 // Dry Wells. Road positions are in metres, independent of the floating camera origin.
 function desertEase(t){t=R(t);return t*t*(3-2*t)}
 function desertX(s){
+  if(ridgeActive)return ridgeX(s);
   const u=Math.max(0,Math.abs(s)-1220);
   return Math.sign(s)*(153*(1-Math.cos(u/508))+43*(1-Math.cos(u/231)));
 }
 // Two service entrances. Asphalt, tyre contact and dust use the same metre coordinates.
 function desertPad(s,x){
+  if(ridgeActive)return false;
   const z=Math.abs(s);
   if(x<3.6||x>34||z>=36)return false;
   if(z>24)return x<16-Math.sqrt(144-(z-36)**2);
@@ -13,6 +15,7 @@ function desertPad(s,x){
   return x>=3.6+3.45*(1-desertEase((z-3)/9));
 }
 function desertY(s,x){
+  if(ridgeActive)return ridgeY(s,x);
   const a=Math.abs(x), d=Math.max(0,a-4);
   const road=(11*Math.sin(s/394)-7*Math.sin(s/182)-2.4*Math.sin(s/113))*desertEase((Math.abs(s)-39)/105);
   if(!d)return road;
@@ -170,6 +173,7 @@ function desertTile(world,k,mats){
   return tile;
 }
 function desertWorld(world,station,origin,settings,time){
+  if(ridgeActive)return ridgeWorld(world,station,origin,settings,time);
   const mats=world.desertAssets??=desertAssets(world),here=Math.floor(station/48);
   world.wind.value=time;world.gate.visible=false;
   mats.tar.roughness=world.mats[1].roughness;
@@ -186,6 +190,7 @@ function desertWorld(world,station,origin,settings,time){
 
 // All four bays open north toward a wide merge. Solid objects share the driving collision grid.
 function desertBay(car,slot=0){
+  if(ridgeActive){car.s=200;car.x=we(200)+1.85;car.yaw=ft(200);Lo(car);return}
   car.s=slot>=2?-8:0;car.x=slot%2?20:14;
   car.yaw=slot>=2?0:-.21;
   Lo(car);
@@ -284,11 +289,11 @@ function desertStation(tile,world,mats,boxes,box,solid){
 // so even at maximum density the order never changes. No respawn near a car.
 function desertTraffic(car,range,visit){
   const density=st?.stage?.map==='desert'?st.stage.density:ve.desertDensity;
-  const gap=[0,295,178,106][density];
+  const gap=(ridgeActive?[0,210,118,76]:[0,295,178,106])[density];
   if(!gap || st?.drivingRace)return;
   const time=car.clock;
   for(const dir of [1,-1]){
-    const cruise=dir>0?22:26, lead=(dir>0?53:76)+dir*cruise*time;
+    const cruise=ridgeActive?(dir>0?15:17):dir>0?22:26, lead=(ridgeActive&&dir>0?232-gap*.16*(An(42)*2-1)-20*Math.sin(An(37)*6.283):dir>0?53:76)+dir*cruise*time;
     for(let k=Math.ceil((car.s-range-gap*.4-lead)/gap);k<=(car.s+range+gap*.4-lead)/gap;k++){
       const id=k*17+dir*37,phase=An(id)*6.283+.174*time;
       const s=lead+k*gap+gap*.16*(An(id+5)*2-1)+dir*20*Math.sin(phase);

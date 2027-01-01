@@ -3,7 +3,7 @@
 driveSite = (() => {
   const packs = /*PACKS*/;
   const root = new URL('./',location.href);
-  const routes = ['stage','airfield','rally','winter','free','pass','desert','dimitrov'];
+  const routes = ['stage','airfield','rally','winter','free','pass','desert','ridge','dimitrov'];
   const online = ['create','createLan','join'];
   const state = {ready:false, busy:false, gate, preview};
   let storage = null;
@@ -81,8 +81,9 @@ driveSite = (() => {
 
   function required(action){
     const need=[];
+    if(action==="ridge"&&!ridgeImages.road)need.push("ridge");
     if(!state.ready)need.push('world','sound');
-    if(['desert','dimitrov','join'].includes(action)||online.includes(action)&&['desert','dimitrov'].includes(document.querySelector('#roomMap')?.value)){
+    if(['desert','ridge','dimitrov','join'].includes(action)||online.includes(action)&&['desert','ridge','dimitrov'].includes(document.querySelector('#roomMap')?.value)){
       if(!qe.showSubaru)need.push('Subaru');
       if(!qe.setChaser)need.push('Chaser');
       if(action!=='join')return need;
@@ -108,6 +109,14 @@ driveSite = (() => {
       for(const [key,,mime] of packs.world.entries)if(mime)URL.revokeObjectURL(data[key]);
       g5=null;
       state.ready=true;
+    }
+    if(data.road){
+      const images=await Promise.all(['rock','grass','road'].map(async key=>{
+        const url=URL.createObjectURL(new Blob([data[key]],{type:'image/webp'}));
+        try{const img=new Image();img.src=url;await img.decode();return [key,img]}
+        finally{URL.revokeObjectURL(url)}
+      }));
+      Object.assign(ridgeImages,Object.fromEntries(images));
     }
     report(.91,'Подготовка трассы');
     if(data.U5)await loadTraffic(qe,data.U5,data._5);
