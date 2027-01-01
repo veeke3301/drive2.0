@@ -167,3 +167,94 @@ function netPeer({code,host,attempt,open,phase,receive,gone,error,notice}){
     }
   };
 }
+
+// Private two-way exchange for networks where the signalling WebSocket fails.
+// Never send invitations to analytics, URLs or storage.
+function directPair({host,open,receive,error,phase},ui){
+  const turn=JT.iceServers[1];
+  const pc=new RTCPeerConnection({iceServers:[JT.iceServers[0],{...turn,urls:[
+    ...turn.urls,...turn.urls.map(url=>url+'?transport=tcp')
+  ]}]});
+  const ch=pc.createDataChannel('drive-direct',{id:4,negotiated:true,ordered:true});
+  let closed=false,online=false;
+  const fail=msg=>{if(!closed)error(msg,false)};
+  const id=host?'friend':'host';
+  ch.onopen=()=>{if(!closed){online=true;open()}};
+  ch.onmessage=e=>{
+    if(closed||typeof e.data!=='string'||e.data.length>20000)return;
+    let packet;
+    try{packet=JSON.parse(e.data)}catch{return}
+    receive(id,packet);
+  };
+  ch.onclose=()=>fail('Прямая связь закрыта. Создайте новое приглашение.');
+  pc.onconnectionstatechange=()=>{
+    if(pc.connectionState==='failed')fail('Нет прямого маршрута WebRTC. Попробуйте другую сеть или общий Wi-Fi.');
+  };
+  async function local(){
+    ui.status('Собираем адреса устройств…');
+    await pc.setLocalDescription(host?await pc.createOffer():await pc.createAnswer());
+    await new Promise(resolve=>{
+      const timer=setTimeout(resolve,6500);
+      pc.onicegatheringstatechange=()=>{
+        if(pc.iceGatheringState==='complete'){clearTimeout(timer);resolve()}
+      };
+      pc.onicegatheringstatechange();
+    });
+    if(closed||online)return;
+    const sdp=pc.localDescription.sdp;
+    if(!sdp.includes('a=candidate:'))return fail('Браузер не нашёл маршрутов WebRTC. Попробуй Chrome и другую сеть.');
+    ui.share((host?'DRIVE1-':'DRIVE2-')+btoa(sdp));
+  }
+  const problem=()=>fail('Не удалось установить прямую связь. Проверьте приглашение и создайте новую пару.');
+  ui.input(async value=>{
+    const token=value.replace(/\s/g,'');
+    if(!token.startsWith(host?'DRIVE2-':'DRIVE1-')||token.length>18000)
+      return ui.invalid(host?'Вставь ответ DRIVE2-…':'Вставь приглашение DRIVE1-…');
+    try{
+      const sdp=atob(token.slice(7));
+      if(!/^v=0\r?\n/.test(sdp)||!/^m=application /m.test(sdp)||/^m=(?!application )/m.test(sdp))
+        return ui.invalid('Скопируй текст целиком');
+      ui.wait();
+      await pc.setRemoteDescription({type:host?'answer':'offer',sdp});
+      if(!host)await local();
+      else if(!online&&!closed)phase('Соединяемся напрямую',30000);
+    }catch{problem()}
+  });
+  if(host)local().catch(problem);
+  return {
+    send(to,p){if(to===id&&ch.readyState==='open'&&ch.bufferedAmount<65536)ch.send(JSON.stringify(p))},
+    drop(){fail('Друг отключился. Создайте новую пару.')},
+    close(){closed=true;pc.close()}
+  };
+}
+function directScreen(host){
+  const msg=document.getElementById('netProgress');
+  const box=document.createElement('div');
+  box.className='controls';
+  box.innerHTML='<small>Только для двоих. Текст содержит сетевые адреса. Отправляй его только другу в личку. Не закрывай вкладку.</small>'+
+    '<textarea readonly hidden aria-label="Текст для друга"></textarea><button type="button" class="pill primary" hidden>Скопировать</button>'+
+    '<textarea maxlength="18000" aria-label="Текст от друга"></textarea><button type="button" class="pill soft">Подключить</button>';
+  const [out,copy,field,go]=box.querySelectorAll('textarea,button');
+  for(const el of [out,field])el.style.cssText='width:100%;height:55px;box-sizing:border-box;user-select:text;touch-action:auto;color:white;background:#091322;border:1px solid #617389;border-radius:12px;padding:10px';
+  field.placeholder=host?'Вставь ответ друга DRIVE2-…':'Вставь приглашение DRIVE1-…';
+  field.hidden=go.hidden=host;
+  go.textContent=host?'Соединиться':'Получить ответ для друга';
+  msg.after(box);
+  msg.parentElement.querySelector('h1').textContent='Прямая игра';
+  msg.textContent=host?'Подготовка…':'Вставь текст от ведущего';
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(out.value);copy.textContent='Скопировано'}
+    catch{out.focus();out.select();copy.textContent='Выделено · скопируй вручную'}
+  };
+  return {
+    status:s=>msg.textContent=s,
+    input:fn=>{go.onclick=()=>fn(field.value)},
+    invalid:s=>msg.textContent=s,
+    wait(){field.hidden=go.hidden=out.hidden=copy.hidden=true},
+    share(token){
+      out.hidden=copy.hidden=false;out.value=token;
+      msg.textContent=host?'Отправь приглашение другу, затем вставь его ответ':'Отправь ответ ведущему и дождись подключения';
+      if(host)field.hidden=go.hidden=false;
+    }
+  };
+}

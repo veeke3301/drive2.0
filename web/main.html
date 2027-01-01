@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.8.6 Live</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.8.6a Live</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -41777,7 +41777,7 @@ a=extmap-allow-mixed`) !== -1
           this.timeout=setTimeout(()=>{
             if(live())this.retryNet(text==='Ждём подтверждения комнаты'?
               'Ведущий не подтвердил вход. Проверь версию игры у друга.':
-              this.lan?'Нет ответа от сервера Wi-Fi.':'Нет ответа от сервера PeerJS. Попробуй другую сеть.');
+              this.direct?'Прямая связь не установлена. Проверьте сеть.':this.lan?'Нет ответа от сервера Wi-Fi.':'Нет ответа от PeerJS. Выберите прямую игру.');
           },ms);
         };
         this.attempt++;
@@ -41801,12 +41801,17 @@ a=extmap-allow-mixed`) !== -1
           gone:id=>{if(live())this.offline(id)},
           error:(msg,again)=>{if(live())this.retryNet(msg,again)}
         };
-        try{this.link=this.lan?BT(opts):netPeer(opts)}
+        try{
+          if(this.direct){
+            clearTimeout(this.timeout);
+            this.link=directPair(opts,directScreen(this.host));
+          }else this.link=this.lan?BT(opts):netPeer(opts)
+        }
         catch{this.fail('Браузер не открыл сетевое соединение. Попробуй актуальный Chrome.')}
       }
       retryNet(msg,again=true){
         if(this.closed||!this.run)return;
-        if(!again||this.attempt>=3||(this.host&&this.connected))
+        if(this.direct||!again||this.attempt>=3||(this.host&&this.connected))
           return this.fail(msg);
         this.run=null;
         clearTimeout(this.timeout);
@@ -42215,6 +42220,7 @@ a=extmap-allow-mixed`) !== -1
           '<label class="mapPick" id="desertFlow" hidden>Трафик<select id="desertRoomDensity" aria-label="Трафик в комнате"><option value="0">Выкл.</option><option value="1">Редкий</option><option value="2">Обычный</option><option value="3">Плотный</option></select></label>',
           '<label class="mapPick" id="policeRoomOption" hidden>Полиция<select id="policeRoom" aria-label="Полиция в комнате"><option value="1">Погони и патруль</option><option value="0">Выкл.</option></select></label>',
           zi("create", "Создать комнату", "pill primary"),
+          cr?"":zi("directHost","Без PeerJS · Создать на двоих","pill soft"),
           r ? zi("createLan", "Создать по Wi-Fi") : "",
           "<small>" +
             (cr
@@ -42225,6 +42231,7 @@ a=extmap-allow-mixed`) !== -1
         xu(
           '<small>Есть приглашение?</small><input class="entry" id="joinCode" maxlength="10" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="Код друга">',
           zi("join", "Войти по коду", "pill soft"),
+          cr?"":zi("directGuest","Без PeerJS · Принять приглашение","pill soft"),
           ox,
           "<small>Карта ведущего загрузится автоматически. Микрофон работает при удержании кнопки рации.</small>",
         ) +
@@ -42270,7 +42277,7 @@ a=extmap-allow-mixed`) !== -1
         ST(e.stage) +
         '</div><div class="columns">' +
         xu(
-          mw('<span class="code">' + e.code + "</span>", zi("copyRoom", "Копировать", "tiny")),
+          e.direct?"<small>Прямая связь · 2 игрока</small>":mw('<span class="code">' + e.code + "</span>", zi("copyRoom", "Копировать", "tiny")),
           '<div id="crewList" class="controls"></div>',
           '<div class="invite"></div>',
           ox,
@@ -42347,7 +42354,7 @@ a=extmap-allow-mixed`) !== -1
       let m = i(".mic");
       (m.classList.toggle("on", e.walkie.down),
         (m.textContent = e.walkie.down ? "Эфир" : f ? f.name : "Рация"),
-        (i(".crew").textContent = s + "/4  \xB7  " + e.code));
+        (i(".crew").textContent = e.direct?"Прямая · 2/2":s + "/4  \xB7  " + e.code));
       let b = "";
       (a
         ? o < 0
@@ -42377,7 +42384,7 @@ a=extmap-allow-mixed`) !== -1
     const contact=i("[data-act=carContact]")||i("#carContact");
     const text="Столкновения игроков · "+(e.contact===false?"Выкл.":"Вкл.");
     if(contact&&contact.textContent!==text)contact.textContent=text;
-    i("#count").textContent=s+"/4"+(e.recovering?" · Переподключение":e.ping!=null?" · "+e.ping+" мс":"");
+    i("#count").textContent=s+(e.direct?"/2":"/4")+(e.recovering?" · Переподключение":e.ping!=null?" · "+e.ping+" мс":"");
     let c = [...e.players.values()].sort((m, b) => m.slot - b.slot),
       h = c
         .map((m) => {
@@ -57019,7 +57026,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.8.6 LIVE</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.8.6a LIVE</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -58445,7 +58452,7 @@ setTimeout(() => {
   }
   async function XC(n) {
     let e = Oo(ze.root.querySelector("#nickname").value),
-      t = n === "join" ? B0(ze.root.querySelector("#joinCode").value) : "";
+      t = n==="directGuest"?ow(6):n === "join" ? B0(ze.root.querySelector("#joinCode").value) : "";
     if (n === "join" && !Tu(t)) {
       Vo("Введи шесть символов с экрана друга");
       return;
@@ -58479,6 +58486,7 @@ setTimeout(() => {
     }
     let a = (st = new Eg({
       ctx: Li.ctx,
+      direct:n==="directGuest"||n==="directHost",
       contact:true,
       notice: Vo,
       stage: i,
@@ -58533,7 +58541,7 @@ setTimeout(() => {
   function GC(n) {
     if (n === "snowOnline" && ue.mode === "snow") return (_r("home"), (I1 = "night"), (nc = ""), Ft("online"), !0);
     if (n === "online" && ue.mode === "home") return ((nc = ""), Ft("online"), !0);
-    if (["create", "join", "createLan"].includes(n) && ue.mode === "online") return (XC(n), !0);
+    if (["create", "join", "createLan","directGuest","directHost"].includes(n) && ue.mode === "online") return (XC(n), !0);
     if (n === "stopNet") return (Y1(), Ft("online"), !0);
     if (!st?.connected) return !1;
     if (n === "crew") return (Ft(ue.mode === "crew" ? "drive" : "crew"), !0);
@@ -59309,7 +59317,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.8.6 Live / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.8.6a Live / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 

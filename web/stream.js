@@ -4,7 +4,7 @@ driveSite = (() => {
   const packs = /*PACKS*/;
   const root = new URL('./',location.href);
   const routes = ['stage','airfield','rally','winter','free','pass','desert','ridge','dimitrov'];
-  const online = ['create','createLan','join'];
+  const online = ['create','createLan','join','directGuest','directHost'];
   const state = {ready:false, busy:false, gate, preview};
   let storage = null;
   try {
@@ -134,7 +134,7 @@ driveSite = (() => {
   function gate(action,mode){
     if(state.busy)return true;
     if(!(mode==='home'&&routes.includes(action) || mode==='online'&&online.includes(action)))return false;
-    const need=required(action);
+    const need=required(action==='directGuest'?'join':action==='directHost'?'create':action);
     if(!need.length)return false;
     Li.unlock();
     state.busy=true;
