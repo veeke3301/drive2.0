@@ -59,9 +59,13 @@ script="""window.checkRoad=()=>{
  for(let i=0;i<470&&!c.damage;i++)c.step(1/120,p,ve,0,world);
  check(c.damage>0&&c.hitKind==='player','traffic '+c.hitKind+' '+c.damage);
  const trafficImpact=c.damage;
+ // Isolate the empty-road run. A speed-triggered police car can intercept
+ // the driver even with ambient traffic off. See police-check.py.
+ const patrol=ve.police;ve.police=false;
  ve.desertDensity=0;c.reset(110);c.damage=0;
  for(let i=0;i<2400;i++)c.step(1/120,p,ve,0,world);
- check(c.s>500&&c.damage===0,'straight '+c.s+' '+c.damage);
+ ve.police=patrol;
+ check(c.s>500&&c.damage===0&&Math.abs(c.x-1.86)<.1,'straight '+c.s+' '+c.damage);
  const straight=c.s,speed=c.u*3.6;
  ve.desertDensity=1;
  // Start in the passing lane at 180 km/h, 24 metres behind a real AI car.

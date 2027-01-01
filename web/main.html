@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.8.6a Live</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.0 Physics Reborn</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -36872,6 +36872,7 @@ void main() {
     }
   };
   /*HIGHWAY*/
+  /*PHYSICS*/
   /*DAMAGE*/
   /*FLOW*/
   /*PURSUIT*/
@@ -41475,7 +41476,7 @@ a=extmap-allow-mixed`) !== -1
     C$ = 0.132,
     kg = (n, e, t, i) => He(n, e, 1 - Math.exp(-t / i));
   function Lo(n) {
-    n.tourPitchRate=n.tourRollRate=0;
+    n.rbPitch=n.rbRoll=n.tourPitchRate=n.tourRollRate=0;
     ((n.patch = new Float64Array(4)),
       (n.contact = new Float64Array(4)),
       (n.heave = n.pitch = n.roll = n.roadSpeed = n.shock = n.airTime = 0),
@@ -41541,7 +41542,7 @@ a=extmap-allow-mixed`) !== -1
         n.airborne
           ? ((n.pitch = R(n.pitch - R(n.airTime * (he ? 0.56 : 1.3), 0, he ? 0.15 : 0.24) * e, -0.34, 0.34)),
             (n.roll = kg(n.roll, 0, e, 0.58)))
-          : n.touring ? tourBody(n,e,M,y,Z) : ((n.pitch = kg(n.pitch, R(M + (0.0028 * R(n.ax, -10, 10)) / Z, -0.34, 0.34), e, 0.073 / Math.sqrt(Z))),
+          : n.rb ? rbBody(n,e,M,y,Z) : n.touring ? tourBody(n,e,M,y,Z) : ((n.pitch = kg(n.pitch, R(M + (0.0028 * R(n.ax, -10, 10)) / Z, -0.34, 0.34), e, 0.073 / Math.sqrt(Z))),
             (n.roll = kg(n.roll, R(y + ((n.weaving?.0035:.0053) * R(n.ay, -11, 11)) / Z, -0.32, 0.32), e, 0.094 / Math.sqrt(Z)))));
     }
     n.plane = U;
@@ -43347,7 +43348,7 @@ function usingR3(){return he || !!de?.volvex}
     // Approximate 1JZ-GTE torque curve (Nm per 1000 rpm) and R154 gearbox.
     jzxTorque = [105, 166, 285, 365, 378, 363, 324, 246],
     jzxRatios = [-3.18, 0, 3.251, 1.955, 1.310, 1, .753],
-    Pw = (n, chaser) => (chaser ? jzxRatios[n+1]*3.727 : usingR3() ? W$[n + 1] * 4.01 : F$[n + 1] * A$),
+    Pw = (n, chaser, reborn) => (reborn && usingR3() && n===6 ? .76*4.01 : chaser ? jzxRatios[n+1]*3.727 : usingR3() ? W$[n + 1] * 4.01 : F$[n + 1] * A$),
     Cx = [110, 165, 208, 239, 265, 267, 240, 159],
     Ts = 1 / 120,
     A0 = 0.57,
@@ -43437,6 +43438,7 @@ function usingR3(){return he || !!de?.volvex}
           blockReverse: !1,
           traffic: { active: !1 },
           sink:[0,0,0,0],rutWet:0,mudDrag:0,splash:0,
+          rb:null,rbLong:0,rbPress:0,rbHand:0,rbRoll:0,rbPitch:0,
           tyreSlip: [0, 0, 0, 0],
           grip: [0, 0, 0, 0],
           spring: [0, 0, 0, 0],
@@ -43459,7 +43461,7 @@ function usingR3(){return he || !!de?.volvex}
           e > (usingR3() ? 6 : 5) ||
           (e < 0 && this.u > 1) ||
           (e > 0 && this.u < -1) ||
-          (e > 0 && ((this.u * Pw(e,this.chaser)) / Ws) * 9.55 > 6850) ||
+          (e > 0 && ((this.u * Pw(e,this.chaser,this.rb)) / Ws) * 9.55 > 6850) ||
           ((this.gear = e), (this.shiftTime = usingR3() ? 0.185 : 0.38), this.shiftId++);
       }
       steering(e, t, i, s, r) {
@@ -43536,6 +43538,7 @@ function usingR3(){return he || !!de?.volvex}
       }
       step(e, t, i, s, r) {
         flexPanels(this,e);
+        const reborn=rbConfigure(this,i);
         const touring=!!i.tourHandling&&!Bt;
         if(touring!==this.touring)this.tourPitchRate=this.tourRollRate=0;
         this.touring=touring;
@@ -43598,7 +43601,7 @@ function usingR3(){return he || !!de?.volvex}
             this.gear === 0 && this.requestGear(1),
             this.gear > 0 && this.shiftTime === 0))
         ) {
-          let pe = ((c * Pw(this.gear,this.chaser)) / Ws) * 9.55,
+          let pe = ((c * Pw(this.gear,this.chaser,reborn)) / Ws) * 9.55,
             Me = this.driftSide || this.handPulse > 0 || t.hand || Math.abs(this.slip) > 0.085;
           pe > (Me ? 6200 : 4100 + 1540 * p) && this.gear < (usingR3() ? 6 : 5) && !g
             ? this.requestGear(this.gear + 1)
@@ -43642,8 +43645,8 @@ function usingR3(){return he || !!de?.volvex}
         (this.park && ((p = 0), (g = 1)), this.running || (p = 0));
         let b = p > this.throttle,
           v = b ? (0.067 + 0.031 * R(1 - c / 6)) / Math.sqrt(this.boost) : 0.063,
-          U = (this.throttle = Qs(this.throttle, p, e, He(v, b ? 0.058 : 0.079, this.slide))),
-          M = Pw(this.gear,this.chaser),
+          U = (this.throttle = Qs(this.throttle, p, e, He(v, b ? 0.058 : 0.079, this.slide)*(reborn&&b?reborn.throttle:1))),
+          M = Pw(this.gear,this.chaser,reborn),
           classic = !assisted && i.classicDrift && i.easyDrift, gain = assisted?0:classic ? 1 : driftStrength(i,t),
           y = gain > 0 && this.u > (this.handModulated ? 4 : 7) && !this.park && this.gear > 0,
           x = (this.slip = Math.atan2(this.v, Math.max(3, c)));
@@ -43663,7 +43666,7 @@ function usingR3(){return he || !!de?.volvex}
           $ = this.shiftTime > 0 ? Math.max(V, (c * Math.abs(M) * 9.55) / Ws) : Math.max(V, N * S);
         this.rpm = Qs(this.rpm, this.running ? R($, 800, 6830) : 0, e, 0.09);
         let j = Math.floor(this.rpm / 1e3),
-          curve = this.chaser ? jzxTorque : Cx,
+          curve = this.chaser ? jzxTorque : reborn ? (usingR3()?rbEJ:rbM50) : Cx,
           Z = He(curve[j], curve[j + 1], this.rpm / 1e3 - j) * R((6780 - this.rpm) / 310) * U,
           H = Math.abs(P * Ws) - c,
           G = R(1 - c / 5),
@@ -43681,8 +43684,10 @@ function usingR3(){return he || !!de?.volvex}
               (1 - 0.13 * G),
           A = this.running ? (17 + this.rpm * 0.0033) * (1 - U) ** 3 * R((c - 1) / 2.8) * Math.sign(this.u * M) : 0,
           Q = this.gear >= 4 ? R((c - 32) / 24) : 0,
-          oe = this.chaser ? 1 : usingR3() ? 1.46 : 1 + 2.32 * Q * Q * (3 - 2 * Q),
-          Se = (Z * oe * I * (1 - ((this.arc?.cut || 0) * gain * (classic ? 1 : .5))) - A) * M * this.engagement * 0.9 * (1 - 0.28 * this.damage),
+          oe = reborn||this.chaser ? 1 : usingR3() ? 1.46 : 1 + 2.32 * Q * Q * (3 - 2 * Q),
+          // Optional x2/x3 belongs upstream of tyre contact on the new chassis.
+          power = reborn && this.gear>0 && !this.bogged && !t.hand && !t.clutch && g<.06 ? this.boost : 1,
+          Se = (Z * oe * power * I * (1 - ((this.arc?.cut || 0) * gain * (classic ? 1 : .5))) - A) * M * this.engagement * 0.9 * (1 - 0.28 * this.damage),
           Ee = this.grip[2] * this.load[2],
           z = this.grip[3] * this.load[3],
           ge = pn ? R((16 - c) / 4) * R(1 - Math.abs(this.steer) * 28) : 0,
@@ -43695,7 +43700,7 @@ function usingR3(){return he || !!de?.volvex}
           Je = Math.max(0, Math.abs(Se) - Ue * 0.972),
           Pe = this.bogged ? Se : Se - Math.sign(Se) * Je * Math.max(ge, R(1 - c / 12)) * R(i.assist / 30),
           Ve = (i.esp === !1 ? 0 : i.assist / 100) * R((this.u - 4) / 8);
-        if(assisted)weaveSteering(this,e,t,i,c,Q$(i));else this.steering(e, t, i, c, Ve);
+        if(reborn)rbSteer(this,e,t,i,c,l,gain);else if(assisted)weaveSteering(this,e,t,i,c,Q$(i));else this.steering(e, t, i, c, Ve);
         let bt = 0,
           Ut = 0,
           J = 0,
@@ -43705,22 +43710,27 @@ function usingR3(){return he || !!de?.volvex}
           Oe = R(this.ax, -10, 10),
           me = R(this.ay, -10.5, 10.5),
           dt = R((Oe * a * 0.53) / l, -2500, 2500),
-          Ze = d * (42 + Math.min(190, Math.abs(Pe) * 0.14)),
-          lt = R((this.omega[2] - this.omega[3]) * (7 + U * 15) * d, -Ze, Ze),
+          diffLock = d * (reborn===rbModes[3]?1.38:1),
+          Ze = diffLock * (42 + Math.min(190, Math.abs(Pe) * 0.14)),
+          lt = R((this.omega[2] - this.omega[3]) * (7 + U * 15) * diffLock, -Ze, Ze),
           pt =
             i.esp !== !1 && this.u > 5 && !t.hand && x * this.w < 0
               ? R((Math.abs(x) - 0.2 - 0.286 * Te * U) / 0.135) * Ve
               : 0,
           $e = 0,
           Ae = 0;
+        if(reborn){
+          rbLoads(this,a,l,f,h);
+          this.rbHand=Qs(this.rbHand,this.park?1:this.handPressure,e,t.hand?.038:.065);
+        }
         for (let pe = 0; pe < 4; pe++) {
           let Me = pe < 2,
             Qe = pe % 2 ? 1 : -1,
-            Re = usingR3() ? (Me ? In.front : In.rear) : Me ? 1.32 : -1.44,
+            Re = reborn ? (Me ? this.chassis.front : this.chassis.rear) : usingR3() ? (Me ? In.front : In.rear) : Me ? 1.32 : -1.44,
             ye = Qe * (usingR3() ? (Me ? In.frontTrack : In.rearTrack) : f * 0.5),
             Ke = this.s + Re * se - ye * ce,
             $t = this.x + Re * ce + ye * se - we(Ke),
-            Un = (this.load[pe] =
+            Un = reborn ? this.load[pe] : (this.load[pe] =
               this.contact[pe] *
               Math.max(
                 380,
@@ -43742,45 +43752,58 @@ function usingR3(){return he || !!de?.volvex}
             Wa = !Me && w,
             na = Me ? Pe * O * 0.5 : Pe * (1 - O) * 0.5 + (pe === 2 ? -lt : lt),
             rc = Me && Qe * this.w < 0 ? pt * 1350 : 0,
-            Io = Me || !y ? 0 : R(1 - (this.omega[pe] * Ws) / Math.max(2, ta)),
-            al = !Me && y ? this.handPressure : 0,
-            Wu = al * (1750 - 410 * gain * R(this.arc?.drive || 0) * U) * R((0.85 - Io) / 0.34),
-            z1 = rc + T * (Me ? 1620 : 960) + Wu,
-            ac = ta / Ws,
-            Qu = this.omega[pe] + (na * e) / 1.65,
-            Xu = Wa ? 0 : Math.sign(Qu) * Math.max(0, Math.abs(Qu) - (z1 * e) / 1.65),
-            B1 = ((Xu - ac) * 1.65) / (Ws * e),
-            j1 = Math.atan2(sc, Math.hypot(2.35, ta)),
-            k = (this.tyreSlip[pe] = Qs(
-              this.tyreSlip[pe],
-              j1,
-              e,
-              R((Me ? 0.29 : 0.38) / Math.max(3, c), 0.009, 0.055),
-            )),
-            ne = R((1.02 - this.grip[pe]) / 0.47),
-            le =
-              Math.tanh(k * (0.78 + 0.22 * u) * ((Me ? 10.7 : 11.2) - ne * 2.85)) *
-              (1 - 0.065 * R((Math.abs(k) - 0.18) / 0.27)),
-            fe = i.abs !== !1 && (T > 0.02 || rc > 0) && Math.abs(ta) > 1.3 && !Wa,
-            ie = Wa ? 0.06 : fe ? 0.54 : Me ? 0.1 : He((0.13 + 0.32 * Ve) * (1 - 0.95 * al), 0.87, F),
-            ke = ls * Math.sqrt(1 - ie * le * le) * (fe ? 0.969 : 1),
-            Xe = !Me && na > 0 && this.u >= 0 ? _e : 1,
+            et, Rt;
+          if(reborn){
+            const bias=usingR3()?.68:.66;
+            const service=T*a*9.81*Ws*.608*(Me?bias:1-bias);
+            const lever=Me?0:this.rbHand*(this.park?3200:usingR3()?1480:2060);
+            const balance=assisted&&!t.hand&&this.u>5&&Qe*this.w<0&&Me?
+              R((Math.abs(x)-.06)*5)*i.weaveSlip*9:0;
+            rbContact(this,pe,e,ta,sc,ls,na,service,rc+balance,lever,i.abs!==false,u);
+            et=this.rbFx;Rt=this.rbFy;
+            this.rotation[pe]+=this.omega[pe]*e;
+          }else{
+            let Io = Me || !y ? 0 : R(1 - (this.omega[pe] * Ws) / Math.max(2, ta)),
+              al = !Me && y ? this.handPressure : 0,
+              Wu = al * (1750 - 410 * gain * R(this.arc?.drive || 0) * U) * R((0.85 - Io) / 0.34),
+              z1 = rc + T * (Me ? 1620 : 960) + Wu,
+              ac = ta / Ws,
+              Qu = this.omega[pe] + (na * e) / 1.65,
+              Xu = Wa ? 0 : Math.sign(Qu) * Math.max(0, Math.abs(Qu) - (z1 * e) / 1.65),
+              B1 = ((Xu - ac) * 1.65) / (Ws * e),
+              j1 = Math.atan2(sc, Math.hypot(2.35, ta)),
+              k = (this.tyreSlip[pe] = Qs(
+                this.tyreSlip[pe],
+                j1,
+                e,
+                R((Me ? 0.29 : 0.38) / Math.max(3, c), 0.009, 0.055),
+              )),
+              ne = R((1.02 - this.grip[pe]) / 0.47),
+              le =
+                Math.tanh(k * (0.78 + 0.22 * u) * ((Me ? 10.7 : 11.2) - ne * 2.85)) *
+                (1 - 0.065 * R((Math.abs(k) - 0.18) / 0.27)),
+              fe = i.abs !== !1 && (T > 0.02 || rc > 0) && Math.abs(ta) > 1.3 && !Wa,
+              ie = Wa ? 0.06 : fe ? 0.54 : Me ? 0.1 : He((0.13 + 0.32 * Ve) * (1 - 0.95 * al), 0.87, F),
+              ke = ls * Math.sqrt(1 - ie * le * le) * (fe ? 0.969 : 1),
+              Xe = !Me && na > 0 && this.u >= 0 ? _e : 1;
             et = R(B1 * 0.88, -ke, ke * Xe);
-          (!Me || usingR3()) && na > 0 && (D += Math.max(0, Math.min(et, na / Ws)));
-          let tt = et > 0 ? et / Xe : et,
-            St = Me
-              ? 0
-              : this.slide * R((Math.abs(k) - 0.065) / 0.16) * (0.025 + 0.14 * R((this.grip[pe] - 0.59) / 0.35)),
-            Rt =
-              -le *
-              (1 - St) *
-              Math.sqrt(Math.max(0, ls * ls - tt * tt)) *
-              (Wa ? 0.3 : Me ? 1 : 1 - 0.77 * Io * (1 - T)),
-            wt = Xu - (et * Ws * e) / 1.65,
-            zt = 6900 / (9.5493 * Math.max(1, Math.abs(M))),
-            fn = this.bogged && !Me && S ? R(wt, -zt, zt) : wt;
-          ((this.omega[pe] = Wa ? 0 : R(fe && al < 0.1 ? He(fn, ac, R(Math.abs(fn - ac) * 0.15)) : fn, -320, 320)),
-            (this.rotation[pe] += this.omega[pe] * e));
+            (!Me || usingR3()) && na > 0 && (D += Math.max(0, Math.min(et, na / Ws)));
+            let tt = et > 0 ? et / Xe : et,
+              St = Me
+                ? 0
+                : this.slide * R((Math.abs(k) - 0.065) / 0.16) * (0.025 + 0.14 * R((this.grip[pe] - 0.59) / 0.35)),
+              legacyFy =
+                -le *
+                (1 - St) *
+                Math.sqrt(Math.max(0, ls * ls - tt * tt)) *
+                (Wa ? 0.3 : Me ? 1 : 1 - 0.77 * Io * (1 - T)),
+              wt = Xu - (et * Ws * e) / 1.65,
+              zt = 6900 / (9.5493 * Math.max(1, Math.abs(M))),
+              fn = this.bogged && !Me && S ? R(wt, -zt, zt) : wt;
+            ((this.omega[pe] = Wa ? 0 : R(fe && al < 0.1 ? He(fn, ac, R(Math.abs(fn - ac) * 0.15)) : fn, -320, 320)),
+              (this.rotation[pe] += this.omega[pe] * e));
+            Rt=legacyFy;
+          }
           let Pn = et * Zo - Rt * Os,
             Tn = et * Os + Rt * Zo;
           ((bt += Pn),
@@ -43794,7 +43817,7 @@ function usingR3(){return he || !!de?.volvex}
           bt+=drive*this.u; Ut+=drive*this.v;
         }
         if (
-          (this.boost > 1 &&
+          (!reborn && this.boost > 1 &&
             Pe > 0 &&
             this.running &&
             this.gear > 0 &&
@@ -43811,6 +43834,14 @@ function usingR3(){return he || !!de?.volvex}
             Me = this.arc ? R((this.arc.limit - Math.hypot(this.u, this.v) - 1.6) / 4) : 1,
             Qe = (this.boost - 1) * D * Me * (1 - R(this.handPressure * 4));
           ((bt += Qe * Math.cos(pe)), (Ut += Qe * Math.sin(pe)));
+        }
+        if(reborn){
+          // Aerodynamic drag acts close to the mass centre. Only the ground
+          // reaction belongs in pitch load transfer, not drag or gravity.
+          this.rbLong=Qs(this.rbLong,bt/a,e,.087);
+          const sideWind=.66*this.v*Math.hypot(this.u,this.v);
+          Ut-=sideWind;
+          J+=sideWind*.46;
         }
         ((bt -= 0.41 * this.u * c + this.support * (a * 9.81 * this.grade + Math.tanh(this.u * 5) * (215 + Ae * 715 + (Bt?0:320*this.mudDrag)))),
           classic && this.arc?.weight &&
@@ -43836,14 +43867,14 @@ function usingR3(){return he || !!de?.volvex}
             (g > 0.1 || t.hand || this.park || (c < 0.025 && (Bt || Math.abs(this.v)<.025) && !this.towX && !this.towS)) &&
             (!p || t.clutch || !M || t.hand || this.park || !this.engagement) &&
             ((this.u = this.v = this.w = 0), this.omega.fill(0)),
-          this.u > 0)
+          !reborn && this.u > 0)
         ) {
           let pe = Math.hypot(this.u, this.v);
           pe > Rw && ((this.u *= Rw / pe), (this.v *= Rw / pe));
         }
-        if(assisted)weaveAssist(this,e,t,i,l);
+        if(!reborn&&assisted)weaveAssist(this,e,t,i,l);
         // Taper yaw support away as the driver enters a slide.
-        if(touring && i.esp!==false && this.u>10 && !t.hand && this.support){
+        if(!reborn && touring && i.esp!==false && this.u>10 && !t.hand && this.support){
           const limit=9.5/this.u, target=R(this.u*Math.tan(this.steer)/l,-limit,limit);
           const gain=R((this.u-10)/18)*R(1-Math.abs(this.v/this.u)*6)*R(i.assist/100);
           this.w+=R(target-this.w,-.5,.5)*gain*this.support*1.9*e;
@@ -44243,7 +44274,7 @@ function usingR3(){return he || !!de?.volvex}
       driftAngle: xw,
       score: !0,
       traffic: !0,
-      tourHandling:false,tourHud:false,cityDensity:2,desertDensity: 2, police:true,
+      physicsMode:0,steerReturn:55,tourHandling:false,tourHud:false,cityDensity:2,desertDensity: 2, police:true,
       weave:0,weaveSlip:80,weaveBalance:75,weaveTurn:58,weaveReturn:72,weaveGrip:52,
       fuel: !0,
       smoke: !0,
@@ -44278,7 +44309,7 @@ function usingR3(){return he || !!de?.volvex}
     return (
       Lu(e, 0, pi),
       n.perf === 1 && n.graphicsRevision !== 1 && Lu(n, 1, pi),
-      { ...e, ...n, graphicsRevision: 1, bindings: { ...$w.bindings, ...n.bindings } }
+      { ...e, ...n, physicsMode: [0,1,2,3,4].includes(n.physicsMode)?n.physicsMode:0, graphicsRevision: 1, bindings: { ...$w.bindings, ...n.bindings } }
     );
   }
   function Ro(n) {
@@ -44366,6 +44397,7 @@ function usingR3(){return he || !!de?.volvex}
         horn: !!c.horn,
         clutch: !!c.clutch,
         steer: e && Number.isFinite(c.tourAxis) ? c.tourAxis : c.left ? -1 : c.right ? 1 : e && c.turnTap ? c.turnTap : h ? this.tilt.axis() : f,
+        digital: !!(c.left || c.right || (e && c.turnTap)) && !(e && Number.isFinite(c.tourAxis)),
         wheel: !h && !!i && (t.throttleAxis >= 0 || t.brakeAxis >= 0),
       };
     }
@@ -56673,10 +56705,19 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       if(tyreSoilAmount.value>0||paintWear.value.some(v=>v>0))tyreBodyFrame.value.copy(h.matrixWorld).invert();
       if(!Bt)this.tracks.update(e,t,v,g.wet,!_,Math.max(this.plan.level,3-Math.round((f.particles??100)*.03)),O);
       let Te = (f.speedFX && t.rush) || 0;
+      if(this.rbCameraCar!==t || this.rbCameraReset!==t.resetId || this.rbCameraMode!==t.rb){
+        this.rbCameraCar=t;this.rbCameraReset=t.resetId;this.rbCameraMode=t.rb;
+        this.tourLook=0;
+      }
       if ((m || (this.chaseCar = null), b)) {
         let [F, E, I, A, Q, oe] = this.head.update(t, e, f, this.look),
           Se = W((t.chaser ? .38 : usingR3()?-.321:-.372) + F, (t.chaser ? 1.094 : usingR3() ? 1.101 : 1.09) + f.height * 0.001 + E, (t.chaser ? Math.min(.202,.147+f.seat*.001+I) : (usingR3()?.111:.204)+f.seat*.001+I));
-        if(f.tourHandling&&!Bt){
+        if(t.rb){
+          this.tourLook=Qs(this.tourLook||0,R(t.w*.109,-.1,.1),e,.16);
+          Q-=this.tourLook;
+          oe+=R(t.roll*.23,-.032,.032);
+          Se.z+=R(t.ax*.0019,-.022,.022);
+        }else if(f.tourHandling&&!Bt){
           this.tourLook=Qs(this.tourLook||0,R((t.w||0)*.112,-.09,.09),e,.14);
           Q-=this.tourLook;
           oe+=R((t.roll||0)*.22,-.035,.035);
@@ -56692,7 +56733,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         let F = Math.hypot(t.u, t.v),
           E = Math.atan2(t.v, Math.max(5, Math.abs(t.u))),
           I = R((Math.abs(E) - 0.16) / 0.4),
-          A = t.yaw + E * (f.tourHandling&&!Bt ? .34+.21*I : .57+.26*I),
+          A = t.yaw + E * (t.rb ? .47+.25*I : f.tourHandling&&!Bt ? .34+.21*I : .57+.26*I),
           Q = t.h - 0.64 * R(t.h - t.plane, 0, 0.95);
         ((this.chaseCar !== t || this.chaseReset !== t.resetId) &&
           ((this.chaseHeight = Q),
@@ -56702,10 +56743,10 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
           (this.chasePitch = t.pitch)),
           (this.chaseHeight += (Q - this.chaseHeight) * (1 - Math.exp(-e * 13))));
         let oe = A - this.chaseYaw;
-        ((this.chaseYaw += Math.atan2(Math.sin(oe), Math.cos(oe)) * (1 - Math.exp(-e * 6.8))),
+        ((this.chaseYaw += Math.atan2(Math.sin(oe), Math.cos(oe)) * (1 - Math.exp(-e * (t.rb ? 6.9+3.1*I+1.6*Te : 6.8)))),
           (this.chasePitch += (t.pitch - this.chasePitch) * (1 - Math.exp(-e * 4.4))));
         let Se = this.chaseYaw - this.look[0] * 1.8,
-          Ee = 5.84 + R(F / 43) * 0.56 + 0.48 * Te + 0.31 * I + Math.max(0, 1.6 - u.aspect) * 1.65,
+          Ee = 5.84 + R(F / 43) * 0.56 + (t.rb?.64:.48) * Te + (t.rb?R(t.ax*.018,-.19,.15):0) + 0.31 * I + Math.max(0, 1.6 - u.aspect) * 1.65,
           z = t.x - Math.sin(Se) * Ee,
           ge = t.s - Math.cos(Se) * Ee,
           ae = Math.max(vt(ge, z - we(ge)) + 0.76, this.chaseHeight + 1.79 - this.chasePitch * Ee - this.look[1] * 1.8);
@@ -56716,8 +56757,8 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
             v - t.s - Math.cos(Se) * 2.65,
           ),
           u.rotateX(-te.wave * 0.024 * (t.kickFront || 0) + te.after * 0.006),
-          u.rotateZ(te.wave * 0.026 * (t.kickSide || 0)),
-          (u.fov = R(f.fov - 16 + R(F / 44) * 6 + 6.5 * Te + Math.max(0, 1.45 - u.aspect) * 31, 40, 95)));
+          u.rotateZ(te.wave * 0.026 * (t.kickSide || 0) + (t.rb?R(t.ay*.0017,-.018,.018):0)),
+          (u.fov = R(f.fov - 16 + R(F / 44) * 6 + (t.rb?8:6.5) * Te + Math.max(0, 1.45 - u.aspect) * 31, 40, 95)));
       } else if (o?.walk)
         (u.position.set(o.x, o.y, v - o.s), u.rotation.set(o.pitch, o.yaw, 0, "YXZ"), (u.fov = o.fov));
       else {
@@ -57026,7 +57067,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.8.6a LIVE</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.0 PHYSICS REBORN</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -57131,6 +57172,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       tiltDead: (n) => n + "\xB0",
       fov: (n) => n + "\xB0",
       particles: (n) => n + "%",
+      steerReturn: (n) => n + "%",
       scale: (n) => n + "%",
       view: (n) => n + " м",
     },
@@ -57302,6 +57344,8 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
             i("score", "Очки дрифта") +
             i("smoke", "Действие \xABЗакурить\xBB");
         return (
+          i("physicsMode","Физика",["Комфорт","Спорт","Симулятор","Дрифт","Классика"]) +
+          '<p class="assistNote" data-physics-note></p>' +
           n.rec.settings() + i("tourHandling","Горная физика") + i("tourHud","Интерфейс с рулём") + weaveMenu(n,s,i) +
           ((n.backdrop.hidden?desert&&!ridgeActive:s==="desert")&&!n.online ? i("police","Полицейские погони")+
             '<p class="assistNote">Патруль реагирует на скорость выше 120 км/ч, встречную полосу и ДТП. Оторвись на 150 м и продержись 6 секунд.</p>' : "") +
@@ -57333,6 +57377,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
         return (
           s +
           i("sensitivity", "Чувствительность", 1, 100) +
+          (t.physicsMode===4?"":i("steerReturn","Возврат руля",0,100)) +
           i("lock", "Обороты руля", { 720: "2 оборота", 900: "2,5 оборота", 1080: "3 оборота", 1440: "4 оборота" }) +
           i("chase", "Камера", ["Из салона", "Сзади"]) +
           ja("Камера и интерфейс", "camera", BC(i)) +
@@ -57385,6 +57430,13 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
     let e = n.p,
       t = n.root;
     if (n.tab === "Заезд") {
+      t.querySelector("[data-physics-note]").textContent=[
+        "Плавные кнопки, мягкий газ и устойчивый задний мост.",
+        "Быстрее отклик руля, плотнее подвеска.",
+        "Прямая реакция на газ и заметнее потеря сцепления на пределе.",
+        "Легче сорвать задние колёса. Для перекладки отпусти газ и поверни руль.",
+        "Исходная физика 0.8.6, включая старое управление."
+      ][e.physicsMode]+" Помощники настраиваются отдельно.";
       const active=!!(t.querySelector("[data-setting=weave]")&&+e.weave);
       for(const key in weaveSliders){
         const field=t.querySelector("[data-setting="+key+"]");
@@ -57394,7 +57446,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       t.querySelector("[data-setting=driftPower]").disabled = active||!e.easyDrift;
       t.querySelector("[data-setting=driftPower]").closest("label").hidden=!!e.classicDrift;
       t.querySelector("[data-setting=classicDrift]").disabled=active||!e.easyDrift;
-      let i = active?"Помощник дрифта доступен с обычной физикой":e.easyDrift && (e.classicDrift || e.driftPower > 0)
+      let i = active?"Для помощи в дрифте выбери обычный профиль шоссе":e.easyDrift && (e.classicDrift || e.driftPower > 0)
         ? e.cornerHelp
           ? e.magic && t.querySelector("[data-setting=magic]")
             ? "Выключи Magic"
@@ -59317,7 +59369,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.8.6a Live / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.0 Physics Reborn / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 

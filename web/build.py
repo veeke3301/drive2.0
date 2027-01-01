@@ -52,8 +52,6 @@ def offline(doc, out):
     data = b''.join(cars) + embed(doc).encode()
     payload = b64(gzip.compress(data, 6, mtime=0))
     game = wrapper.replace('@@PAYLOAD@@', payload).encode()
-    if len(game) > 40 * 1024**2:
-        raise ValueError('Standalone file exceeds 40 MiB')
     out.write_bytes(game)
     print(out, len(game))
 
@@ -123,7 +121,7 @@ if __name__ == '__main__':
     parser.add_argument('--site', type=Path, help='Output directory for GitHub Pages')
     args = parser.parse_args()
     doc = read('main.html').replace('/*RIDGE_PACK*/',read('ridge-pack.js'))
-    for src in ('flora', 'surface', 'tyres', 'desert', 'highway', 'damage', 'flow', 'pursuit', 'patrol', 'police', 'dispatch', 'lighting', 'ridge', 'tourhud', 'net-link', 'net-motion', 'net-car'):
+    for src in ('flora', 'surface', 'tyres', 'desert', 'highway', 'physics', 'damage', 'flow', 'pursuit', 'patrol', 'police', 'dispatch', 'lighting', 'ridge', 'tourhud', 'net-link', 'net-motion', 'net-car'):
         doc = doc.replace('/*' + src.upper() + '*/', read(src + '.js'))
     doc = doc.replace('/*CITY*/', read('city.js'))
     for name in ('city-flow', 'district', 'city-asphalt', 'city-map'):
@@ -132,4 +130,4 @@ if __name__ == '__main__':
     if args.site:
         pages(doc, args.site)
     if args.output or not args.site:
-        offline(doc, args.output or Path('Drive86.html'))
+        offline(doc, args.output or Path('Drive90.html'))

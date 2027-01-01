@@ -9,7 +9,7 @@ function weaveRoute(){
 }
 function weaveMenu(ui,selection,field){
   if(!(ui.backdrop.hidden?weaveRoute():Object.hasOwn(weaveMaps,selection)))return "";
-  return field("weave","Физика",["Обычная","Шашки"])+
+  return field("weave","Профиль шоссе",["Обычная","Шашки"])+
     ja("Настройки «Шашек»","weave",Object.entries(weaveSliders).map(([k,label])=>field(k,label,0,100)).join("")+
       '<p class="assistNote">При 0% подавления можно свободно уйти в занос. При 100% помощь максимальная. Ручник остаётся доступен.</p>');
 }

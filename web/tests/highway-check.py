@@ -7,7 +7,9 @@ script="""window.checkRoad=()=>{
  const check=(v,msg)=>{if(!v)throw Error(msg)};
  const hits=[],drifts=[],turns=[],passes=[],world={tiles:new Map()};
  // Isolate steering on an empty road, including the oncoming lane.
- Object.assign(ve,{desertDensity:0,magic:false,police:false});
+ // The old fixed 600 ms weave preset is retained in Classic. New
+ // contact-based lane changes have their own unassisted tests in physics.py.
+ Object.assign(ve,{physicsMode:4,desertDensity:0,magic:false,police:false});
  const p=Ri.pad(false);
  Object.assign(p,{gas:0,brake:0,steer:0,hand:false});
  for(const model of ["BMW","Chaser","Subaru"]){
