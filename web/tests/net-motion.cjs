@@ -46,3 +46,14 @@ env.uw(p,{...frame(1500),warp:2},.10,7.1);
 assert.equal(env.QT(p,.10).s,1500);
 assert.equal(p.samples.length,1);
 console.log('Reordering, stale timeout, wrap and respawn OK');
+// Startup: one frame queued behind a full second of map creation, then
+// the following second of traffic arrives in one burst.
+const boot={samples:[]};
+env.uw(boot,frame(0),11,0);
+for(let n=1;n<=20;n++)env.uw(boot,frame(55*n/20),11,n/20);
+boot.visual=env.QT(boot,11);
+assert(boot.visual.s>40 && boot.cursor>.77);
+for(let n=21;n<=40;n++)env.uw(boot,frame(55*n/20),10+n/20,n/20);
+boot.visual=env.QT(boot,12);
+assert(boot.visual.s>96 && boot.cursor>1.77);
+console.log('Map startup and suspended renderer OK');
