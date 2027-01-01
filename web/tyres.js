@@ -2,6 +2,7 @@
 // rendering pages use the floating origin. Preserve the airfield's own tracks.
 const ROAD_TAR=1, ROAD_GRAVEL=0, ROAD_SOIL=2, ROAD_SNOW=3;
 function wheelSurface(x,s,side,height) {
+  if(dmCity)return dmRoad(x,s)<.28?ROAD_TAR:ROAD_SOIL;
   if(desert)return desertPad(s,side) || Math.abs(side)<3.98 ? ROAD_TAR : ROAD_GRAVEL;
   if(Ce || (Ie && la(height)>.5))return ROAD_SNOW;
   if(Ie)return sd(x,s);

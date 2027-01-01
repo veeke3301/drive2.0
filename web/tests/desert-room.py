@@ -1,10 +1,11 @@
-"""Two clients, in-game Wi-Fi mode and a loopback relay. Usage: desert-room.py Drive81.html frames [--police]"""
+"""Two clients, in-game Wi-Fi mode and a loopback relay. Usage: desert-room.py Drive83.html frames [--police | --city]"""
 import base64, json, sys, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
 
+city='--city' in sys.argv
 game, out = map(Path, sys.argv[1:3])
 out.mkdir(parents=True,exist_ok=True)
 class Serve(SimpleHTTPRequestHandler):
@@ -77,16 +78,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),Serve) as server,sync_playwright() as p
           qa.fire("online");
         }""")
         print('Ready',flush=True)
-    a.evaluate("()=>{document.querySelector('#nickname').value='WellsA';document.querySelector('#roomMap').value='desert';document.querySelector('#roomMap').dispatchEvent(new Event('change'));document.querySelector('#desertRoomDensity').value='2';qa.fire('create')}")
+    a.evaluate("route=>{document.querySelector('#nickname').value='WellsA';document.querySelector('#roomMap').value=route;document.querySelector('#roomMap').dispatchEvent(new Event('change'));document.querySelector('#desertRoomDensity').value='2';qa.fire('create')}",'dimitrov' if city else 'desert')
     a.wait_for_function('qa.room?.connected',timeout=25000)
     code=a.evaluate('qa.room.code')
     b.evaluate("code=>{document.querySelector('#nickname').value='WellsB';document.querySelector('#joinCode').value=code;qa.fire('join')}",code)
     for i,tab in enumerate((a,b)):
         tab.wait_for_function('qa.room?.connected && qa.room.players.size===2',timeout=26000)
-        tab.evaluate("""i=>{
+        tab.evaluate("""([i,city])=>{
           qa.fire('crew');
           const q=qa,v=q.view,c=q.car;
-          if(q.room.stage.map!=='desert'||q.room.stage.density!==2||c.x!==14+i*6) throw Error(JSON.stringify([q.room.stage,c.x]));
+          if(q.room.stage.map!==(city?'dimitrov':'desert')||q.room.stage.density!==2||(city?c.x>-600:c.x!==14+i*6)) throw Error(JSON.stringify([q.room.stage,c.x]));
           c.park=false;q.room.teleport();
           const p=q.input.pad(false);
           Object.assign(p,{gas:.84,brake:0,steer:0,hand:false});
@@ -99,7 +100,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Serve) as server,sync_playwright() as p
               if(k%4===0)v.tracks.update(1/30,c,Math.floor(c.s/240)*240,0,true,0,1);
             }
           };
-        }""",i)
+        }""",[i,city])
     print('Driving',flush=True)
     for _ in range(7):
         for tab in (a,b):tab.evaluate('runPart()')
@@ -171,8 +172,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Serve) as server,sync_playwright() as p
         sys.exit(0)
     # Both cars have stopped. Keep software-rendered captures from timing out
     # the room while reading back the two canvases one at a time.
-    assert counts.get('world',0)>1 and counts.get('road',0)>1
-    print('Host traffic packets',counts['road'],flush=True)
+    assert counts.get('world',0)>1 and (city or counts.get('road',0)>1)
+    print('Network packets',counts,flush=True)
     for tab in (a,b):
         tab.evaluate('()=>{const t=performance.now();performance.now=()=>t;qa.room.update();qa.car.clock=5}')
     for i,tab in enumerate((a,b)):
@@ -192,8 +193,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Serve) as server,sync_playwright() as p
         (out/f'room-{i}.png').write_bytes(base64.b64decode(shot.pop('image')))
         print(shot,errors,flush=True)
         assert not errors and shot['mode']=='drive' and shot['seen'] and shot['peers']==1
-        assert sum(shot['traffic'])>=4 and not shot['gl'] and not shot['remoteTrails']
-        assert shot['other'][1]>6 and abs(shot['local'][0]-shot['other'][0])>4
+        assert sum(shot['traffic'])>=(1 if city else 4) and not shot['gl'] and not shot['remoteTrails']
+        assert (shot['other'][1]<-300 if city else shot['other'][1]>6) and abs(shot['local'][0]-shot['other'][0])>4
     for tab in (b,a):tab.evaluate("qa.fire('home')")
     a.wait_for_timeout(200)
     browser.close()

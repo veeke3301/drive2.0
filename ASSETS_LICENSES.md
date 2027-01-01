@@ -56,3 +56,9 @@
 | [2002 Mercedes-Benz CLK DTM · Dave Love SketchFab](https://sketchfab.com/3d-models/2002-mercedes-benz-clk-dtm-a095d33caeee45a0be3d7042f5d6ca70) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Сохранена ливрея. Перед распространением уточнить источник элементов R8LMP. |
 
 Встроенные отметки лицензий не подтверждают права на сторонние элементы и товарные знаки. Платные услуги не использовались.
+
+## Димитровград · версия 0.8.3
+
+Дороги, контуры домов, участки зелёных насаждений, названия улиц и железная дорога © [участники OpenStreetMap](https://www.openstreetmap.org/copyright). Выборка через [Overpass API](https://overpass-api.de/). Производная база геоданных [web/city.json](https://github.com/veeke3301/drive2.0/blob/main/web/city.json) доступна под [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Скачать базу](https://raw.githubusercontent.com/veeke3301/drive2.0/main/web/city.json). Границы, классификация и ширина улиц, этажность при отсутствии данных, траектория трафика и перекрытия адаптированы для игры.
+
+Высоты — [Terrain Tiles by Mapzen](https://registry.opendata.aws/terrain-tiles/), Skadi N54E049, [источники и атрибуция](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). Для этой местности использованы общедоступные высоты SRTM (NASA, USGS). В игре применяется сглаженная сетка с шагом 60 м и условным нулём. Пиксели, подписи и графика из снимка 2ГИС в игру не включены. Текстуры фасадов и знаков создаются в браузере. Строительные площадки на границе вымышлены. Карта служит для игры, не для навигации.

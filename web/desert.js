@@ -365,12 +365,12 @@ function desertVehicle(view,kind){
 }
 const desertColors=[0xd4c9bd,0x243d56,0x9b2622,0x34615b,0x463648,0xc38932,0xc5cbd6,0x343338];
 function desertDrawCars(view,car,origin,active){
-  if(!desert&&!view.desertPool)return;
+  if(!desert&&!dmCity&&!view.desertPool)return;
   const pool=view.desertPool??=[[],[],[]];
   for(const row of pool)for(const obj of row)obj.root.visible=obj.shadow.visible=false;
-  if(!desert||!active)return;
+  if(!(desert||dmCity)||!active)return;
   const used=[0,0,0];view.dentCount=0;
-  drawFlow(car,other=>{
+  const show=other=>{
     const row=pool[other.kind],i=used[other.kind]++;
     const prev=row.findIndex((v,j)=>j>i&&v.id===other.id);
     if(prev>i)[row[prev],row[i]]=[row[i],row[prev]];
@@ -387,13 +387,14 @@ function desertDrawCars(view,car,origin,active){
     root.visible=true;
     const {s,x,h,yaw,dir}=other;
     root.position.set(x,h+.013,origin-s);
-    root.rotation.set(Math.atan((desertY(s+1,0)-desertY(s-1,0))*.5*dir),-yaw,0,'YXZ');
+    root.rotation.set(dmCity?other.pitch:Math.atan((desertY(s+1,0)-desertY(s-1,0))*.5*dir),-yaw,0,'YXZ');
     for(const mat of paint)mat.color.set(desertColors[other.tint]);
     trafficDamage(view,vehicle,other,Math.abs(s-car.s));
-    for(const [hub,factor] of rubber)hub.rotation.x=factor*dir*s/.317;
+    for(const [hub,factor] of rubber)hub.rotation.x=factor*(dmCity?other.turn:dir*s)/.317;
     shadow.visible=true;Kg(shadow,other,origin);
-    shadow.material.opacity*=R((285-Math.abs(s-car.s))/85);
-  });
+    shadow.material.opacity*=R((285-(dmCity?Math.hypot(s-car.s,x-car.x):Math.abs(s-car.s)))/85);
+  };
+  if(dmCity)dmCars(car).forEach(show);else drawFlow(car,show);
   for(const row of pool)for(const obj of row)if(!obj.root.visible&&obj.dents)trafficDamage(view,obj,{},Infinity);
 }
 

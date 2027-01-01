@@ -229,7 +229,7 @@ class RoadOptics {
       const peer=view.friends?.models[i],f=g.visual;
       if(peer?.root.visible&&f)this.vehicle(peer.root,0,f.lights,f.brake);
     });
-    if(desert){
+    if(desert||dmCity){
       const on=night>.12||view.weather.wet>.12;
       view.desertPool?.forEach((row,k)=>{
         for(const v of row)if(v.root.visible)this.vehicle(v.root,k,on||v.head.visible||v.lenses[0]?.emissiveIntensity>0,v.stop.visible);
