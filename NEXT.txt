@@ -1,7 +1,7 @@
-DRIVE HTML 0.9.8 · https://veeke3301.github.io/drive2.0/?v=98
-https://github.com/veeke3301/drive2.0 · база main 4512150 · gh-pages 0c52139
-Вернули цифры скорости и передачи 0.9.2 с выровненным фоном. В адаптивном режиме без прежней помощи кнопка SET фиксирует текущую скорость 20–250 км/ч с округлением до целого. ±10 и отключение тормозом сохранены.
-Chromium assist-drive.py OK, assist.py 374/374. Проверить на Astra удобство SET при медленном заносе. Сборка python3 web/build.py Drive98.html --site site.
+DRIVE HTML 0.9.8 · https://veeke3301.github.io/drive2.0/?v=98hud
+https://github.com/veeke3301/drive2.0 · база main 4512150
+Вернули вид скорости и передачи 0.9.2 с выровненной подложкой. Круиз сохранён как в 0.9.7. Проверить на Astra.
+Сборка python3 web/build.py Drive98.html --site site.
 
 DRIVE HTML 0.9.7 · Руление 0.6.0 в Adaptive Drive Assist
 Играть https://veeke3301.github.io/drive2.0/?v=97

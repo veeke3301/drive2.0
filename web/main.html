@@ -43833,7 +43833,7 @@ function usingR3(){return he || !!de?.volvex}
     // 0 wheel, 1 buttons, 2 motion. Preserve old mobile layouts once.
     n.chase=n.chase===2?2:+!!n.chase;
     if(![0,1,2].includes(n.aidMode))n.aidMode=2;
-    n.cruiseKmh=R(Math.round(+n.cruiseKmh)||40,20,250);
+    n.cruiseKmh=R(Math.round(+n.cruiseKmh/10)||4,2,25)*10;
     if(n.tilt)n.tourSteering=2;
     else if(n.tourHud===false||![0,1,2].includes(n.tourSteering))n.tourSteering=1;
     delete n.tourHud;
