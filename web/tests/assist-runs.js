@@ -1,7 +1,7 @@
 // The pad holds friction constant and removes track walls. Strip and desert
 // runs keep the map, obstacles, surface and tyre model completely intact.
 const fixturePrefs={...ve};
-window.exercise=({model=0,mode=0,kmh=100,route='pad',mu=1.09,wet=0,trace=0,options={},steps,cruise=false,wheel=false,start=200})=>{
+window.exercise=({model=0,mode=0,kmh=100,route='pad',mu=1.09,wet=0,trace=0,options={},steps,cruise=false,wheel=false,start=200,offset=0})=>{
  jo(true,0,route==='snow',route==='pad'||route==='strip');desert=route==='desert';
  if(route==='soil'||route==='gravel'){
    const kind=route==='soil'?ROAD_SOIL:ROAD_GRAVEL;
@@ -14,7 +14,7 @@ window.exercise=({model=0,mode=0,kmh=100,route='pad',mu=1.09,wet=0,trace=0,optio
  if(route==='pad'){Gc=()=>mu;fb=()=>{};vt=()=>0}
  try{
  const world={tiles:new Map()},c=de=new Ja(start),p=Ri.pad(false);
- Object.assign(c,{x:we(start)+(desert?1.85:0),yaw:ft(start),u:kmh/3.6,v:0,gear:kmh<38?1:kmh<80?2:kmh<115?3:kmh<160?4:model===2?6:5,
+ Object.assign(c,{x:we(start)+offset+(desert?1.85:0),yaw:ft(start),u:kmh/3.6,v:0,gear:kmh<38?1:kmh<80?2:kmh<115?3:kmh<160?4:model===2?6:5,
                   x5:ve.x5,chaser:ve.chaser,volvex:ve.volvex,park:false,cruise});
  c.omega.fill(c.u/(c.x5?.37:Ws));Lo(c);
  let yaw=0,slip=0,drift=0,off=0,ticks=0,turn=0,esc=0,cut=0,reverse=0,jump=0,jerk=0,prev=0,started=false,lines=[];

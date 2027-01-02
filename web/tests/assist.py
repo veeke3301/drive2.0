@@ -1,4 +1,4 @@
-"""Run in Chromium. python web/tests/assist.py site results.json [unmodified-0.9.5-site]"""
+"""Run in Chromium. python web/tests/assist.py site results.json [unmodified-0.9.5-site] [--classic]"""
 from pathlib import Path
 import sys,json
 import physics
@@ -13,7 +13,10 @@ stop=[[900,0,0,1]]
 turn=[[120,1,.22],[120,0]]
 spin=[[72,1,0,0,H],[570,0]]
 manual=dict(easyDrift=False,classicDrift=False,magic=False,esp=False,abs=False,assist=0,weave=0)
-legacy=dict(legacyAids=True,classicDrift=True,easyDrift=True,cornerHelp=True)
+classic="--classic" in sys.argv
+if classic:sys.argv.remove("--classic")
+updated=dict(legacyAids=True,classicDrift=True,easyDrift=True,original060=False,cornerHelp=True)
+legacy=dict(updated,original060=True)
 out={}
 checks=[]
 def verify(test,*details):
@@ -23,7 +26,10 @@ def suite():
     def run(label,kmh,steps,options=None,**args):
         global name
         name=label
-        r=g[label]=page.evaluate('exercise',dict(model=model,kmh=kmh,steps=steps,options=options or {},**args))
+        prefs=options or {}
+        if classic and 'legacyAids' not in prefs:
+            prefs=dict(updated,**prefs)
+        r=g[label]=page.evaluate('exercise',dict(model=model,kmh=kmh,steps=steps,options=prefs,**args))
         verify(r['jerk']<5.5 or label.startswith('legacy'),'steer step',r['jerk'])
         return r
     for v in (20,30,40,60,90):

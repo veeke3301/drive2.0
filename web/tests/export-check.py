@@ -12,11 +12,15 @@ script = """window.checkRide=()=>{
     const v={weather:{time:1,wet:0,glass:{phase:0}},look:[0,0],world:{broken:new Map()}};
     // Deliberately change garage settings, including a forced stage car.
     const options={chaser:!chaser,volvex:!volvex};
-    for(let n=0;n<486;n++)tape.tick(car,{}, {},options,v,false);
+    for(let n=0;n<486;n++){
+      car.ada={preparing:n<2,spin:n>=478&&n<482?-1:0};
+      tape.tick(car,{}, {},options,v,false);
+    }
     car.chaser=!chaser;
     for(const read of [tape.reader(),tape.reader()]){
       for(const i of [0,239,240,242,0]){
         const b=read(i);
+        if(b.car.spinView!==(i===0?1:i===239||i===240?2:0))throw Error("Lost turn phase at "+i);
         for(const target of [b.car,b.p]){
           if(target.chaser!==chaser||target.volvex!==(volvex||stage))
             throw Error("Lost vehicle at "+i);

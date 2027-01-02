@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.8 Adaptive Drive Assist</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.9 Adaptive Drive Assist</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -7120,7 +7120,7 @@ t=0 0\r
   }
   var hd = (n) => n.split(" "),
     d3 = hd(
-      "s x h plane yaw pitch roll rollAngle rollSpeed lift snowDepth u v w ax ay heave airborne shock rush steer steerRate rim lastRim unwind gear shiftId shiftTime clutchLead rpm throttle brake engagement tractionCut slip skid clock meters temp fuel damage dirt mudCoat shattered hitSide kick kickAt kickSide kickFront wetAudio splash impact hitStrength rough resetId running park bogged overturned strikeId brokenParts shards",
+      "s x h plane yaw pitch roll rollAngle rollSpeed lift snowDepth u v w ax ay heave airborne shock rush steer steerRate rim lastRim unwind gear shiftId shiftTime clutchLead rpm throttle brake engagement tractionCut slip skid clock meters temp fuel damage dirt mudCoat shattered hitSide kick kickAt kickSide kickFront wetAudio splash impact hitStrength rough resetId running park bogged overturned strikeId brokenParts shards spinView",
     ),
     p3 = hd(
       "lights fogLights cabin heater window opening wiper hazard flash wash smoking smokeTime throwTime finishing lastRide radio rainfall wipeTick thunder skyTime",
@@ -42915,6 +42915,11 @@ function usingR3(){return he || !!de?.volvex}
     Qs = (n, e, t, i) => He(n, e, 1 - Math.exp(-t / i)),
     Ex = (n, e, t = usingR3() ? In.front - In.rear : 2.76) => Math.atan2(t * Math.tan(n), t - e * Math.tan(n)),
     Ja = class {
+      // Numeric phase also travels with the 60 Hz replay, without
+      // serialising ADA or recomputing gestures from recorded input.
+      get spinView() {
+        return this.ada?.spin ? 2 : this.ada?.preparing ? 1 : 0;
+      }
       constructor(e = 0) {
         (Object.assign(this, {
           fuel: 80,
@@ -43784,7 +43789,7 @@ function usingR3(){return he || !!de?.volvex}
       vsync: !1,
       day: 0,
       hud: !0,
-      aidMode:2,legacyAids:false,adaPower:75,adaCounter:90,adaDrift:90,adaAngle:32,
+      aidMode:2,legacyAids:false,original060:false,adaPower:75,adaCounter:90,adaDrift:90,adaAngle:32,
       adaTraction:45,adaStability:60,adaSurface:true,cruiseKmh:40,
       assist: 46,
       sensitivity: 60,
@@ -56609,7 +56614,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.8 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.9 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -56887,7 +56892,10 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
                 (n.lastRide ? "" : i("day", "Время суток", ["Утро", "День", "Вечер", "Ночь", "Смена суток"])),
           l =
             '<p class="assistNote" data-ada-note></p>' +
-            i("legacyAids","Прежняя помощь · 0.6.0 / 0.9.5") +
+            i("legacyAids","Классическая помощь · 0.6.0 / 0.9.5") +
+            i("easyDrift","Помощник дрифта") +
+            i("classicDrift","Стиль помощи",["Плавный · 0.9.5","Классический · 0.6.0"]) +
+            i("original060","Оригинал 0.6.0 · резерв") +
             i("adaPower","Общая сила помощи",0,100) +
             i("adaDrift","Помощь в дрифте",0,100) +
             i("adaAngle","Желаемый угол",12,42) +
@@ -56896,7 +56904,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
             i("adaStability","Стабилизация",0,100) +
             i("adaSurface","Адаптация к покрытию") +
             '<p class="assistNote" data-ada-controls>Круиз · выбери скорость кнопками − и +. Нажми на число для включения. Тормоз отключает круиз.<br>360° · от '+adaSpinKmh+' км/ч на широкой площадке. Удерживай ручник 0,4 с вместе со стрелкой или с рулём, вывернутым до упора. Для дрифта коснись ручника коротко. Тормоз прерывает манёвр. Если катишься назад, повтори жест для выхода.</p>' +
-          i("easyDrift", "Помощник дрифта") + i("classicDrift","Стиль помощи",["Плавный","Классический · 0.6.0"]) + i("driftPower", "Сила помощи, %", 0, 100) +
+          i("driftPower", "Сила помощи, %", 0, 100) +
           (r || a ? "" : i("magic", "Magic \xB7 помощь рулём")) +
             i("cornerHelp", "Помощь в поворотах") +
             i("fastRally", "Скоростное ралли") +
@@ -57034,14 +57042,16 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       for (let r of ["fastRally", "driftAngle"]) t.querySelector('[data-setting="' + r + '"]').disabled = !!i;
       let s = t.querySelector("[data-setting=driftAngle]").closest("label").nextElementSibling;
       ((s.hidden = !i), (s.textContent = active ? i : i ? i + ", чтобы менять скорость прохождения поворотов и угол." : ""));
-      const enabled=!!e.aidMode, old=enabled&&e.legacyAids, modern=enabled&&!old;
+      const enabled=!!e.aidMode, modern=adaAvailable(e), old=enabled&&!modern;
       const show=(keys,on)=>{for(const key of keys){
         const field=t.querySelector("[data-setting="+key+"]");
         if(field)field.closest("label").hidden=!on;
       }};
       show(["legacyAids","abs"],enabled);
       show(["adaPower","adaDrift","adaAngle","adaCounter","adaTraction","adaStability","adaSurface"],modern);
-      show(["classicDrift","easyDrift","assist","esp","magic","cornerHelp","fastRally","driftAngle"],old);
+      show(["classicDrift","easyDrift"],enabled&&e.legacyAids);
+      show(["original060"],enabled&&e.legacyAids&&e.easyDrift&&e.classicDrift);
+      show(["assist","esp","magic","cornerHelp","fastRally","driftAngle"],old);
       show(["driftPower"],old&&!e.classicDrift);
       show(["weaveGrip","weaveBalance","weaveSlip"],old);
       const profile=t.querySelector("[data-setting=weave]");
@@ -57053,8 +57063,9 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       }
       s.hidden=!old||s.hidden;
       t.querySelector("[data-ada-controls]").hidden=!modern;
-      t.querySelector("[data-ada-note]").textContent=old?"Прежняя система активна вместо ADA. Выбери классический стиль для версии 0.6.0.":
+      t.querySelector("[data-ada-note]").textContent=old?"Для круиза и 360° включи помощник дрифта, выбери классический стиль и выключи резерв.":
         !enabled?"Ручное управление. Выключены также ABS, круиз, 360° и помощь профиля «Шашки».":
+        adaClassic(e)?"Классика 0.6.0 с ADA · Регулируй угол газом и рулём. Доступны круиз и 360°.":
         e.aidMode===1?"ADA 2.0 · Спортивный. Позже вмешивается, больше свободы для скольжения.":
         "Adaptive Drive Assist 2.0 · Руление 0.6.0 с плавным самовыворотом под нагрузкой.";
     }
@@ -58863,7 +58874,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.8 Adaptive Drive Assist / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.9 Adaptive Drive Assist / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 

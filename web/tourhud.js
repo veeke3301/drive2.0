@@ -85,15 +85,34 @@ function tourCreate(ui,settings){
 #tourDeck [data-hold=hand] :is(path,circle){stroke:currentColor}
 #ui #tourDeck .tourFoot [data-hold=hand]:active{color:#6de3ff}
 #tourDeck [data-hold=hand]:after,#tourDeck [data-hold=hand]:before{display:none!important}
-#tourDeck .tourCruise{position:absolute;display:flex;bottom:max(.7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:linear-gradient(100deg,#10161ecc,#1219219e);border:1px solid #ffffff47;border-radius:calc(var(--btn)*.36);font-variant-numeric:tabular-nums}
-#tourDeck .tourCruise button{width:var(--btn);height:var(--btn);font:500 calc(var(--btn)*.53)/1 system-ui}
-#tourDeck .tourCruise button:active{color:#7df6ca}
-#tourDeck .tourCruise button:disabled{opacity:.33}
-#tourDeck .tourCruise [data-cc="0"]{width:calc(var(--btn)*1.85);font:700 calc(var(--btn)*.43)/1 system-ui;gap:1px;align-content:center;border-inline:1px solid #fff3}
-#tourDeck .tourCruise small{font:650 clamp(8px,1.3vh,12px)/1.1 system-ui;letter-spacing:.08em}
-#tourDeck .tourCruise [aria-pressed=true]{color:#8cfbd4;background:#055e4b85}
-#tourDeck .tourManeuver{position:absolute;bottom:calc(max(.7vh,env(safe-area-inset-bottom)) + var(--btn) + 8px);left:50%;transform:translateX(-50%);color:#afffe2;font:650 clamp(10px,1.8vh,16px)/1.3 system-ui;background:#081318bc;white-space:nowrap;border-radius:9px;padding:.42em .86em}
-@media(max-aspect-ratio:11/10){#tourDeck .tourCruise{left:auto;transform:none;right:var(--edge);--btn:clamp(28px,9vw,50px)}}
+#ui #tourDeck{--cc-size:min(10.3vw,clamp(36px,8vh,64px));--cc-edge:max(1.6vh,env(safe-area-inset-bottom))}
+#ui #tourDeck .tourCruise{
+  position:absolute;display:flex;align-items:center;right:max(4.2vw,env(safe-area-inset-right));bottom:var(--cc-edge);
+  border:1px solid #ffffff50;border-radius:100px;padding:2px;gap:2px;
+  background:linear-gradient(155deg,#354452ab,#0b131fd6);backdrop-filter:blur(7px);
+  box-shadow:inset 0 1px 1px #ffffff42,0 3px 10px #0003;color:white
+}
+#ui #tourDeck .tourCruise button{
+  width:var(--cc-size);height:var(--cc-size);border-radius:100px;
+  font:450 calc(var(--cc-size)*.58)/1 system-ui
+}
+#ui #tourDeck .tourCruise button:disabled{opacity:.35}
+#ui #tourDeck .tourCruise [data-cc="0"]{
+  width:calc(var(--cc-size)*2.12);background:#ffffff16;border:1px solid #fff3;
+  grid-template-columns:38% auto;grid-template-rows:.55em 1em;align-content:center;
+  font:750 calc(var(--cc-size)*.46)/1 system-ui;font-variant-numeric:tabular-nums
+}
+#ui #tourDeck .tourCruise svg{grid-row:1/3;width:65%;margin-left:18%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+#ui #tourDeck .tourCruise small{color:inherit;opacity:1;font:700 clamp(8px,calc(var(--cc-size)*.19),12px)/1.2 system-ui;letter-spacing:.06em}
+#ui #tourDeck .tourCruise button[aria-pressed=true]{color:#092b26;background:linear-gradient(150deg,#b2ffe5,#62dfc1);text-shadow:none;box-shadow:0 0 10px #57ffbc35}
+#ui #tourDeck .tourCruise button:enabled:active{background:#ffffff40;color:white;transform:scale(.94)}
+#tourDeck:has(.tourCruise:not([hidden])) .tourFoot{bottom:max(13vh,calc(var(--cc-edge) + var(--cc-size) + 13px))}
+#tourDeck .tourManeuver{position:absolute;bottom:4vh;left:50%;transform:translateX(-50%);color:#afffe2;font:650 clamp(10px,1.8vh,16px)/1.3 system-ui;background:#081318bc;white-space:nowrap;border-radius:9px;padding:.42em .86em}
+@media(max-aspect-ratio:13/10){
+  #ui #tourDeck .tourCruise{right:max(2vw,env(safe-area-inset-right))}
+  #tourDeck .tourShortcuts{--btn:min(9vw,6.4vh)}
+  #tourDeck .tourManeuver{bottom:calc(var(--cc-edge) + var(--cc-size) + 12px);max-width:31vw;white-space:normal;text-align:center}
+}
 </style>
 <div class="tourRead"><div class="tourNumbers"><i>N</i><small>${settings.manual?'MT':'AT'}</small><b>0</b><span>КМ/Ч</span></div><div class="tourDials">${tourDial(8,8,"RPM × 1000")}${tourDial(300,6,"КМ/Ч")}</div></div>
 <canvas class="tourMap" width="300" height="300"></canvas>
@@ -107,7 +126,9 @@ function tourCreate(ui,settings){
 <div class="tourFoot">${pad("hand",'<svg viewBox="0 0 95 60"><path d="M4 54V34L10 26 21 24 48 10 87 2Q96 2 92 14L52 22 27 34H45L50 40V55Z" fill="#0b0c11ce" stroke="#ccc9"/><circle cx="16" cy="40" r="4" fill="none" stroke="#eee9"/></svg>')}${pad("up","+")}${pad("brake","")}${pad("gas","")}${pad("down","−")}${settings.manual?pad("clutch","СЦ"):""}</div>
 <div class="tourCruise" role="group" aria-label="Круиз-контроль" hidden>
 <button data-cc="-10" aria-label="Снизить на 10 км/ч">−</button>
-<button data-cc="0" aria-label="Включить круиз" aria-pressed="false"><small>КРУИЗ</small><span></span></button>
+<button data-cc="0" aria-label="Включить круиз" aria-pressed="false">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19a10 10 0 1 1 16 0M5 13h1.5M7 8l1 1M12 6v1.5M18 8l-5 5M18 13h1.5"/><circle cx="12" cy="14" r="1.6"/></svg>
+<small>КРУИЗ</small><span></span></button>
 <button data-cc="10" aria-label="Добавить 10 км/ч">+</button></div><div class="tourManeuver" hidden></div>
 <div class="tourShortcuts">${["lights","fogLights","wiper","hazard","chase"].map(key=>'<button aria-label="'+Jf[key][1]+'" data-act="'+key+'">'+K2(key)+'</button>').join("")}</div>`;
   if(!pi)for(const part of host.querySelectorAll(".tourFoot,.tourWheel,.tourArrows,.tourShortcuts"))part.style.display="none";
@@ -116,7 +137,7 @@ function tourCreate(ui,settings){
   const cruise=el(".tourCruise"),set=el('[data-cc="0"]'),maneuver=el(".tourManeuver");
   cruise.onclick=e=>{
     const button=e.target.closest("[data-cc]");
-    if(!button||!de||ue.mode!=="drive"||!settings.aidMode||settings.legacyAids)return;
+    if(!button||!de||ue.mode!=="drive"||!adaAvailable(settings))return;
     e.stopPropagation();
     const delta=+button.dataset.cc;
     if(delta){settings.cruiseKmh=R(settings.cruiseKmh+delta,20,250);Ro(mi?{...settings,...mi}:settings)}
@@ -182,7 +203,7 @@ function tourMapDraw(canvas,car){
   g.closePath();g.fillStyle="#ff3457";g.fill();g.strokeStyle="#190913";g.lineWidth=3;g.stroke();
 }
 function tourAssist(panel,button,note,c,p){
-  const show=p.aidMode!==0&&!p.legacyAids&&(p.hud||pi);
+  const show=adaAvailable(p)&&(p.hud||pi);
   if(panel.hidden===show)panel.hidden=!show;
   if(!show){if(!note.hidden){note.hidden=true;note.textContent=""}return}
   if(panel.targetSpeed!==p.cruiseKmh||panel.on!==!!c.cruise){
@@ -190,7 +211,7 @@ function tourAssist(panel,button,note,c,p){
     button.setAttribute("aria-pressed",String(panel.on));
     button.setAttribute("aria-label",(panel.on?"Отключить":"Включить")+" круиз "+panel.targetSpeed+" км/ч");
     button.lastElementChild.textContent=panel.targetSpeed;
-    button.firstElementChild.textContent=panel.on?"КМ/Ч":"КРУИЗ";
+    button.querySelector("small").textContent=panel.on?"КМ/Ч":"КРУИЗ";
     panel.firstElementChild.disabled=panel.targetSpeed<=20;
     panel.lastElementChild.disabled=panel.targetSpeed>=250;
   }

@@ -1,4 +1,4 @@
-"""Rendered Chaser drive & simultaneous touch input. Usage: assist-drive.py site out"""
+"""Rendered Chaser drive & simultaneous touch input. Usage: assist-drive.py site out [--classic]"""
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 import sys,threading,time
@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 
 site,out=map(Path,sys.argv[1:3])
 out.mkdir(exist_ok=True,parents=True)
+classic="--classic" in sys.argv
 errors=[]
 start=time.monotonic()
 def log(*msg):print(round(time.monotonic()-start,1),*msg,flush=True)
@@ -41,13 +42,25 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     assert not field('adaPower').is_visible() and not field('abs').is_visible()
     field('aidMode').select_option('1')
     field('legacyAids').click()
-    assert field('classicDrift').is_visible() and not field('adaAngle').is_visible()
+    assert field('classicDrift').is_visible() and field('adaAngle').is_visible()
+    assert field('original060').is_visible() and not field('original060').is_checked()
+    field('original060').click()
+    assert not field('adaAngle').is_visible() and field('cornerHelp').is_visible()
+    field('original060').click()
+    field('classicDrift').select_option('0')
+    assert field('driftPower').is_visible() and not field('adaAngle').is_visible()
+    field('classicDrift').select_option('1')
     assert t.evaluate('qa.p.classicDrift&&qa.p.easyDrift')
     field('legacyAids').click()
     field('aidMode').select_option('2')
     assert field('adaPower').is_visible() and not field('classicDrift').is_visible()
     assert t.evaluate('''()=>{let p=JSON.parse(localStorage.getItem('drive2-v1'));
       return [p.aidMode,p.adaPower,p.adaDrift,p.adaCounter,p.adaTraction,p.adaStability,p.adaSurface]}''')==[2,75,90,90,45,60,True]
+    if classic:
+        field('legacyAids').click()
+        assert field('adaCounter').is_visible() and not field('cornerHelp').is_visible()
+        assert t.evaluate('''()=>{const p=JSON.parse(localStorage.getItem('drive2-v1'));
+          return p.classicDrift&&p.easyDrift&&p.legacyAids&&!p.original060}''')
     t.locator('[data-fold=aids]').evaluate('n=>n.scrollIntoView({block:"start"})')
     t.wait_for_timeout(500)
     snap('assist')
@@ -91,6 +104,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     cc(-10);cc(-10);cc(10);cc(0)
     assert t.evaluate('qa.car.cruise&&qa.p.cruiseKmh===30')
     assert abs(step(200,'cruise')[1]-30)<1
+    assert t.evaluate('!!qa.car.ada.classic')==classic
     driver=ctx.new_cdp_session(t)
     def touch(event,*points):
         contacts=[]
@@ -98,14 +112,48 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
             box=t.locator('.tourWheel' if k.startswith('wheel') else '[data-hold="'+k+'"]').bounding_box()
             contacts.append(dict(x=box['x']+box['width']*(1.04 if k=='wheelRight' else .5),y=box['y']+box['height']*.5,id=i+1))
         driver.send('Input.dispatchTouchEvent',dict(type='touch'+event,touchPoints=contacts))
+    if classic:
+        cc(10)
+        assert abs(step(170)[1]-40)<1
+        touch('Start','right')
+        step(5)
+        touch('Start','right','hand')
+        step(5)
+        touch('End')
+        touch('Start','right')
+        data=step(19,'slide')
+        assert data[5] and not data[4] and t.evaluate('Math.abs(qa.car.slip)>.15')
+        touch('End')
+        # Already heading across the runway. Stop before the edge rather
+        # than expecting the car to turn back towards the centreline.
     touch('Start','brake')
     assert not step(2)[5]
+    if classic:assert abs(step(26)[1])<1
     touch('End')
+    if classic:t.evaluate('qa.p.chase=2')
     t.evaluate('place(120)')
+    if classic:
+        step(1,'before')
+        azimuth=t.evaluate('qa.view.driftRig.yaw')
+        def check_lock():
+            assert t.evaluate('heading=>Math.abs(qa.view.driftRig.yaw-heading)<1e-6',azimuth)
+        cc(0)
+        assert t.evaluate('qa.car.cruise')
     touch('Start','right','hand')
-    assert step(11)[4]==1
+    if classic:
+        step(5,'entry')
+        assert step(6,'start')[4]==1
+        check_lock()
+    else:assert step(11)[4]==1
+    assert not t.evaluate('qa.car.cruise')
     touch('End')
-    step(29,'spin')
+    if classic:
+        for i in range(3):
+            step(8,'spin'+str(i))
+            check_lock()
+        step(5,'spin')
+        check_lock()
+    else:step(29,'spin')
     touch('Start','brake')
     assert not step(4)[4]
     touch('End')
@@ -113,7 +161,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     touch('Start','right','hand')
     assert step(6)[4]==1
     touch('End')
-    end=step(64,'exit')
+    if classic:
+        for i in range(3):step(12,'resume'+str(i))
+        end=step(28,'exit')
+    else:end=step(64,'exit')
     assert end[1]>2 and abs(end[3]-360)<20
     t.evaluate("""()=>{qa.fire('pause');qa.fire('settings');document.querySelector('[data-act="tab:Руль"]').click()}""")
     field('tourSteering').select_option('0')
@@ -130,5 +181,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
         log(hz,'Hz',u,y,x,damage)
         assert abs(y-360)<10 and 15<u<38 and abs(x)<10 and not damage
     assert not errors,errors
+    # Verify the interactive row on narrow devices without reloading WebGL.
+    layout=ctx.new_page()
+    layout.set_content(t.evaluate("""()=>'<meta name="viewport" content="width=device-width">'+
+        Array.from(document.head.querySelectorAll('style'),s=>s.outerHTML).join('')+
+        '<div id="ui" class="mobile">'+document.querySelector('#tourDeck').outerHTML+'</div>'"""))
+    for w,h in [(1024,640),(1992,1240),(844,390),(640,320),(390,844),(360,640)]:
+        layout.set_viewport_size(dict(width=w,height=h))
+        assert layout.evaluate("""()=>{
+          const rect=s=>document.querySelector(s).getBoundingClientRect();
+          const c=rect('.tourCruise'),p=rect('.tourFoot'),quick=rect('.tourShortcuts');
+          return c.width>0 && c.right<=innerWidth && c.bottom<=innerHeight && c.top>p.bottom &&
+                 c.left>quick.right && [...document.querySelectorAll('[data-cc]')].every(b=>{
+                    const r=b.getBoundingClientRect();
+                    return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('[data-cc]')===b
+                 })
+        }"""),(w,h)
+    layout.close()
     log('OK')
     b.close()

@@ -68,7 +68,16 @@ function rbSteer(c,dt,input,p,speed,base,gain){
   let movement=R(Qs(old,target,dt,tau)-old,-rate*dt,rate*dt);
   // Limit changes in rack velocity during self-steer. Keep normal taps
   // and explicit corrections responsive.
-  if(c.ada?.blend>.001){
+  if(c.ada?.classic && c.ada.active && !c.ada.spin && !c.ada.preparing && !input.wheel){
+    // Ease rack velocity, including when a digital button is released.
+    // Do not filter the calibrated full-lock + handbrake gesture.
+    const accel=16+9*Math.abs(raw)+9*slide;
+    // After a 360, allow a full-rate catch before restoring the softer limit.
+    const comfort=1.04+.26*Math.abs(raw)+.35*Su(Math.abs(c.w),1,2.4);
+    const limit=He(comfort,rate,Su(c.ada.recover,0,.4));
+    const velocity=Qs(c.steerRate,R(movement/dt,-limit,limit),dt,.026);
+    movement=dt*R(velocity,c.steerRate-accel*dt,c.steerRate+accel*dt);
+  }else if(c.ada?.blend>.001){
     const dv=dt*(16+14*Math.abs(input.steer));
     const travel=dt*(.94+.28*Math.abs(input.steer));
     const eased=R(R(movement,-travel,travel),(c.steerRate-dv)*dt,(c.steerRate+dv)*dt);

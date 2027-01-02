@@ -1,4 +1,4 @@
-// DRIVE 0.9.6 — Adaptive Drive Assist. SI, body axes +u forward, +v right.
+// DRIVE 0.9.9 — Adaptive Drive Assist. SI, body axes +u forward, +v right.
 // This module writes controls only. It doesn't know where the road is.
 const adaSpinKmh=100;
 const adaTunes = [
@@ -8,15 +8,24 @@ const adaTunes = [
   [.098,.083,.90,6.3], // STI
   [.151,.089,.84,4.8]  // X5
 ];
+// Shared by the settings panel, HUD and physics. The original controller
+// is opt-in. Existing classic saves use the updated 0.6.0 response.
+function adaClassic(p) {
+  return !!(p.legacyAids && p.easyDrift && p.classicDrift && !p.original060);
+}
+function adaAvailable(p) {
+  return !!(p.aidMode??2) && (!p.legacyAids || adaClassic(p));
+}
 function adaState(c,p) {
-  const mode=+(p.aidMode??2), legacy=!!mode&&!!p.legacyAids;
+  const mode=+(p.aidMode??2), classic=!!mode&&adaClassic(p);
+  const legacy=!!mode&&!!p.legacyAids&&!classic;
   let a=c.ada;
-  if(!a || a.source!==p || a.mode!==mode || a.legacy!==legacy || a.chassis!==c.rb) {
+  if(!a || a.source!==p || a.mode!==mode || a.legacy!==legacy || a.classic!==classic || a.chassis!==c.rb) {
     Lw(c); c.arc=c.aim=null;
-    c.ada=a={source:p,mode,legacy,chassis:c.rb,input:{},prefs:legacy?p:Object.assign(Object.create(p),{
+    c.ada=a={source:p,mode,legacy,classic,classicAngle:0,chassis:c.rb,input:{},prefs:legacy?p:Object.assign(Object.create(p),{
       easyDrift:false,classicDrift:false,magic:false,esp:false,assist:0,weaveGrip:0,weaveBalance:0,weaveSlip:0
     }),cut:0,esc:0,correction:0,weight:0,intent:0,dir:0,landing:0,air:0,hold:0,latch:false,
-      rack:0,blend:0,spin:0,manual:0,integral:0,demand:0,active:false};
+      rack:0,blend:0,spin:0,recover:0,manual:0,integral:0,demand:0,active:false};
     if(!mode||legacy)c.cruise=false;
   }
   if(!legacy){
@@ -38,7 +47,10 @@ function adaCruise(c,a,t,dt,speed) {
   const coasting=t.hand||c.support<.65||t.gas>.03||Math.abs(c.slip)>.82;
   const feed=.07+.00031*goal*goal+R(c.grade*2,-.23,.38);
   const request=.24*error+a.integral+feed;
-  if(!coasting&&c.shiftTime<=0&&((request<1&&error>0)||(request>0&&error<0)))
+  // Bleed off the extra pedal accumulated in a bend. Otherwise the PI
+  // keeps accelerating after the tyres regain longitudinal grip.
+  if(a.classic && Math.abs(c.slip)>.085)a.integral=Qs(a.integral,0,dt,.28);
+  else if(!coasting&&c.shiftTime<=0&&((request<1&&error>0)||(request>0&&error<0)))
     a.integral=R(a.integral+.115*error*dt,-.35,.73);
   a.demand=Qs(a.demand,coasting?0:R(request,-.24,1),dt,coasting?.06:.14);
   if(coasting)return;
@@ -54,6 +66,7 @@ function adaGesture(c,a,t,dt,speed){
   else if(a.spin)a.latch=true;
   const brake=t.brake>.02;
   if(a.spin)a.elapsed+=dt;
+  a.recover=Math.max(0,a.recover-dt);
   if(a.spin&&(brake||c.impact>0||c.park||c.support<.32||t.clutch||
      t.steer*a.spin<-.69||speed<2.8||a.elapsed>6)){
     a.spin=0;a.manual=1;
@@ -96,7 +109,7 @@ function adaGesture(c,a,t,dt,speed){
     else a.turn=done<1.05+.55*wind?1:.4*wind;
     t.hand=!a.reverse&&done<(c.rb?2.90:.92);
     t.gas=0;t.clutch=true;
-    if(left<.15+Math.max(0,rate)*.14){a.spin=0;a.manual=0;a.hold=0}
+    if(left<.15+Math.max(0,rate)*.14){a.spin=0;a.manual=0;a.hold=0;a.recover=.95}
   }else if(a.latch&&!a.manual){t.hand=false;t.steer=0}
 }
 
@@ -113,10 +126,12 @@ function adaUpdate(c,a,dt,input,mass,iz,base,radius){
   t.digital=input.digital;t.wheel=input.wheel;t.rimTouch=input.rimTouch;
   const speed=Math.hypot(c.u,c.v);
   adaGesture(c,a,t,dt,speed);
+  // Keep the existing 360 calibration for a qualifying full-lock hold.
+  a.preparing=!!a.hold && a.entrySpeed>=(a.reverse?5:adaSpinKmh/3.6);
   adaCruise(c,a,t,dt,speed);
   const master=R(+p.adaPower*.01)*(a.mode===1?.59:1);
   a.active=!!a.spin||!!master&&!a.manual;
-  if(!a.active||a.spin){a.rack=a.blend=a.esc=a.cut=a.weight=0;return t}
+  if(!a.active||a.spin){a.classicAngle=a.rack=a.blend=a.esc=a.cut=a.weight=0;return t}
   const index=c.x5?3:usingR3()?2:c.chaser?1:0,car=rbFleet[index],tune=adaTunes[index];
   const awd=index>=2;
   let front=0,rear=0,slip=0,load=0,compression=0;
@@ -155,15 +170,34 @@ function adaUpdate(c,a,dt,input,mass,iz,base,radius){
   if(entry||power&&a.intent<.05)a.dir=Math.sign(t.steer||c.w);
   if(entry||power)a.intent=1;
   else {
-    const sustain=(angle>.08||c.cruise&&Math.abs(t.steer)>.35)&&(t.gas>.14||c.cruise);
-    a.intent=Math.max(0,a.intent-dt*(t.brake>.07?6:sustain?.21:1.55));
+    const driving=!a.classic||Math.abs(t.steer)>.08||input.gas>.15;
+    const sustain=driving&&(angle>.08||c.cruise&&Math.abs(t.steer)>.35)&&(t.gas>.14||c.cruise);
+    const decay=a.classic ? .21*(1-Su(input.gas,.28,.62)) : .21;
+    a.intent=Math.max(0,a.intent-dt*(t.brake>.07?6:sustain?decay:1.55));
   }
   if(a.intent&&!entry&&a.dir*c.w<-.18&&a.dir*predicted>.08)a.dir=-a.dir;
   const intent=a.intent*drift*contact;
-  const wanted=-a.dir*Math.min(.70,p.adaAngle*Math.PI/180*tune[2])*
-    intent*(.58+.42*R(Math.max(t.gas,c.cruise?.65:0)+(t.hand?.65:0)));
+  const guided=a.classic&&!a.preparing;
+  const angleLimit=Math.min(.70,p.adaAngle*Math.PI/180*tune[2]);
+  let wanted=-a.dir*angleLimit*intent*(.58+.42*R(Math.max(t.gas,c.cruise?.65:0)+(t.hand?.65:0)));
+  if(a.classic){
+    // Use the progressive throttle response of $x. A short handbrake
+    // initiates rotation, then the driver controls the angle. Signed
+    // filtering lets opposite inputs cross zero without a step in yaw.
+    const pedal=c.cruise?Math.max(.58,input.gas):He(c.throttle,input.gas,.46);
+    const turn=a.dir*t.steer;
+    const request=R(.025+.80*pedal*(.57+.43*pedal)+.175*turn)*(.58+.42*Su(pedal,.10,.46));
+    const goal=-a.dir*angleLimit*intent*request*(1-R(t.brake*3));
+    const tau=goal*a.classicAngle<0 ? .085 : Math.abs(goal)>Math.abs(a.classicAngle) ? .068 : .16;
+    a.classicAngle=Qs(a.classicAngle,goal,dt,tau);
+    if(guided)wanted=a.classicAngle;
+  }
   // beta' = course rate - yaw rate. Use a short prediction to catch a
   // breakaway before a large angle develops, then allow a deliberate slide.
+  // Feed the projected slip error and its rate into the same rack as
+  // $x. Fade the correction as the front axle unloads on crests.
+  const trail=R(front/(mass*9.81*(-car.rear/base)))*Math.min(c.contact[0],c.contact[1]);
+  const following=guided?Su(angle,.025,.165)*intent*trail:0;
   const error=predicted-wanted, excess=Math.max(0,(intent>.15?-a.dir:Math.sign(predicted))*error-.055);
   const delay=a.mode===1?.021:0;
   const rolling=predicted*c.w>0?Su(speed,6,13):1;
@@ -172,25 +206,26 @@ function adaUpdate(c,a,dt,input,mass,iz,base,radius){
   const yawAccel=R((desired-c.w)*tune[3],-8,8);
   const force=(iz*yawAccel-car.rear*mass*c.ay)/base;
   const align=Math.atan2(c.v+car.front*c.w,Math.max(c.u,3));
-  const solution=align+adaBrush(force,front,car.cf*(1-.21*soft))+.076*swinging*rate;
+  const solution=align+adaBrush(force,front,car.cf*(1-.21*soft))+.076*swinging*rate
+    +following*(.068*rate+.18*error)*tune[2];
   const override=predicted*t.steer>0?Math.abs(t.steer):0;
   // Reuse the 0.6.0 throttle / opposite-lock law, without its route
   // follower or chassis forces. Unload the rack at lift-off and leave
   // emergency catches to the predictive controller.
-  const trail=R(front/(mass*9.81*(-car.rear/base)))*Math.min(c.contact[0],c.contact[1]);
   const grip=Su(-a.dir*beta,.025,.17)*intent*trail*counter*master;
   const blend=grip*(1-.82*swinging)*(1-override);
   a.blend=Qs(a.blend,blend,dt,blend>a.blend?.065:.095);
   const classic=$x(c,t,solution,a.dir,1,car.front);
-  const offset=R(classic-solution,-.105,.105)*a.blend;
+  const offset=R(classic-solution,-.105,.105)*a.blend*(1-.37*following);
   a.rack=Qs(a.rack,offset,dt,.052);
   a.correction=R(solution+a.rack,-A0,A0);
   // At walking speed the CG moves sideways in a tight turn even when
   // the rear axle is tracking. Distinguish this from actual rear slip.
   a.entry=contact*intent*master*Su(speed,4,8)*(1-Su(speed,11,18))*Su(Math.abs(t.steer),.32,1)*
     (1-Su(-a.dir*predicted,.08,.28))*R(1.7*a.dir*t.steer);
+  if(guided)a.entry*=.68+.32*R(Math.abs(wanted)*2);
   const need=R(master*counter*(1.17+.54*risk+(a.mode===1?1.06*risk*risk:0)));
-  a.weight=Qs(a.weight,contact*risk*need*(1-.42*override*(1-swinging)),dt,.038);
+  a.weight=Qs(a.weight,contact*Math.max(risk,R(following*1.11))*need*(1-.42*override*(1-swinging)),dt,.038);
   a.sensitivity=1-contact*master*Su(speed,16,54)*(.055+.13*soft+.17*bump);
   const danger=Su(excess,.055,.245)*Su(-Math.sign(beta)*rate,-.24,.6);
   const emergency=R(danger+.36*bump*Su(angle,.02,.15)+.48*swinging);

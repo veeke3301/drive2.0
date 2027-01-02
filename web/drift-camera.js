@@ -44,25 +44,39 @@ function driftCamera(view,car,f,dt,origin,rush){
   const slip=Math.atan2(car.v,Math.max(.5,car.u));
   const bias=forward*smooth((speed-2)/7)*smooth((Math.abs(slip)-.018)/.13);
   const angle=R(slip,-1.47,1.47)*bias*f.camSwing*.01;
-  const heading=car.yaw+angle;
+  // If the player switches to DRIFT CAM mid-turn, start on the
+  // trajectory. An existing camera keeps its actual pre-turn azimuth.
+  const heading=car.yaw+(car.spinView===2?Math.atan2(car.v,car.u):angle);
   const h=car.h-.55*R(car.h-car.plane,0,.9);
   const pace=f.speedFX?smooth(speed/52)+.42*rush:0,slide=smooth(Math.abs(angle)/1.1);
   let d=view.driftRig;
   if(!d || d.car!==car || d.reset!==car.resetId || Math.hypot(d.x-car.x,d.s-car.s)>16){
     d=view.driftRig={car,reset:car.resetId,yaw:heading,goal:heading,h,pitch:car.pitch,
-      pace,slide,bank:0,arm:0,phase:0};
+      pace,slide,bank:0,arm:0,phase:0,hold:0,recover:0};
   }
   d.x=car.x;d.s=car.s;
   const time=.038+.00125*f.camSmooth;
   const blend=t=>1-Math.exp(-dt/t);
-  // Two damped stages on the shortest arc, including crossings of +/- pi.
-  d.goal+=wrap(heading-d.goal)*blend(time*.55);
-  d.yaw+=R(wrap(d.goal-d.yaw)*blend(time),-4.9*dt,4.9*dt);
+  // Lock the world-space boom direction from the qualified gesture,
+  // letting the car rotate under it. A short handbrake tap has no tail.
+  if(car.spinView===2){d.hold=.32;d.recover=2.4}
+  else d.hold=Math.max(0,d.hold-dt);
   d.h+=(h-d.h)*blend(.075);
-  d.pitch+=(R(car.pitch,-.32,.32)-d.pitch)*blend(.21);
-  d.pace+=(pace-d.pace)*blend(.38);
-  d.slide+=(slide-d.slide)*blend(.21);
-  d.bank+=(R((car.ay||0)*.0015,-.018,.018)-d.bank)*blend(.24);
+  if(!car.spinView && !d.hold){
+    // A brake interruption may leave the car pointing backwards.
+    // Reacquire on the shortest arc without whipping around the car.
+    const lag=d.recover?time+.18:time, maxStep=(d.recover?1.95:4.9)*dt;
+    d.goal+=wrap(heading-d.goal)*blend(lag*.55);
+    d.yaw+=R(wrap(d.goal-d.yaw)*blend(lag),-maxStep,maxStep);
+    if(d.recover){
+      d.recover=Math.max(0,d.recover-dt);
+      if(Math.abs(wrap(heading-d.yaw))<.035 && Math.abs(wrap(d.goal-d.yaw))<.035)d.recover=0;
+    }
+    d.pitch+=(R(car.pitch,-.32,.32)-d.pitch)*blend(.21);
+    d.pace+=(pace-d.pace)*blend(.38);
+    d.slide+=(slide-d.slide)*blend(.21);
+    d.bank+=(R((car.ay||0)*.0015,-.018,.018)-d.bank)*blend(.24);
+  }
   d.phase+=dt*(22+speed*.68);
   const yaw=d.yaw-view.look[0]*1.8, dx=-Math.sin(yaw),ds=-Math.cos(yaw);
   const distance=f.camDistance*.1+(car.x5?.58:0)+.58*d.pace+.52*d.slide+Math.max(0,1.55-cam.aspect)*2;
