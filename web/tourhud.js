@@ -205,8 +205,8 @@ function tourMapDraw(canvas,car){
 function tourAssist(panel,button,note,c,p){
   const show=adaAvailable(p)&&(p.hud||pi);
   if(panel.hidden===show)panel.hidden=!show;
-  if(!show){if(!note.hidden){note.hidden=true;note.textContent=""}return}
-  if(panel.targetSpeed!==p.cruiseKmh||panel.on!==!!c.cruise){
+  if(!show&&!(originalSpin(p)&&(p.hud||pi))){if(!note.hidden){note.hidden=true;note.textContent=""}return}
+  if(show&&(panel.targetSpeed!==p.cruiseKmh||panel.on!==!!c.cruise)){
     panel.targetSpeed=p.cruiseKmh;panel.on=!!c.cruise;
     button.setAttribute("aria-pressed",String(panel.on));
     button.setAttribute("aria-label",(panel.on?"Отключить":"Включить")+" круиз "+panel.targetSpeed+" км/ч");

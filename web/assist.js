@@ -13,6 +13,9 @@ const adaTunes = [
 function adaClassic(p) {
   return !!(p.legacyAids && p.easyDrift && p.classicDrift && !p.original060);
 }
+function originalSpin(p){
+  return !!(p.aidMode && p.legacyAids && p.original060 && p.easyDrift && p.classicDrift);
+}
 function adaAvailable(p) {
   return !!(p.aidMode??2) && (!p.legacyAids || adaClassic(p));
 }
@@ -120,7 +123,19 @@ function adaBrush(force,capacity,stiffness) {
   return Math.sign(force)*Math.atan(3*(1-Math.cbrt(1-q))/stiffness);
 }
 function adaUpdate(c,a,dt,input,mass,iz,base,radius){
-  if(a.legacy||!a.mode)return input;
+  if(a.legacy){
+    // Observe the gesture without touching the original drift inputs.
+    if(!originalSpin(a.source))return input;
+    const t=Object.assign(a.input,input), was=a.spin;
+    adaGesture(c,a,t,dt,Math.hypot(c.u,c.v));
+    a.active=!!a.spin;
+    if(a.spin&&!was){
+      Lw(c); c.arc=c.aim=null;
+      a.spinPrefs=Object.assign(Object.create(a.source),{classicDrift:false,easyDrift:false,magic:false,esp:false,assist:0});
+    }
+    return a.spin||was||a.latch?t:input;
+  }
+  if(!a.mode)return input;
   const p=a.source,t=a.input;
   t.steer=input.steer;t.hand=input.hand;t.gas=input.gas;t.brake=input.brake;t.clutch=input.clutch;
   t.digital=input.digital;t.wheel=input.wheel;t.rimTouch=input.rimTouch;

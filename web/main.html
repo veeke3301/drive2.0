@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.9a Adaptive Drive Assist</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.9b Adaptive Drive Assist</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -43153,6 +43153,7 @@ function usingR3(){return he || !!de?.volvex}
           d = (i.diff ?? 58) / 58;
         this.boost = i.boost === 3 ? 3 : i.boost === 2 ? 2 : 1;
         t=adaUpdate(this,driver,e,t,a,o,l,radius);
+        if(driver.legacy && driver.spin)i=driver.spinPrefs;
         if(driver.classic){
           adaCorner(this,driver,t,s,e);
           const bend=driver.bend;
@@ -43167,7 +43168,7 @@ function usingR3(){return he || !!de?.volvex}
         if (
           (g < 0.15 && (this.blockReverse = !1),
           !i.manual &&
-            (this.gear > 0 && c < 0.45 && (Bt && driver.legacy || Math.hypot(c,this.v)<.45) && g > 0.5 && !p && !this.park && !this.blockReverse
+            (this.gear > 0 && c < 0.45 && (Bt && driver.legacy && !driver.spin && !driver.manual || Math.hypot(c,this.v)<.45) && g > 0.5 && !p && !this.park && !this.blockReverse
               ? ((this.reverseHold += e), this.reverseHold > 0.52 && this.requestGear(-1))
               : (this.reverseHold = 0),
             // Keep braking in R until the clutch delay has ended and first is engaged.
@@ -43440,7 +43441,7 @@ function usingR3(){return he || !!de?.volvex}
           ((this.w += pe * e), (this.v = Qs(this.v, 0, e, 0.19)));
         }
         if (
-          (c < 0.35 && (Bt && driver.legacy || Math.hypot(c,this.v)<.35 && Math.abs(this.w)<.5) &&
+          (c < 0.35 && (Bt && driver.legacy && !driver.spin && !driver.manual || Math.hypot(c,this.v)<.35 && Math.abs(this.w)<.5) &&
             (g > 0.1 || t.hand || this.park || (c < 0.025 && (Bt || Math.abs(this.v)<.025) && !this.towX && !this.towS)) &&
             (!p || t.clutch || !M || t.hand || this.park || !this.engagement) &&
             ((this.u = this.v = this.w = 0), this.omega.fill(0)),
@@ -56623,7 +56624,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.9a ADA</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.9b ADA</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -57073,7 +57074,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       }
       s.hidden=!old||s.hidden;
       t.querySelector("[data-ada-controls]").hidden=!modern;
-      t.querySelector("[data-ada-note]").textContent=old?"Для круиза и 360° включи помощник дрифта, выбери классический стиль и выключи резерв.":
+      t.querySelector("[data-ada-note]").textContent=originalSpin(e)?"Оригинал 0.6.0 · Для 360° от 100 км/ч удерживай полный поворот и ручник 0,4 с. Тормоз прерывает манёвр.":old?"Для 360° включи помощник дрифта и выбери классический стиль.":
         !enabled?"Ручное управление. Выключены также ABS, круиз, 360° и помощь профиля «Шашки».":
         adaClassic(e)?"Классика 0.6.0 с ADA · Регулируй угол газом и рулём. Доступны круиз и 360°.":
         e.aidMode===1?"ADA 2.0 · Спортивный. Позже вмешивается, больше свободы для скольжения.":
@@ -58884,7 +58885,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.9a Adaptive Drive Assist / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.9b Adaptive Drive Assist / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 

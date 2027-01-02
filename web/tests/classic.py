@@ -42,6 +42,14 @@ with physics.sync_playwright() as pw:
     steer=[run(start+[[180,s,.72],[200,0]],wheel=True)['slip'] for s in (0,.45,1)]
     print('Chaser 80 km/h peak slip by pedal',gas,'and steering',steer)
     assert gas[0]<gas[1]<gas[2] and steer[0]<steer[1]<steer[2]
+    for model in range(4):
+        for direction in (-1,1):
+            for speed in (100,120,150):
+                result=run([[72,direction,0,0,True],[570,0]],model,speed,True,route="strip")
+                assert result['started'] and abs(result['end']-360*direction)<18 and not result['damage'], (model,speed,result['end'])
+            assert not run([[42,direction,0,0,True],[100,0]],model,120,True)['started']
+            assert not run([[72,direction,0,0,True],[100,0]],model,80,True)['started']
+    print("24 original 360 runs and 16 rejected gestures OK")
     if len(sys.argv)>2:
         reserve=reference()
         browser.close()
