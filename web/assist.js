@@ -1,5 +1,5 @@
 // DRIVE 0.9.9 — Adaptive Drive Assist. SI, body axes +u forward, +v right.
-// This module writes controls only. It doesn't know where the road is.
+// This module writes controls only. Only classic corner help reads the road.
 const adaSpinKmh=100;
 const adaTunes = [
   // prediction horizon, slip budget, drift bias, yaw servo frequency
@@ -241,5 +241,42 @@ function adaUpdate(c,a,dt,input,mass,iz,base,radius){
 function adaSteer(c,target) {
   const a=c.ada;
   if(a.spin)return a.spin*A0*a.turn;
-  return He(He(target*a.sensitivity,Math.sign(target)*A0,a.entry),a.correction,a.weight);
+  const base=He(He(target*a.sensitivity,Math.sign(target)*A0,a.entry),a.correction,a.weight);
+  return a.bend?.weight?He(base,a.bend.angle,a.bend.weight):base;
+}
+
+// Use the 0.6.0 road scan only on bends. Feed the rack, never the body.
+function adaCorner(c,a,t,wet,dt){
+  const u=c.u;
+  if(!a.source.cornerHelp||!a.active||a.spin||a.preparing||a.recover||t.hand||t.wheel||
+     c.park||c.gear<=0||c.impact||c.bogged||c.explore||u<4||Gn(c.s)||c.support<.5){
+    a.bend=null;return;
+  }
+  const r=Ie&&Nn(c.x,c.s);
+  if(Ie&&(!r||Math.min(r.d,r.r.length-r.d)<9)){a.bend=null;return}
+  const dir=r&&Math.cos(r.yaw-c.yaw)<0?-1:1;
+  const heading=r?r.yaw+(dir<0?Math.PI:0):ft(c.s);
+  const offset=r?dir*r.offset:c.x-we(c.s);
+  if(Math.abs(offset)>5.6||Math.cos(c.yaw-heading)<.72){a.bend=null;return}
+  const b=a.bend??={scanAt:0,weight:0,angle:0,tail:0};
+  if(c.clock>=b.scanAt){Y$(c,b,wet,u,false,r,dir);b.limit*=.78}
+  const look=R(4+.55*u,7,26);
+  const ds=look*Math.cos(heading);
+  const curve=r?Mw(r,dir,look):Tw(c.s+ds,6);
+  const here=r?Mw(r,dir,0):Tw(c.s);
+  if(Math.max(Math.abs(curve),Math.abs(here))>.00085){
+    if(!b.tail&&!b.weight)b.lane=R(offset,-1.7,1.7);
+    b.tail=.68;
+  }else b.tail=Math.max(0,b.tail-dt);
+  const free=1-Su(Math.abs(t.steer),.04,.7);
+  const grip=1-Su(Math.abs(c.slip),.10,.32);
+  b.weight=Qs(b.weight,(b.tail?1:0)*free*grip*R(a.source.adaPower/75),dt,free<.5?.055:.13);
+  if(b.weight<.001&&!b.tail)b.weight=0;
+  if(!b.weight)return;
+  const point=r&&Dn(r.r,r.d+dir*look,dir*b.lane);
+  if(r&&!point){a.bend=null;return}
+  const x=r?point.x-c.x:we(c.s+ds)+b.lane-c.x;
+  const z=r?point.s-c.s:ds;
+  const k=2*(x*Math.cos(c.yaw)-z*Math.sin(c.yaw))/Math.max(4,x*x+z*z);
+  b.angle=R(Math.atan((c.x5?2.87:2.76)*k)+.003*u*R(u*k,-.8,.8),-.42,.42);
 }

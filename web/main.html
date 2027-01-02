@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.9 Adaptive Drive Assist</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.9a Adaptive Drive Assist</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -43153,6 +43153,15 @@ function usingR3(){return he || !!de?.volvex}
           d = (i.diff ?? 58) / 58;
         this.boost = i.boost === 3 ? 3 : i.boost === 2 ? 2 : 1;
         t=adaUpdate(this,driver,e,t,a,o,l,radius);
+        if(driver.classic){
+          adaCorner(this,driver,t,s,e);
+          const bend=driver.bend;
+          if(bend && !t.brake && Math.abs(t.steer)<.35 && !driver.intent){
+            const room=bend.limit-this.u;
+            t.gas=Math.min(t.gas,R(.17+.18*room),1-.64*bend.weight);
+            if(room<-.8)t.brake=R((-room-.8)*.21,0,.68);
+          }
+        }
         let p = t.gas,
           g = t.brake;
         if (
@@ -56614,7 +56623,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.9 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.9a ADA</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -57051,7 +57060,8 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
       show(["adaPower","adaDrift","adaAngle","adaCounter","adaTraction","adaStability","adaSurface"],modern);
       show(["classicDrift","easyDrift"],enabled&&e.legacyAids);
       show(["original060"],enabled&&e.legacyAids&&e.easyDrift&&e.classicDrift);
-      show(["assist","esp","magic","cornerHelp","fastRally","driftAngle"],old);
+      show(["assist","esp","magic","fastRally","driftAngle"],old);
+      show(["cornerHelp"],old||modern&&adaClassic(e));
       show(["driftPower"],old&&!e.classicDrift);
       show(["weaveGrip","weaveBalance","weaveSlip"],old);
       const profile=t.querySelector("[data-setting=weave]");
@@ -58874,7 +58884,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.9 Adaptive Drive Assist / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.9a Adaptive Drive Assist / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 

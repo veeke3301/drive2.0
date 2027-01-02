@@ -58,7 +58,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
       return [p.aidMode,p.adaPower,p.adaDrift,p.adaCounter,p.adaTraction,p.adaStability,p.adaSurface]}''')==[2,75,90,90,45,60,True]
     if classic:
         field('legacyAids').click()
-        assert field('adaCounter').is_visible() and not field('cornerHelp').is_visible()
+        assert field('adaCounter').is_visible() and field('cornerHelp').is_visible()
         assert t.evaluate('''()=>{const p=JSON.parse(localStorage.getItem('drive2-v1'));
           return p.classicDrift&&p.easyDrift&&p.legacyAids&&!p.original060}''')
     t.locator('[data-fold=aids]').evaluate('n=>n.scrollIntoView({block:"start"})')

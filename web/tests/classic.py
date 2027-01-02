@@ -49,3 +49,19 @@ with physics.sync_playwright() as pw:
         assert reserve==reference()
         print(len(reserve),'unchanged backup runs')
     browser.close()
+
+# A straight pad cannot detect missing automatic entry. Drive real bends
+# without any steering, and compare the same start with corner help off.
+with physics.sync_playwright() as pw:
+    browser,page=physics.browser(pw,sys.argv[1])
+    def bends(model,cruise,enabled=True):
+        return page.evaluate('exercise',dict(model=model,route='forest',kmh=65,start=200,
+            steps=[[9000 if enabled else 720,0,0 if cruise else 1]],cruise=cruise,
+            options=dict(classic,cruiseKmh=65,cornerHelp=enabled)))
+    assert bends(1,True,False)['off']>5
+    for model in range(4):
+        for cruise in (False,True):
+            r=bends(model,cruise)
+            print(model,'cruise',cruise,'max offset',r['off'],'distance',r['m'])
+            assert r['off']<3 and r['m']>1000 and not r['damage'] and r['turn']>5
+    browser.close()

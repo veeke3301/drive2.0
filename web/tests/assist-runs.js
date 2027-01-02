@@ -47,7 +47,7 @@ window.exercise=({model=0,mode=0,kmh=100,route='pad',mu=1.09,wet=0,trace=0,optio
      if(c.support<.5)jump++;
      yaw=Math.max(yaw,Math.abs(c.yaw)*D);slip=Math.max(slip,Math.abs(c.slip)*D);
      if(Math.abs(c.slip)*D>=10&&Math.abs(c.slip)*D<55&&c.u>5)drift++;
-     off=Math.max(off,Math.abs(c.x));turn=Math.max(turn,Math.abs(c.w)*D);
+     off=Math.max(off,Math.abs(c.x-(route==="forest"?we(c.s):0)));turn=Math.max(turn,Math.abs(c.w)*D);
      esc=Math.max(esc,a.esc||0);cut=Math.max(cut,a.cut||0);
      jerk=Math.max(jerk,Math.abs(c.steer-prev)*D);prev=c.steer;
      if(trace&&ticks%trace===0)lines.push([ticks/120,c.x,c.u*3.6,c.v*3.6,c.steer*D,c.yaw*D,c.slip*D,c.w*D,speed*3.6,a.spin||0,a.weight||0,a.cut||0,a.esc||0,c.support]);
