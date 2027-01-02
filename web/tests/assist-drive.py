@@ -91,6 +91,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as p
     cc(-10);cc(-10);cc(10);cc(0)
     assert t.evaluate('qa.car.cruise&&qa.p.cruiseKmh===30')
     assert abs(step(200,'cruise')[1]-30)<1
+    cc(10);cc('set')
+    assert t.evaluate('qa.car.cruise&&qa.p.cruiseKmh===Math.round(Math.hypot(qa.car.u,qa.car.v)*3.6)')
     driver=ctx.new_cdp_session(t)
     def touch(event,*points):
         contacts=[]

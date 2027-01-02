@@ -32,11 +32,12 @@ function tourCreate(ui,settings){
 #tourDeck svg{display:block;width:100%;height:auto;overflow:visible}
 #tourDeck button>*{pointer-events:none}
 #tourDeck .tourRead{position:absolute;display:flex;align-items:flex-start;top:1.6vh;right:max(7vw,calc(var(--btn) + 2.6vw));text-shadow:0 1px 3px #000,0 0 6px #0008}
-#tourDeck .tourNumbers{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;width:calc(var(--dial)*.65);margin:calc(var(--dial)*.055) 0 0;padding:.24em 0;border-radius:.32em;background:linear-gradient(160deg,#111923bc,#070c1491);border:1px solid #ffffff47;font:750 calc(var(--dial)*.236)/1.07 Barlow,system-ui;font-variant-numeric:tabular-nums}
-#tourDeck .tourNumbers i{font:inherit;font-size:.81em;justify-self:end}
-#tourDeck .tourNumbers small{font-size:.32em;color:#a6f2dc;letter-spacing:.04em;margin-left:.48em;justify-self:start}
-#tourDeck .tourNumbers b{grid-column:1/-1;min-width:2.08em;border-top:1px solid #ffffff42;padding-top:.12em;margin-top:.11em}
-#tourDeck .tourNumbers span{grid-column:1/-1;font:650 max(9px,calc(var(--dial)*.071))/1.4 system-ui;letter-spacing:.1em}
+#tourDeck .tourNumbers{position:relative;isolation:isolate;min-width:1.75em;text-align:right;font:italic 800 calc(var(--dial)*.32)/.97 Barlow,system-ui;font-variant-numeric:tabular-nums;padding-top:.12em}
+#tourDeck .tourNumbers:before{content:"";position:absolute;inset:.04em -.17em -.04em -.3em;transform:skewX(-6deg);border-radius:.12em;background:linear-gradient(90deg,transparent,#03050b80 65%,#03050b59);z-index:-1}
+#tourDeck .tourNumbers i{font-size:.92em;font-weight:450}
+#tourDeck .tourNumbers small{font-size:.23em;font-weight:650;letter-spacing:.07em;margin-left:.4em}
+#tourDeck .tourNumbers b{display:block;font-weight:800}
+#tourDeck .tourNumbers span{display:block;font:600 italic max(9px,calc(var(--dial)*.071))/1.4 system-ui;letter-spacing:.1em}
 #tourDeck .tourDials{width:var(--dial);text-align:center;filter:drop-shadow(0 1px 1.4px #0009)}
 #tourDeck .tourDials svg+svg{width:71%;margin:-8% auto 0}
 #tourDeck .tourDials svg{stroke:none!important}#tourDeck text{stroke:none!important;text-anchor:middle;fill:white;font:600 9px system-ui}
@@ -74,6 +75,7 @@ function tourCreate(ui,settings){
 #tourDeck [data-hold=hand]:after,#tourDeck [data-hold=hand]:before{display:none!important}
 #tourDeck .tourCruise{position:absolute;display:flex;bottom:max(.7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:linear-gradient(100deg,#10161ecc,#1219219e);border:1px solid #ffffff47;border-radius:calc(var(--btn)*.36);font-variant-numeric:tabular-nums}
 #tourDeck .tourCruise button{width:var(--btn);height:var(--btn);font:500 calc(var(--btn)*.53)/1 system-ui}
+#tourDeck .tourCruise [data-cc="set"]{font-size:calc(var(--btn)*.33);font-weight:700;color:#a6f2dc}
 #tourDeck .tourCruise button:active{color:#7df6ca}
 #tourDeck .tourCruise button:disabled{opacity:.33}
 #tourDeck .tourCruise [data-cc="0"]{width:calc(var(--btn)*1.85);font:700 calc(var(--btn)*.43)/1 system-ui;gap:1px;align-content:center;border-inline:1px solid #fff3}
@@ -94,6 +96,7 @@ function tourCreate(ui,settings){
 <div class="tourFoot">${pad("hand",'<svg viewBox="0 0 95 60"><path d="M4 54V34L10 26 21 24 48 10 87 2Q96 2 92 14L52 22 27 34H45L50 40V55Z" fill="#0b0c11ce" stroke="#ccc9"/><circle cx="16" cy="40" r="4" fill="none" stroke="#eee9"/></svg>')}${pad("up","+")}${pad("brake","")}${pad("gas","")}${pad("down","−")}${settings.manual?pad("clutch","СЦ"):""}</div>
 <div class="tourCruise" role="group" aria-label="Круиз-контроль" hidden>
 <button data-cc="-10" aria-label="Снизить на 10 км/ч">−</button>
+<button data-cc="set" aria-label="Зафиксировать текущую скорость">SET</button>
 <button data-cc="0" aria-label="Включить круиз" aria-pressed="false"><small>КРУИЗ</small><span></span></button>
 <button data-cc="10" aria-label="Добавить 10 км/ч">+</button></div><div class="tourManeuver" hidden></div>
 <div class="tourShortcuts">${["lights","fogLights","wiper","hazard","chase"].map(key=>'<button aria-label="'+Jf[key][1]+'" data-act="'+key+'">'+K2(key)+'</button>').join("")}</div>`;
@@ -106,7 +109,17 @@ function tourCreate(ui,settings){
     if(!button||!de||ue.mode!=="drive"||!settings.aidMode||settings.legacyAids)return;
     e.stopPropagation();
     const delta=+button.dataset.cc;
-    if(delta){settings.cruiseKmh=R(settings.cruiseKmh+delta,20,250);Ro(mi?{...settings,...mi}:settings)}
+    if(button.dataset.cc==="set"){
+      const speed=Math.round(Math.hypot(de.u,de.v)*3.6);
+      if(de.park||!de.running||de.gear<=0||de.ada?.spin||de.u<=0||speed<20||speed>250){
+        ui.message("SET · Двигайтесь вперёд со скоростью 20–250 км/ч");
+        return;
+      }
+      settings.cruiseKmh=speed;
+      de.cruise=true;
+      Ro(mi?{...settings,...mi}:settings);
+    }
+    else if(delta){settings.cruiseKmh=R(settings.cruiseKmh+delta,20,250);Ro(mi?{...settings,...mi}:settings)}
     else if(!de.cruise&&(de.park||!de.running||de.gear<=0||de.ada?.spin||de.u<-.5))ui.message("Круиз доступен при движении вперёд");
     else de.cruise=!de.cruise;
     tourAssist(cruise,set,maneuver,de,settings);

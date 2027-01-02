@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#10141a">
-<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.7 Adaptive Drive Assist</title>
+<link rel="icon" href="data:,"><title>DRIVE 2.0 · RALLY · 0.9.8 Adaptive Drive Assist</title>
 <style>
 #ui section.gps.largeDM:not([hidden]){
   position:fixed!important;inset:0!important;transform:none!important;display:block!important;box-sizing:border-box;
@@ -43833,7 +43833,7 @@ function usingR3(){return he || !!de?.volvex}
     // 0 wheel, 1 buttons, 2 motion. Preserve old mobile layouts once.
     n.chase=n.chase===2?2:+!!n.chase;
     if(![0,1,2].includes(n.aidMode))n.aidMode=2;
-    n.cruiseKmh=R(Math.round(+n.cruiseKmh/10)||4,2,25)*10;
+    n.cruiseKmh=R(Math.round(+n.cruiseKmh)||40,20,250);
     if(n.tilt)n.tourSteering=2;
     else if(n.tourHud===false||![0,1,2].includes(n.tourSteering))n.tourSteering=1;
     delete n.tourHud;
@@ -56609,7 +56609,7 @@ roughnessFactor=mix(clamp(roughnessFactor+.52*printDepth,.19,1.),0.96,shoulder.x
  <button data-step="1" aria-label="Следующая карта">${ji("right")}</button></div></div>
  <div class="tourStrip">${Kf.map(s).join("")}</div>
  </section>
- <footer><span>DRIVE 2.0 <i></i> 0.9.7 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
+ <footer><span>DRIVE 2.0 <i></i> 0.9.8 ADA</span><span>BMW E34 <i></i> RWD</span></footer>
  </section>`;
     let r = e.querySelector(".tourStrip"),
       a = [...r.children],
@@ -58863,7 +58863,7 @@ three/build/three.module.js:
 */
 
 </script>
-<template id="credits">DRIVE 2.0 • 0.9.7 Adaptive Drive Assist / 0.6.0
+<template id="credits">DRIVE 2.0 • 0.9.8 Adaptive Drive Assist / 0.6.0
 Димитровград · © OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright
 Высоты · Mapzen Terrain Tiles / SRTM · AWS Open Data
 
