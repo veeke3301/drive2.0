@@ -1,6 +1,6 @@
-DRIVE HTML 0.9.8 · https://veeke3301.github.io/drive2.0/?v=98hud
+DRIVE HTML 0.9.8 · https://veeke3301.github.io/drive2.0/?v=98a
 https://github.com/veeke3301/drive2.0 · база main 4512150
-Вернули вид скорости и передачи 0.9.2 с выровненной подложкой. Круиз сохранён как в 0.9.7. Проверить на Astra.
+Вернули вид скорости и передачи 0.9.2 с выровненной подложкой. Кнопки поворота получили полупрозрачный фон и мятную подсветку на время касания. Круиз сохранён как в 0.9.7. Проверить на Astra.
 Сборка python3 web/build.py Drive98.html --site site.
 
 DRIVE HTML 0.9.7 · Руление 0.6.0 в Adaptive Drive Assist
