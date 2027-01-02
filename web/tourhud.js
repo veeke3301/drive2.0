@@ -63,9 +63,9 @@ function tourCreate(ui,settings){
 #tourDeck .tourShortcuts [aria-pressed=true]{color:#64f6ae}
 #tourDeck .tourShortcuts [data-act=hazard][aria-pressed=true]{color:#ff7152}
 @media(orientation:portrait){#ui #tourDeck{--dial:24vw;--wheel:32vw}#tourDeck .tourFoot{grid-template-columns:repeat(2,12vw)}#tourDeck .tourFoot button{height:27vw}#tourDeck .tourWheel{bottom:15vh;left:var(--edge)}#tourDeck .tourRead{right:13vw}}
-#tourDeck .tourArrows{position:absolute;display:flex;gap:2vw;bottom:13vh;left:var(--edge)}
+#tourDeck .tourArrows{position:absolute;display:flex;gap:min(1.45vw,2.4vh);bottom:max(9.8vh,calc(var(--btn) + max(.7vh,env(safe-area-inset-bottom)) + 8px));left:max(3.2vw,var(--edge))}
 #tourDeck .tourArrows button{
-  width:min(16vw,19vh);aspect-ratio:1;border-radius:32%;color:#f8fbff;
+  width:min(14.5vw,17vh);aspect-ratio:1;border-radius:32%;color:#f8fbff;
   background:linear-gradient(145deg,#ffffff26,transparent 52%),linear-gradient(165deg,#19263580,#060d18ac);
   border:1px solid #ffffff59;backdrop-filter:blur(5px);
   box-shadow:inset 0 1px 1px #ffffff66,inset 0 -2px 6px #0002,0 4px 12px #0002;
