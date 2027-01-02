@@ -1,6 +1,8 @@
-# DRIVE 2.0 · HTML 0.9.7 · Adaptive Drive Assist 2.0
+# DRIVE 2.0 · HTML 0.9.9 · Adaptive Drive Assist 2.0
 
-**[Новая помощь, круиз, 360°, скриншоты и замеры](ASSIST.md)**. В заезде выберите скорость кнопками − и +, нажмите на число для включения круиза. Для 360° от 100 км/ч одновременно удерживайте ручник и стрелку либо ручник и полный выворот руля 0,4 с. Тормоз прерывает манёвр.
+**[Новая помощь, круиз, 360°, скриншоты и замеры](ASSIST.md)**. В заезде справа под педалями выберите скорость кнопками − и +, нажмите на число для включения круиза. Для 360° от 100 км/ч одновременно удерживайте ручник и стрелку либо ручник и полный выворот руля 0,4 с. Тормоз прерывает манёвр.
+
+**Классика 0.6.0** теперь поддерживает круиз и 360°. Откройте «Настройки → Заезд», выберите «Адаптивный» или «Спортивный». В «Помощники и дрифт» включите «Классическая помощь · 0.6.0 / 0.9.5». Оставьте стиль «Классический · 0.6.0» и выключенный «Оригинал 0.6.0 · резерв». Во время 360° DRIFT CAM сохраняет направление, пока машина разворачивается в кадре.
 
 [Аудиосистема, источники и тесты](audio/README.md). В «Настройки → Звук» доступны микшер и режим для наушников.
 
@@ -8,7 +10,7 @@
 
 Режим руления выбирается в «Управлении». Предпросмотр камеры доступен из паузы в заезде. Тест после сборки — `python3 web/tests/hud.py site shots`.
 
-[Играть](https://veeke3301.github.io/drive2.0/?v=97) · [Скачать](https://veeke3301.github.io/drive2.0/download.html?v=97) · [Сравнить режимы](https://veeke3301.github.io/drive2.0/physics91/)
+[Играть](https://veeke3301.github.io/drive2.0/?v=99) · [Исходники ZIP](https://github.com/veeke3301/drive2.0/archive/refs/heads/main.zip) · [Архив загрузок](https://veeke3301.github.io/drive2.0/download.html) · [Сравнить режимы](https://veeke3301.github.io/drive2.0/physics91/)
 
 ## Гараж
 
@@ -40,7 +42,7 @@ python3 web/tests/physics-report.py results.json frames site/physics91
 
 ## Мультиплеер · 0.8.6
 
-Откройте у обоих участников [версию 0.9.7](https://veeke3301.github.io/drive2.0/?v=97). Ведущий создаёт комнату и передаёт шесть символов. Гость вводит их в «Войти по коду». Во время поездки кнопка с кодом открывает комнату. Можно выключить столкновения игроков у ведущего и скрыть имена локально. Пинг виден в комнате. Это сглаженная оценка с учётом времени до следующего сетевого обновления.
+Откройте у обоих участников [версию 0.9.9](https://veeke3301.github.io/drive2.0/?v=99). Ведущий создаёт комнату и передаёт шесть символов. Гость вводит их в «Войти по коду». Во время поездки кнопка с кодом открывает комнату. Можно выключить столкновения игроков у ведущего и скрыть имена локально. Пинг виден в комнате. Это сглаженная оценка с учётом времени до следующего сетевого обновления.
 
 При кратком обрыве не обновляйте страницу. Гость автоматически пробует вернуться. Закрытие комнаты, перезагрузка страницы или истечение срока возврата требуют нового входа. Для подключения по интернету нужны PeerJS и доступный маршрут WebRTC. «Комната найдена» означает успешный обмен сигналами, при этом оператор может блокировать канал данных. Попробуйте другую сеть или браузер. Режим Wi-Fi требует отдельного совместимого сервера.
 
@@ -52,7 +54,7 @@ node web/tests/net-motion.cjs
 npm install --prefix /tmp/drive-rtc @roamhq/wrtc@0.10.0
 NODE_PATH=/tmp/drive-rtc/node_modules node web/tests/net-room.cjs site/index.html
 NODE_PATH=/tmp/drive-rtc/node_modules node web/tests/direct.cjs
-python3 web/tests/desert-room.py Drive97.html frames --network
+python3 web/tests/desert-room.py Drive99.html frames --network
 ```
 
 Первый тест имитирует задержки, пропуски и перестановки. Для сравнения ему можно передать путь к main.html из 0.8.5. Второй использует сетевой код сборки, до четырёх локальных WebRTC-участников и проверку отказа пятому и тестовую сигнализацию без облачных сервисов. Третий запускает полные клиенты Chromium через локальный ретранслятор, проверяет возврат, буксировку, включение и отключение контакта, состояние кузова и ремонт. Для кадров повторите последнюю команду без --network.
@@ -70,7 +72,7 @@ python3 web/tests/desert-room.py Drive97.html frames --network
 Из корня репозитория запустите в Python 3.9 или новее
 
 ```sh
-python3 web/build.py Drive97.html --site site
+python3 web/build.py Drive99.html --site site
 ```
 
 Сторонние модули для сборки не нужны. Откройте готовый файл в актуальном Chrome. Нужны WebGL 2 и DecompressionStream. Можно указать только --site site или только имя HTML.
@@ -98,7 +100,7 @@ python3 web/build.py Drive97.html --site site
 ```sh
 python3 web/tests/city-check.py site
 python3 web/tests/city.py site frames spawn drive driver night plaque surface yard signal
-python3 web/tests/desert-room.py Drive97.html room --city
+python3 web/tests/desert-room.py Drive99.html room --city
 ```
 
 Эти проверки не дают данных о частоте кадров на планшете. В комнате у всех игроков должна быть актуальная версия.
@@ -125,7 +127,7 @@ python3 web/tests/desert-room.py Drive97.html room --city
 
 ```sh
 python3 web/tests/police-check.py site
-python3 web/tests/desert-room.py Drive97.html frames --police
+python3 web/tests/desert-room.py Drive99.html frames --police
 python3 web/tests/highway-check.py site
 python3 web/tests/desert-check.py site
 ```
